@@ -3,6 +3,7 @@
 ## Not yet a version: on the way to 1.1
 
 - Directions as a compass says them («25 m to your left, to the north»), exact coordinates when somebody asks, and where north is.
+- Gear for a character with an account of its own: things from `characters/<id>/gear/` are equipped in Resonite's own way, by word, with poses, forms and a grip the host can correct. Needs the McpLink that comes with this version.
 - A small compass for whoever asks for the way.
 - «Google it»: a search on the internet, with a free Tavily key or your own SearXNG.
 - An inventory: the character keeps things from its plate and takes them out again in any world. They are files in `characters/<id>/myobjectbank/`, in nobody's Resonite account.

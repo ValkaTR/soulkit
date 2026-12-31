@@ -7,7 +7,7 @@ Without Resonite (with the McpLink mod), or with --console, she lives in the ter
 She can only chat: nothing said to her is ever run as a command.
 """
 import argparse, contextlib, datetime, json, math, os, pathlib, queue, random, re, signal, subprocess, sys, threading, time, traceback, types, urllib.error, urllib.request
-import afk, album, around, avatar, bedside, blank, board, body, calculator, care, caretaker, character, chat, circle, compass, console, contact, crowd, epic, errand, eyes, facts, flash, font, forget, formula, friends, gaze, grim, growth, hands, hologram, homeworld, keeper, letters, lids, listen, master, messenger, metrics, mind, mini, models, mouth, musicbox, names, orders, pages, places, rights, roam, papers, people, plate, plot, reminders, renew, settings, showing, slips, steps, sulk, teacher, teleport, things, together, tongue, trail, translator, turntable, wakes, wiki, junk, presence
+import afk, album, around, avatar, bedside, blank, board, body, calculator, care, caretaker, character, chat, circle, compass, console, contact, crowd, epic, errand, eyes, facts, flash, font, forget, formula, friends, gaze, gear, grim, growth, hands, hologram, homeworld, keeper, letters, lids, listen, master, messenger, metrics, mind, mini, models, mouth, musicbox, names, orders, pages, places, rights, roam, papers, people, plate, plot, reminders, renew, settings, showing, slips, steps, sulk, teacher, teleport, things, together, tongue, trail, translator, turntable, wakes, wiki, junk, presence
 from trouble import trouble
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -798,6 +798,7 @@ class Life:
     interpreter = translator.Interpreter()  # the same
     here, came, gone = None, {}, {}  # who is in the world: {id: username}; when somebody came or left: {id: (username, when)}. See census()
     pleased = 0  # until then her eyes are closed with pleasure
+    gear = None  # what it can take in the paw, see gear.py
     rover = None  # it goes where it wants, see roam.py
     talked, met_box = 0, False  # talked: when the last talk was that she has not thought over yet; met_box: whether she knows of her music box
 
@@ -816,6 +817,9 @@ class Life:
         w.home = self.ids["root"], NAME
         avatar.tie(w, self.ids["root"], None if real else getattr(self.body, "id", None))
         self.rover = roam.Roam() if isk.cfg.get("roam") is True else None
+        self.gear = gear.Gear(w, self.flesh.home, lambda t: self.tell(t, polite=True)) if real else None
+        if self.gear:
+            self.gear.clear()
         self.felt = self.body.slots.get("CenteredRoot") if real else None  # the body whose touches are felt, see together()
         if self.body:
             self.turn_to(Who("", None, True))
@@ -1704,6 +1708,9 @@ class Life:
             self.respawn()
             return True
         may, own, me = who.host or people.is_console(who), self.isk.cfg.get("resonite"), character.me
+        if self.gear and not self.isk.stories.inside(self.isk.people.key(who), text) and (one := gear.asked(text, (*me.cases, me.latin), self.gear.all())):
+            self.arms(lambda: self.gear.do(one, self.lang, may))
+            return True
         let, asker = lambda what: may or self.trusts(who, what), self.whose(who)  # others only what the host has allowed them, see rights.py
         if may and not self.isk.stories.inside(self.isk.people.key(who), text) and (one := rights.asked(text, (*me.cases, me.latin))) and (said := rights.do(self.flesh.home, one, rights.known(self.flesh.home, self.others_known()), self.lang, bool(own))):
             self.tell(said, polite=True)
@@ -1802,6 +1809,16 @@ class Life:
             self.tell({"update": "Обновить мой Resonite? Если есть новая версия, я ненадолго усну. Скажи «да».", "update all": "Обновить и мой Resonite, и мой движок? Я ненадолго усну и вернусь. Скажи «да».", "restart": "Перезапустить мой Resonite? Скажи «да».", "off": "Закрыть мой Resonite? Из этого мира я тогда исчезну и буду ждать в консоли. Скажи «да».",
                        "reboot": "Перезагрузить весь компьютер, на котором я живу? Скажи «да».", "poweroff": "Выключить весь компьютер, на котором я живу? Включить его потом можно только кнопкой на нём самом. Скажи «да»."}[what], polite=True)
         return True
+
+    def arms(self, what):
+        """Something with the things in the paws, beside the talk: it takes seconds."""
+        def go():
+            try:
+                with self.gear.lock:
+                    what()
+            except Exception as e:
+                trouble("снаряжение:", e, 300)
+        threading.Thread(target=go, daemon=True).start()
 
     def ail(self, what, much):
         self.tell(metrics.complaint(what, much), polite=True)
@@ -2761,6 +2778,7 @@ class Life:
         if not self.body:
             return None
         side = side if side != steps.BOTH else steps.paw(steps.handed(self.flesh.home), self.pawed)
+        side = self.gear.free(side) if self.gear else side
         try:
             if not self.body.wave(side, steps.WAVE):
                 return None
@@ -2990,7 +3008,7 @@ class Life:
             asked_for = None
         self.isk.aside = ("" if not wish or not key else "Тебя просят остановить музыку, и шкатулка уже замолчала.\n" if wish == "stop" else
                           f"Тебя просят сыграть. Сразу после твоего ответа шкатулка сама заиграет «{self.box.tunes[key]['name']}». Ответь одним коротким предложением, без нот и пения.\n")
-        self.isk.aside += "" if text == chat.NOW else presence.card(self.hearth(), self.lang) + (translator.card(text, self.lang, here and self.isk.can("translator") and not self.interpreter.on())) + (steps.card(steps.handed(self.hearth()), self.lang) if self.body and steps.NEAR_HAND.search(text) else "")
+        self.isk.aside += "" if text == chat.NOW else presence.card(self.hearth(), self.lang) + (translator.card(text, self.lang, here and self.isk.can("translator") and not self.interpreter.on())) + (steps.card(steps.handed(self.hearth()), self.lang) if self.body and steps.NEAR_HAND.search(text) else "") + (self.gear.card(self.lang, text) if self.gear else "")
         self.isk.aside += (metrics.feeling(self.vitals) * (not self.isk.stories.inside(self.isk.people.key(who), text)) + metrics.note(text, self.isk.cfg) if not aside and self.isk.can("metrics") else "") + ("" if aside or text == chat.NOW else self.version(text)) + (board.status(self.hands.job, len(self.hands.line)) if self.hands else "") + self.company(who) + self.hour(who) + ("" if aside or text == chat.NOW else (homeworld.about(text, self.lang) if self.isk.cfg.get("world_notes", True) else "") + (self.lesson(who, text) or (self.isk.radio.note(self.isk.people.key(who), text, self.lang) if self.isk.can("radio") else ""))) + noted + placed + aside + (asked_for[2] if asked_for else "") + ("" if aside or not here or not self.gallery or not self.isk.can("showing") else self.gallery.note(text, who))
         lies, self.lying, self.isk.dish = self.lying, None, None
         if lies and not shot and (not lies["before"] or not self.isk.stories.inside(self.isk.people.key(who), text)):
@@ -3191,8 +3209,12 @@ class Life:
             stays = self.rover.heard(text, who.host) if self.rover and goal is None else None
             if goal is None and roam.STAY.search(text):
                 self.notes(trail.STAY, who)
+                if self.gear:
+                    self.arms(lambda: self.gear.post(True))
             elif who.host and roam.FREE.search(text):
                 self.trail.free()
+                if self.gear:
+                    self.arms(lambda: self.gear.post(False))
             foot = goal is None and u and steps.ON_FOOT.search(text) and len(text) < 120
             if foot and (out := character.me.gender(self.strolls(u, who) or "")):
                 if self.rover:
@@ -4186,6 +4208,11 @@ class Life:
 
     def put_away(self, words=""):
         """Everything she has besides her body and voice."""
+        if self.gear:
+            try:
+                self.gear.away()
+            except Exception as e:  # the world may be gone
+                trouble("снаряжение:", e)
         if self.metrics:
             self.metrics.close()
         for thing in (self.hands, self.board):

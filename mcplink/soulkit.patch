@@ -195,14 +195,16 @@ index b55441b..52f3020 100644
      internal static void LogError(string message) => Error(message);
 diff --git a/Source/Motion.cs b/Source/Motion.cs
 new file mode 100644
-index 0000000..1fa4e38
+index 0000000..2431161
 --- /dev/null
 +++ b/Source/Motion.cs
-@@ -0,0 +1,325 @@
+@@ -0,0 +1,487 @@
 +// ################################################################################################
 +// ##  LOCAL MODIFICATION - this whole file is new, it is not part of upstream McpLink.
 +// ##
 +// ##  What:  user_wave, user_walk - the user of this computer waves a hand and walks on its own feet;
++// ##         user_hold - it holds a hand in one place, as with a sword on the shoulder;
++// ##         tool_press - it presses a button of the tool in its hand, as R does on the keyboard;
 +// ##         slot_glide - an object moves along a path, evenly, frame by frame.
 +// ##  Why:   a character with an account of its own walks up to a group of people and greets them.
 +// ##         It plays in desktop mode, where the hands belong to Resonite (HandSimulator) and every step
@@ -233,6 +235,9 @@ index 0000000..1fa4e38
 +
 +    private sealed class Wave { public Chirality Side; public double Began, Ends; public float Wide; }
 +
++    // Where a hand is held: aside (to its own side), up (from the head) and ahead, for somebody whose head is 1.6 m above the ground.
++    private sealed class Hold { public float3 At, Fingers, Back; public double Began; public double? Ends; public bool Started; public float3 From, Now; public floatQ Was, Turn; }
++
 +    private sealed class Walk
 +    {
 +        public List<float3> Points = new();
@@ -246,8 +251,10 @@ index 0000000..1fa4e38
 +
 +    private static readonly object Gate = new();
 +    private static readonly Dictionary<World, Wave> Waves = new();
++    private static readonly Dictionary<(World, Chirality), Hold> Holds = new();
 +    private static readonly Dictionary<World, Walk> Walks = new();
 +    private static readonly Dictionary<Slot, Glide> Glides = new();
++    private static readonly Dictionary<RawDataTool, string> Pressed = new();
 +    private static Harmony? _harmony;
 +    private static readonly FieldInfo Lerp = Field("_interactionLerp"), Velocity = Field("_interactionLerpVelocity"),
 +        Point = Field("_lastInteractionPoint"), Turned = Field("_lastInteractionRotation");
@@ -265,6 +272,7 @@ index 0000000..1fa4e38
 +        var harmony = new Harmony(HarmonyId);
 +        harmony.Patch(AccessTools.Method(typeof(HandSimulator), nameof(HandSimulator.Update)), postfix: new HarmonyMethod(own(nameof(Hand))));
 +        harmony.Patch(AccessTools.Method(typeof(ScreenLocomotionDirection), nameof(ScreenLocomotionDirection.Evaluate)), postfix: new HarmonyMethod(own(nameof(Keys))));
++        harmony.Patch(AccessTools.Method(typeof(RawDataTool), nameof(RawDataTool.Update)), postfix: new HarmonyMethod(own(nameof(Button))));
 +        _harmony = harmony;
 +    }
 +
@@ -275,6 +283,8 @@ index 0000000..1fa4e38
 +        lock (Gate)
 +        {
 +            Waves.Clear();
++            Holds.Clear();
++            Pressed.Clear();
 +            Walks.Clear();
 +            foreach (var g in Glides.Values)
 +                g.Over = true;
@@ -282,9 +292,46 @@ index 0000000..1fa4e38
 +        }
 +    }
 +
++    // What the tool writes down of the buttons each frame. Everybody in the world reads it there.
++    private static void Button(RawDataTool __instance)
++    {
++        string? name;
++        lock (Gate)
++            if (!Pressed.TryGetValue(__instance, out name))
++                return;
++        Raw(__instance, name).Value = true;
++    }
++
++    private static Sync<bool> Raw(RawDataTool tool, string name) => (Sync<bool>)AccessTools.Field(typeof(RawDataTool), "_raw" + name).GetValue(tool)!;
++    private static SyncRef<ValueStream<bool>> Wire(RawDataTool tool, string name) => (SyncRef<ValueStream<bool>>)AccessTools.Field(typeof(RawDataTool), "_" + name.ToLowerInvariant() + "Stream").GetValue(tool)!;
++
++    private static void Press(World world, RawDataTool tool, string name, float seconds)
++    {
++        lock (Gate)
++            if (!Pressed.TryAdd(tool, name))
++                throw new InvalidOperationException("A button of this tool is being pressed already");
++        var wire = Wire(tool, name);
++        var was = wire.Target;
++        wire.Target = null!;  // it tells what the real button does; without it the tool goes by its own note
++        Raw(tool, name).Value = true;
++        if (name == "Primary") tool.OnPrimaryPress(); else tool.OnSecondaryPress();
++        world.RunInSeconds(seconds, () =>
++        {
++            lock (Gate)
++                Pressed.Remove(tool);
++            if (tool.IsRemoved)
++                return;
++            Raw(tool, name).Value = false;
++            if (tool.IsEquipped && was is { IsRemoved: false })
++                wire.Target = was;
++            if (name == "Primary") tool.OnPrimaryRelease(); else tool.OnSecondaryRelease();
++        });
++    }
++
 +    // The hand beside the head, the palm to the front, swinging from side to side. All in the space of the user.
 +    private static void Hand(HandSimulator __instance, ScreenController controller)
 +    {
++        Held(__instance, controller);
 +        Wave? w;
 +        lock (Gate)
 +            if (!Waves.TryGetValue(__instance.World, out w))
@@ -319,6 +366,60 @@ index 0000000..1fa4e38
 +        Turned.SetValue(__instance, turn);
 +        SetPosition.Invoke(__instance, [MathX.Lerp(in rest, in at, up)]);
 +        SetRotation.Invoke(__instance, [MathX.Slerp(in hangs, turn, up)]);
++    }
++
++    // The hand stays where it is held. It goes there softly, from wherever it is, and softly back.
++    private static void Held(HandSimulator hand, ScreenController controller)
++    {
++        Chirality side = hand.Side.Value;
++        Hold? h;
++        lock (Gate)
++            if (!Holds.TryGetValue((hand.World, side), out h))
++                return;
++        double t = Now;
++        if (h.Ends is { } over && t >= over)
++        {
++            lock (Gate)
++                if (Holds.TryGetValue((hand.World, side), out var now) && now == h)
++                    Holds.Remove((hand.World, side));
++            Lerp.SetValue(hand, 0f);
++            Velocity.SetValue(hand, 0f);
++            return;
++        }
++        float3 head = controller.ActualHeadPosition;
++        float3 ahead = (controller.ActualForwardRotation * float3.Forward).x_z.Normalized;  // by the body: the head may turn without the hand
++        if (ahead.SqrMagnitude < .5f)
++            ahead = float3.Forward;
++        float3 aside = new float3(ahead.z, 0f, -ahead.x) * (side == Chirality.Left ? -1f : 1f);
++        float tall = Math.Clamp(head.y / 1.6f, .3f, 2f);
++        float3 place(float3 v) => aside * v.x + float3.Up * v.y + ahead * v.z;
++        float3 at = head + place(h.At) * tall;
++        float3 fingers = place(h.Fingers).Normalized, back = place(h.Back).Normalized;
++        floatQ turn = floatQ.LookRotation(in fingers, in back);
++        float3 rest = hand.HandPosition;
++        floatQ hangs = hand.HandRotation;
++        if (!h.Started)
++        {
++            h.Started = true;
++            h.Began = t;
++            if (h.From == float3.Zero)
++            {
++                h.From = rest - head;
++                h.Was = hangs;
++            }
++        }
++        float down = h.Ends is { } end ? MathX.SmootherStep((float)Math.Clamp((end - t) / Lower, 0, 1)) : 1f;
++        float up = MathX.SmootherStep((float)Math.Clamp((t - h.Began) / Raise, 0, 1));
++        at = MathX.Lerp(head + h.From, in at, up);
++        turn = MathX.Slerp(h.Was, turn, up);
++        h.Now = at - head;
++        h.Turn = turn;
++        Lerp.SetValue(hand, down);
++        Velocity.SetValue(hand, 0f);
++        Point.SetValue(hand, at);
++        Turned.SetValue(hand, turn);
++        SetPosition.Invoke(hand, [MathX.Lerp(in rest, in at, down)]);
++        SetRotation.Invoke(hand, [MathX.Slerp(in hangs, turn, down)]);
 +    }
 +
 +    // What the keys for walking say. Without a walk they stay what they are.
@@ -431,6 +532,14 @@ index 0000000..1fa4e38
 +        return sum;
 +    }
 +
++    private static float3 Aim(JsonNode? v, float3 usual, double most)
++    {
++        if (v is not JsonObject o)
++            return usual;
++        float one(string name) => (float)Math.Clamp(o[name]?.GetValue<double>() ?? 0, -most, most);
++        return new float3(one("aside"), one("up"), one("ahead"));
++    }
++
 +    private static float Number(JsonObject args, string name, double usual, double least, double most) =>
 +        (float)Math.Clamp(args[name]?.GetValue<double>() ?? usual, least, most);
 +
@@ -456,6 +565,59 @@ index 0000000..1fa4e38
 +                            Began = t, Ends = t + Number(args, "seconds", 2.6, 1, 10), Wide = Number(args, "wide", 1, .2, 1.5),
 +                        };
 +                return new JsonObject { ["waving"] = !vr };
++            }));
++
++        const string vector = "{\"type\":\"object\",\"description\":\"aside: to the side of that hand, up, ahead.\",\"properties\":{\"aside\":{\"type\":\"number\"},\"up\":{\"type\":\"number\"},\"ahead\":{\"type\":\"number\"}}}";
++        add(new ToolDef("user_hold",
++            "The user of this computer holds a hand still at one place beside its body, until stop. Only in desktop mode. " +
++            "at: metres from the head; fingers: where they point; back: where the back of the hand looks, usually aside.",
++            $"{{\"type\":\"object\",\"properties\":{{{WorldProp},\"side\":{{\"type\":\"string\",\"enum\":[\"left\",\"right\"]}}," +
++            $"\"at\":{vector},\"fingers\":{vector},\"back\":{vector},\"stop\":{{\"type\":\"boolean\",\"default\":false}}}},\"required\":[\"side\"]}}",
++            args =>
++            {
++                RequireWrites();
++                var world = GetWorld(args);
++                if (Engine.Current.InputInterface.VR_Active)
++                    return new JsonObject { ["holding"] = false };
++                var side = RequireString(args, "side").Equals("left", StringComparison.OrdinalIgnoreCase) ? Chirality.Left : Chirality.Right;
++                double t = Now;
++                lock (Gate)
++                {
++                    Holds.TryGetValue((world, side), out var old);
++                    if (OptBool(args, "stop", false))
++                    {
++                        if (old != null)
++                            old.Ends ??= t + Lower;
++                        return new JsonObject { ["holding"] = false };
++                    }
++                    var fingers = Aim(args["fingers"], new float3(0, 0, 1), 1);
++                    var back = Aim(args["back"], new float3(1, 0, 0), 1);
++                    if (MathX.Cross(in fingers, in back).SqrMagnitude < .01f * fingers.SqrMagnitude * back.SqrMagnitude || fingers.SqrMagnitude < .001f || back.SqrMagnitude < .001f)
++                        throw new ArgumentException("fingers and back must point in different directions");
++                    Holds[(world, side)] = new Hold { At = Aim(args["at"], new float3(.2f, -.5f, .3f), 1.5f), Fingers = fingers, Back = back, From = old?.Now ?? float3.Zero, Was = old?.Turn ?? floatQ.Identity };
++                }
++                return new JsonObject { ["holding"] = true };
++            }));
++
++        add(new ToolDef("tool_press",
++            "Presses a button of the tool (RawDataTool) this user has equipped in that hand, for a moment, as somebody at the keyboard would.",
++            $"{{\"type\":\"object\",\"properties\":{{{WorldProp},\"side\":{{\"type\":\"string\",\"enum\":[\"left\",\"right\"]}}," +
++            "\"button\":{\"type\":\"string\",\"enum\":[\"primary\",\"secondary\"]},\"seconds\":{\"type\":\"number\",\"default\":0.25,\"description\":\"0.1-5.\"}},\"required\":[\"side\",\"button\"]}",
++            args =>
++            {
++                RequireWrites();
++                var world = GetWorld(args);
++                var side = RequireString(args, "side").Equals("left", StringComparison.OrdinalIgnoreCase) ? Chirality.Left : Chirality.Right;
++                string name = RequireString(args, "button").Equals("primary", StringComparison.OrdinalIgnoreCase) ? "Primary" : "Secondary";
++                float seconds = Number(args, "seconds", .25, .1, 5);
++                return WorldRunner.Run(world, () =>
++                {
++                    var hand = world.LocalUser.Root?.GetRegisteredComponent<InteractionHandler>(h => h.Side.Value == side);
++                    if (hand?.ActiveTool is not RawDataTool tool)
++                        throw new InvalidOperationException("No such tool in that hand");
++                    Press(world, tool, name, seconds);
++                    return new JsonObject { ["pressed"] = name.ToLowerInvariant() };
++                });
 +            }));
 +
 +        add(new ToolDef("user_walk",
