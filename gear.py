@@ -170,6 +170,7 @@ class Gear:
                 if call("call_method", target=hand, method="Equip", args=[{"$ref": tool}, True]).get("returned") is not True:
                     raise ValueError("Resonite does not let it be equipped")
                 self.now = {"x": x, "id": thing, "parts": parts, "side": side, "hand": hand, "pose": pose, "world": self.w.name, "guard": guard}
+                self.hold_fast(thing, tool)
                 if g := (x.get("grip") or {}).get(side):
                     time.sleep(ALIGN)
                     call("update_slot", id=thing, position=g["position"], rotation=g["rotation"], scale=g["scale"])
@@ -186,6 +187,37 @@ class Gear:
                 except Exception as e2:
                     trouble("взять в лапу, прибрать:", e2)
                 return False
+
+    def hold_fast(self, thing, tool):
+        """Whoever only wants to put it right would take it out of the paw, and into the own hand, with the first grab. A gizmo works all the same."""
+        try:
+            for c in self.w.call("find_components", rootId=thing, typePattern="^Grabbable$", limit=20)["matches"]:
+                self.w.call("update_component", id=c["id"], members={"Enabled": False})
+            self.w.call("update_component", id=tool, members={"BlockRemoteEquip": True})
+        except Exception as e:
+            if getattr(self.w, "lost", None):
+                raise
+            trouble("удержать в лапе:", e)
+
+    def stolen(self):
+        """Somebody has it all the same: then the paw is empty. What they hold goes with the next «возьми меч»."""
+        n = self.held()
+        if not n:
+            return
+        try:
+            i, root = n["id"], next(u for u in self.w.call("users")["users"] if u["isLocal"])["rootSlot"]["$ref"]
+            for _ in range(60):
+                if not i or i == root:
+                    break
+                i = self.w.call("get_slot", id=i, depth=0).get("parent")
+            gone = i != root
+        except Exception as e:  # there is no such slot any more
+            if getattr(self.w, "lost", None):
+                raise
+            gone = True
+        if gone:
+            print("из лапы забрали:", n["x"]["name"], flush=True)
+            self.away()
 
     def away(self):
         """The paw is empty again, and the thing gone from the world."""
@@ -226,17 +258,46 @@ class Gear:
         return i if isinstance(i, int) and 0 <= i < len(n["x"]["forms"]) else None
 
     def change(self, to):
-        """Into this form, by the button of the thing itself. Returns whether it has it now."""
+        """Into this form, by the button of the thing itself, for then its sounds and sparks come too; or else by hand. Returns whether it has it now."""
         n = self.held()
-        for _ in n["x"]["forms"]:
-            if (was := self.form()) == to:
-                return True
-            self.w.call("tool_press", side=n["side"], button="secondary")
-            end = time.time() + 2
-            while self.form() == was and time.time() < end:
-                time.sleep(.1)
-            time.sleep(.3)  # until the button is up again
-        return self.form() == to
+        try:
+            for _ in n["x"]["forms"]:
+                if (was := self.form()) == to:
+                    return True
+                self.w.call("tool_press", side=n["side"], button="secondary")
+                if not self.becomes(lambda now: now != was):
+                    break
+                time.sleep(.3)  # until the button is up again
+        except Exception as e:
+            if getattr(self.w, "lost", None):
+                raise
+            trouble("кнопка вещи в лапе:", e)
+        return self.form() == to or self.force(to)
+
+    def becomes(self, good, seconds=2):
+        end = time.time() + seconds
+        while not good(self.form()):
+            if time.time() > end:
+                return False
+            time.sleep(.1)
+        return True
+
+    def force(self, to):
+        """The number behind the switch is written straight into the flux that drives it: a store, as most makers have it."""
+        call, n = self.w.call, self.held()
+        find = lambda what: call("find_components", rootId=n["id"], typePattern=what, limit=100)["matches"]
+        target = lambda c, m: ((call("get_component", id=c)["members"].get(m) or {}).get("target") or {}).get("$ref")
+        try:
+            index = call("reflect_get", target=find("^BooleanSwitcher$")[0]["id"], path="ActiveIndex")["value"]["$ref"]
+            driver = next(target(p["id"], "Node") for p in find("^Proxy<int>$") if target(p["id"], "Drive") == index)
+            node = target(driver, "Value")
+            store = next(s["id"] for s in find("^Store<int>$") if target(s["id"], "Node") == node)
+            call("update_component", id=store, members={"Value": to})
+            print("форма вещи: переключила напрямую, кнопка не помогла", flush=True)
+            return self.becomes(lambda now: now == to)
+        except (KeyError, IndexError, StopIteration, TypeError) as e:
+            trouble("форма вещи:", e)
+            return False
 
     def remember(self):
         """How the thing lies in the paw now, for ever."""
@@ -252,6 +313,7 @@ class Gear:
     def do(self, one, lang, host):
         """What asked() has understood. It takes seconds."""
         s, what = SAYS["en" if lang == "en" else "ru"], one[0]
+        self.stolen()
         n = self.held()
         x = one[1] if what != POSE else n and n["x"]
         name = spoken(x, lang) if x else ""
@@ -295,6 +357,7 @@ class Gear:
 
     def post(self, on):
         """Asked to stay and guard: what is meant for that is taken out, and put away when nobody needs a guard any longer."""
+        self.stolen()
         n = self.held()
         if on and not n and (x := next((x for x in self.all() if x.get("post")), None)):
             self.take(x, guard=True, pose=GUARD)

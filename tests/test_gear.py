@@ -22,11 +22,16 @@ assert gear.asked("возьми меч", N, []) is None
 
 class World:
     name, lost, old = "Дом", None, False
-    def __init__(self): self.did, self.i, self.equips, self.lies = [], 0, True, {"LAMP": "Lamp - Assets"}
+    def __init__(self): self.did, self.i, self.equips, self.lies, self.seat, self.dead = [], 0, True, {"LAMP": "Lamp - Assets"}, "ME", False
     def call(self, tool, **k):
         self.did.append((tool, k))
         if self.old and tool in ("user_hold", "tool_press"): raise RuntimeError(f"Unknown tool '{tool}'")
-        if tool == "tool_press": self.i = 1 - self.i
+        if tool == "tool_press" and not self.dead: self.i = 1 - self.i
+        if tool == "get_slot": return {"parent": {"SWORD": self.seat, "HAND": "KOT"}.get(k["id"])}
+        if tool == "get_component": return {"members": {"PROXY": {"Node": {"target": {"$ref": "DRIVE"}}, "Drive": {"target": {"$ref": "INDEX"}}}, "DRIVE": {"Value": {"target": {"$ref": "NODE"}}}, "S1": {"Node": {"target": {"$ref": "OTHER"}}}, "S2": {"Node": {"target": {"$ref": "NODE"}}}}[k["id"]]}
+        if tool == "update_component" and k["id"] == "S2": self.i = k["members"]["Value"]
+        if tool == "reflect_get" and k["path"] == "ActiveIndex": return {"value": {"$ref": "INDEX"}}
+        if tool == "find_components" and "<int>" in k["typePattern"]: return {"matches": [{"id": "PROXY"}] if "Proxy" in k["typePattern"] else [{"id": "S1"}, {"id": "S2"}]}
         if tool == "import_package": self.lies["PARTS"] = "Sword - Assets"
         if tool == "destroy": self.lies.pop(k["id"], None)
         if tool == "ls": return {"children": [{"id": "A", "name": "Assets"}] if k["id"] == "Root" else [{"id": i, "name": n} for i, n in self.lies.items()]}
@@ -61,7 +66,14 @@ w.name = "Кафе"; assert g.held() is None and not g.away(); w.name = "Дом"
 g.post(True); assert g.held()["guard"]; g.post(False); assert not g.held()
 steps.turn(home, "left"); assert do("возьми меч") and w.of("call_method")[0]["target"] == "HL" and "левой" in g.card("ru"); g.away()
 w.equips = False; assert do("возьми меч") == ["Достаю меч.", "Не получается, меч не даётся в лапу."] and not g.held() and w.of("destroy") and w.of("user_hold")[-1].get("stop")
-w.equips, w.old, w.i = True, True, 0; assert do("возьми меч") == ["Достаю меч."] and g.held() and "Обнови меня" in do("на плечо")[0] and "Обнови меня" in do("банкай")[-1]
+w.equips, w.i = True, 0
+# nobody takes it by mistake; and whoever has it all the same loses it with the next order
+assert do("возьми меч") and {"BlockRemoteEquip": True} in [k["members"] for k in w.of("update_component")] and {"Enabled": False} in [k["members"] for k in w.of("update_component")]
+w.seat = "HAND"; assert do("на плечо") == ["Сейчас у меня в лапе ничего нет."] and "SWORD" in [k["id"] for k in w.of("destroy")] and not g.held()
+w.seat = "ME"; assert do("возьми меч") == ["Достаю меч."]
+# its own button does nothing: then the number behind it
+w.dead = True; gear.Gear.becomes.__defaults__ = (.05,); assert do("банкай") == ["Банкай!"] and w.i == 1 and do("шикай") == ["Шикай!"] and w.i == 0; w.dead = False; g.away()
+w.old = True; assert do("возьми меч") == ["Достаю меч."] and g.held() and "Обнови меня" in do("на плечо")[0] and do("банкай") == ["Банкай!"] and w.i == 1
 (home / "gear/gear.json").write_text("[{"); assert gear.load(home) == []
 
 print("снаряжение: всё хорошо")
