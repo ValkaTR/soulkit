@@ -324,7 +324,7 @@ When she wakes up, those that are missing are made, so you can open them before 
 - A red button with seconds on it always means that the microphone is recording. The switch itself is grey or blue.
 - It works the other way round too: press «Говорить», and while you speak, take a photo. One photo goes along with one recording; a second is sent by itself. For the plate nothing of this is needed: what lies there goes along with spoken words as with written ones.
 - If she caught no words, the thing goes without them; if the thing failed, the words go alone. If she cannot listen just then, the thing goes at once, and the bubble says why there was no voice.
-- Recordings are kept in `recordings/` while `keep_recordings` in `config.json` is true, and her greeting says so. «Забудь меня» deletes them.
+- Recordings are kept in `recordings/` while `keep_recordings` in `config.json` is true, and her greeting says so. Of voice messages in Contacts only those of the host are kept. «Забудь меня» deletes them.
 - It needs the McpLink mod with the voice tools. `"hearing": false` in `config.json` takes the button off. A grey button means that she cannot hear now: see `logs/hearing.log`.
 
 ## Reminders

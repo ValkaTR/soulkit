@@ -144,6 +144,10 @@ with unittest.mock.patch.object(caretaker, "ask", ask):
         L.mouth = M(); sent.clear(); assert letter() and sent and not sounds; sent.clear(); assert letter(text="ответь голосом") and sounds == [70] and not sent and not list((home / friends.MAIL).iterdir()), "one sentence, and a short breath after it"
         L.ears = types.SimpleNamespace(closed=False, hearing=types.SimpleNamespace(hear=lambda f: {"text": " привет, это я ", "speech": 2})); d = friends.heard(L, {"user": MILA, "message": "m"}); assert d["text"] == "привет, это я" and not list((home / friends.MAIL).iterdir())
         assert letter(kind="Sound", **d) and len(sounds) == 2 and seen["voice"] == {"recording": None, "speech": 2}
+        def bring(tool, **k): pathlib.Path(k["path"]).write_bytes(b"x"); return True
+        me, had = live.Who("Кот", "U-Kot", True), caretaker.ask; caretaker.ask = bring; store = home / "recordings"
+        for keeps, w, n in ((False, me, 0), (True, who, 0), (True, me, 1)): isk.cfg = {"keep_recordings": keeps}; x = friends.heard(L, {"user": MILA, "message": "m"}, w); assert bool(x.get("recording")) == bool(n) and len(list(store.glob("*.wav"))) == n, "only the host's own, and only while recordings are kept"
+        isk.cfg, caretaker.ask = {}, had
         L.mouth.dead = True; assert letter(kind="Sound", **d) and sent == ["Привет, Мила!"]; sent.clear()
         L.ears.closed = True; letter(kind="Sound", **friends.heard(L, {"user": MILA, "message": "m"})); assert "слух" in sent.pop()
         L.ears.closed, was_ = False, (caretaker.ask, caretaker.knows); caretaker.ask = lambda tool, **k: None if tool == "contact_hear" else was_[0](tool, **k)

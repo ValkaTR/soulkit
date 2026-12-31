@@ -36,6 +36,8 @@ for t in ("Он опять у меня.", "Это было не очень см�
 z = v.learn("U-A", sings); assert tone.card(z, "Гениально!")[1].startswith("оживлённо"), "real praise sings"
 assert tone.card({k: .3 for k in tone.KINDS}, "Молодец!") == ("", "") and tone.card(None, "Молодец!") == ("", "")
 usually = [tone.card(v.learn("U-B", usual()), "Молодец, отлично!")[1] for _ in range(60)]; assert sum(x.startswith("похоже") for x in usually) < 9, usually
+slow = {"high": .2, "lively": .1, "pace": -2, "drawn": 2.5, "loud": -.2}; assert tone.card(slow, "Начерти мне, пожалуйста, график, ну, трёхфазной сети")[1] == "", "who thinks while speaking is not sad"
+sing = {"high": 2, "lively": 2.4, "pace": .5, "drawn": 0, "loud": 1}; assert tone.card(sing, "Как это по-эстонски?") == ("", "") and tone.card(sing, "Вот это да!")[1].startswith("оживлённо"), "every question sings"
 v.forget("U-A"); assert list(v.load()) == ["U-B"]
 
 # in her mind: not in a game, not when somebody is unwell, and never in the way of an answer

@@ -162,7 +162,9 @@ def guess(z, text):
         return "", ""
     if praise and (hangs > IRONIC or z.get("drawn", 0) > VERY and z.get("pace", 0) < 0):
         return "irony", how
-    return ("dull" if hangs > 1.5 else "bright" if hangs < -1.7 and z.get("lively", 0) > ODD else ""), how
+    # who thinks while speaking is slow and draws the words out, and is not sad; and every question sings
+    low = sum(z.get(k, 0) < -.8 for k in ("high", "lively", "loud"))
+    return ("dull" if hangs > 1.5 and low > 1 else "bright" if hangs < -1.7 and z.get("lively", 0) > ODD and "?" not in text else ""), how
 
 
 def card(z, text):

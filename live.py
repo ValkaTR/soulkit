@@ -4039,7 +4039,7 @@ class Life:
     def letter(self, now, who, d):
         """Somebody has written in the Contacts tab, or sent a voice message. The self whose language it is answers, and then she is again whoever she was in the world."""
         if d["kind"] == "Sound":
-            d = {**d, **friends.heard(self, d)}
+            d = {**d, **friends.heard(self, d, who)}
             if who.host and d["text"] and contact.is_order(d["text"], names=(*character.me.cases, character.me.latin)):  # «телепортируйся ко мне», said aloud
                 return keeper.write(pathlib.Path(self.flesh.home) / friends.BACK, d["text"])
         was = self.lang
