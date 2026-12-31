@@ -82,7 +82,9 @@ def heard(life, d):
     file = pathlib.Path(life.flesh.home) / MAIL / f"{time.time_ns()}.wav"
     try:
         if not caretaker.ask("contact_hear", _limit=60, user=d["user"], message=d["message"], path=str(file)):
-            return {"text": "", "why": "lost"}
+            why = "lost" if caretaker.knows("contact_hear") else "old"
+            print("контакты, голосовое сообщение:", "не скачалось" if why == "lost" else "этот McpLink их ещё не умеет, нужен перезапуск Resonite", flush=True)
+            return {"text": "", "why": why}
         r = ears.hearing.hear(file)
         return {"text": listen.meant(r["text"].strip()), "speech": r.get("speech", 0), "why": "" if r["text"].strip() else "unclear"}
     except (OSError, RuntimeError, ValueError, KeyError) as e:
@@ -117,18 +119,19 @@ def say(life, user, text):
             f.unlink(missing_ok=True)
 
 
-def card(who, spoken):
-    return ("Это сообщение из вкладки «Контакты» в Resonite: личная переписка двоих, как в мессенджере. Этого человека сейчас нет рядом с тобой, вы друг друга не видите, и никто вокруг этой переписки не слышит. "
+def card(who, spoken, here=False):
+    """here: they are in the same world, and only write there."""
+    return ("Это сообщение из вкладки «Контакты» в Resonite: личная переписка двоих, как в мессенджере. " + ("Вы сейчас в одном мире, просто человек пишет тебе туда" if here else "Этого человека сейчас нет рядом с тобой, вы друг друга не видите") + ", и никто вокруг этой переписки не слышит. "
             "Отвечай коротко, одним-тремя предложениями, обычными словами, без жестов и описаний того, что ты делаешь лапами. Показать картинку, сыграть музыку или повесить доску отсюда нельзя. "
             + ("Человек прислал голосовое сообщение, это его слова. Твой ответ тоже уйдёт голосом. " if spoken else "")
-            + ("" if who.host else "Если зовут в гости, скажи, что придёшь по приглашению: пусть нажмёт кнопку приглашения в Контактах. ") + "\n")
+            + ("" if who.host or here else "Не обещай подойти: вы в разных мирах. Если зовут в гости, скажи, что придёшь по приглашению: пусть нажмёт кнопку приглашения в Контактах. ") + "\n")
 
 
 def answer(life, now, who, d):
     """One letter, from reading to sending."""
     isk, spoken, user = life.isk, d["kind"] == "Sound", d["user"]
     if spoken and not d.get("text"):
-        return send(user, {"deaf": "Голосовое пришло, но мой слух сейчас выключен. Напиши мне словами, пожалуйста.", "unclear": "Не могу разобрать слов в этом голосовом. Повтори или напиши, пожалуйста."}.get(d.get("why"), "Голосовое сообщение у меня не открылось. Напиши мне словами, пожалуйста."))
+        return send(user, {"deaf": "Голосовое пришло, но мой слух сейчас выключен. Напиши мне словами, пожалуйста.", "old": "Голосовые я уже умею, но мой Resonite ещё работает со старым McpLink. Его нужно перезапустить: хосту достаточно написать «перезапусти Resonite». А пока напиши мне словами, пожалуйста.", "unclear": "Не могу разобрать слов в этом голосовом. Повтори или напиши, пожалуйста."}.get(d.get("why"), "Голосовое сообщение у меня не открылось. Напиши мне словами, пожалуйста."))
     text = d["text"]
     if isk.limits.left(who) and not isk.limits.hears(who, text):
         words, first = isk.limits.resting(who)
@@ -149,7 +152,8 @@ def answer(life, now, who, d):
         life.answering, isk.asked_at, isk.dish = True, now.timestamp(), None
         isk.wiki.begin()
         isk.web.begin()
-        isk.aside = card(who, aloud)
+        here, moves = life.beckoned(who, text)
+        isk.aside = card(who, aloud, here) + moves
         for p in life.pieces(said, who, musicbox.Signs(), showing.Signs(), voice=voice, alone=True):
             out += epic.clean(hush.feed(p)[1])
     except life.isk_error as e:

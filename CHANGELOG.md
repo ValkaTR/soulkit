@@ -2,6 +2,7 @@
 
 ## Not yet a version: on the way to 1.1
 
+- In Contacts, «come to me» from somebody in the same world moves the character; from another world it is a visit. Voice messages it cannot open because Resonite still runs an older McpLink are answered with what to do.
 - Directions as a compass says them («25 m to your left, to the north»), exact coordinates when somebody asks, and where north is.
 - Gear for a character with an account of its own: things from `characters/<id>/gear/` are equipped in Resonite's own way, by word, with poses, forms and a grip the host can correct. Needs the McpLink that comes with this version.
 - A small compass for whoever asks for the way.

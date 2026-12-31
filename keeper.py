@@ -365,6 +365,11 @@ class Keeper(threading.Thread):
         """Whether he comes back by himself after a restart of the computer."""
         return bool(self.cfg.get("autostart")) and service("-q", "is-enabled", self.cfg["autostart"]).returncode == 0
 
+    def beside(self, user):
+        """Whether this person stands in the very world he is in."""
+        world = (self.ask("session_info") or {}).get("focusedWorld")
+        return bool(world) and any(u.get("id") == user and u.get("rootSlot") for u in (self.ask("users", world=world) or {}).get("users", ()))
+
     def with_host(self):
         """Whether the host stands in the world he is in, and looks at no other."""
         world = (self.ask("session_info") or {}).get("focusedWorld")

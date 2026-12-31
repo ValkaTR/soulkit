@@ -16,6 +16,7 @@ HELP = re.compile(r"^\W*(?:\w+\W+)?(?:помощь|команды|список �
 EVERY, NEWS_EVERY, OLD, SURE = 4, 60, 900, 300  # seconds between two looks; so old may a command be; so long counts a «да»
 INVITE = re.compile(r"пригла(?:с|ш)|инвайт|позови|впусти|пусти меня|\binvite|let me in", re.I)
 COME = re.compile(r"(?:приходи|заходи|приезжай|загляни|зайди|иди|давай|перейди)\b.{0,20}\b(?:ко мне|сюда|в мой мир|к нам)|приглашаю|\bприходи\b|come (?:over|here|to)|join (?:me|my)|visit me", re.I)
+STEP = re.compile(r"\bподойди(?:те)?\b.{0,20}\b(?:ко мне|сюда|к нам)\b|\b(?:walk|step) (?:over )?(?:to me|here)\b|\bcome closer\b", re.I)  # from somebody in another world it means the same; in this one he walks, see Life.beckoned() in live.py
 HOME = re.compile(r"\bдомой\b|возвращайся|go (?:back )?home|come back", re.I)
 WAKE = re.compile(r"просн(?:ись|ёшься|ешься)|просыпайся|разбуди|подъ[её]м\b|доброе утро|вставай|wake up|\bwake\b|good morning", re.I)
 STATUS = re.compile(r"статус|метрик|температур|\bstatus|metrics|temperature", re.I)
@@ -173,7 +174,7 @@ class Chat:
             return self.keeper.once(f"{name} пишет слишком часто, час не отвечаю")
         if self.rests(user, name) and kind != "Text":
             return None
-        short = kind == "Text" and len(text) <= 60 and COME.search(text) and not re.search(r"завтра|потом|позже|вечером|tomorrow|later|tonight", text, re.I)
+        short = kind == "Text" and len(text) <= 60 and (COME.search(text) or STEP.search(text)) and not re.search(r"завтра|потом|позже|вечером|tomorrow|later|tonight", text, re.I) and not self.keeper.beside(user)
         if kind == "SessionInvite" or short:
             if now - at > OLD:
                 return None
@@ -385,7 +386,7 @@ class Chat:
                 return self.tell("no home")
             self.tell("going")
             return self.leave()
-        if COME.search(text) and not order:
+        if (COME.search(text) or STEP.search(text) and not (self.keeper.asleep or self.keeper.with_host())) and not order:
             return self.come()
         if sure and now - since < SURE:
             if sure in ("which", "auto on", "auto off"):

@@ -2,6 +2,7 @@
 
 In short, for whoever has just updated and wonders why. The character reads this too: ask "what's new?". The newest stands first; details are in [CHANGELOG.md](CHANGELOG.md).
 
+- «Come to me» works from Contacts too: if you are in the same world, the character really walks over. Before, it said «coming» and stayed where it was.
 - Something for the paws: a character with an account of its own can take a sword in its paw as any player does, hold it on the shoulder or on guard, and change its form. «Take your sword», «put it away», «on guard»; see the manual, «Gear».
 - I remember how I got somewhere. Tell me "stay here and don't go anywhere", and if somebody carries me off, ask later: "where were you?" Left alone, I go back to my post by myself.
 - What I promise I do: if I may roam and say "I'll go for a walk to the fountain", I am there half a minute later. And when you look for somebody, I tell you if they float in the air.

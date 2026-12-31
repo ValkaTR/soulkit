@@ -41,6 +41,27 @@ k = Lives(); k.asleep = True; assert k.friend("", "SessionInvite") == [RU["night
 k = Lives(); assert k.friend("", "InviteRequest") == [] and not k.did and "к себе домой" in k.mail()[0]["text"], "his home: his mind decides"
 k = Lives(); assert not k.friend("приходи ко мне") and k.mail(), "nobody knows where that is: his mind answers"; k.seen = True; assert k.friend("приходи ко мне") == [RU["coming friend"]] and not k.friend("приходи ко мне завтра") and k.mail()
 
+k = Lives(); k.seen, k.there = True, ["U-Kamen", MILA]; assert not k.friend("подойди ко мне") and not k.friend("приходи ко мне") and not k.did and len(k.mail()) == 1, "in this very world: his mind has the legs"
+k.there = ["U-Kamen"]; assert k.friend("подойди ко мне") == [RU["coming friend"]] and k.did == [("visit", MILA)]
+k = Lives(); k.there = ["U-Kamen", "U-Host"]; assert not k.write("подойди ко мне") and not k.did and k.mail(); k.there, k.seen = ["U-Kamen"], True; assert k.write("подойди ко мне") == [RU["idle"]] and k.did == [("join", None)]
+
+# --- «подойди ко мне» in the Contacts tab, from somebody who stands in the same world
+class Walks:
+    real, rover, touring, jumped, way, went = True, None, 0, 0, True, []
+    beckoned, walks_up = live.Life.beckoned, live.Life.walks_up
+    w = types.SimpleNamespace(name="Дом", call=lambda tool: {"users": [{"id": MILA, "isLocal": False, "rootSlot": {"$ref": "M"}, "headPosition": {}}, {"id": "U-Far", "isLocal": False}]})
+    trail = types.SimpleNamespace(free=lambda: None)
+    isk = types.SimpleNamespace(people=types.SimpleNamespace(key=lambda w: w.uid), stories=types.SimpleNamespace(inside=lambda k, t: False), places=types.SimpleNamespace(known=lambda *a: []))
+    def strolls(self, u, who): self.went.append(("walk", u["id"])) if self.way else None; return "Ты идёшь." if self.way else None
+    def leap(self, goal, who, u, among): self.went.append(("leap", goal)); self.jumped += 1; return "Ты уже там."
+    def notes(self, *a): pass
+W, mila = Walks(), live.Who("Mila", MILA)
+with contextlib.redirect_stdout(io.StringIO()):
+    assert W.beckoned(mila, "подойди ко мне") == (True, "Ты идёшь.") and W.went.pop() == ("walk", MILA) and W.beckoned(mila, "как дела?") == (True, "") and not W.went
+    W.way = False; assert W.beckoned(mila, "подойди ко мне") == (True, "Ты уже там.") and W.went.pop() == ("leap", teleport.HERE), "no way on foot"
+    for t in ("телепортируйся ко мне", "приходи ко мне"): assert W.beckoned(mila, t)[1] and W.went.pop() == ("leap", teleport.HERE), t
+    for w_ in (live.Who("Far", "U-Far"), live.Who("Kot", "U-Kot")): assert W.beckoned(w_, "подойди ко мне") == (False, "") and not W.went
+
 # --- friend requests
 k = Lives(); k.requests = [{"user": MILA, "name": "Mila"}]; k.go(); assert k.did == [("friend", MILA)] and told(k) == [RU["friends now"]]
 k = Lives(); assert k.write("не принимай заявки в друзья") == [RU["friends off"]]; k.requests = [{"user": MILA, "name": "Mila"}]; assert k.go() == [RU["friend?"] + "Mila" + RU["accept?"]] and not k.did and not k.go()
@@ -113,16 +134,21 @@ with unittest.mock.patch.object(caretaker, "ask", ask):
                 p = folder / f"p{i}.wav"; out.append(p)
                 with wave.open(str(p), "wb") as f: f.setnchannels(1); f.setsampwidth(2); f.setframerate(100); f.writeframes(b"\1\0" * 50)
             return out
-    L = types.SimpleNamespace(isk=isk, mouth=None, ears=None, flesh=types.SimpleNamespace(home=home, name="Душа"), meant=lambda w, t, v: t, said=lambda n, w, t, v=None: f"[{w.name}] {t}", called=lambda w: None, pieces=pieces, isk_error=live.mind.MindError, others_known=lambda: [(MILA, "Mila"), ("U-Kot", "Kot"), ("U-Kot2", "Kotya")])
+    L = types.SimpleNamespace(isk=isk, mouth=None, ears=None, flesh=types.SimpleNamespace(home=home, name="Душа"), meant=lambda w, t, v: t, said=lambda n, w, t, v=None: f"[{w.name}] {t}", called=lambda w: None, beckoned=lambda w, t: near[0], pieces=pieces, isk_error=live.mind.MindError, others_known=lambda: [(MILA, "Mila"), ("U-Kot", "Kot"), ("U-Kot2", "Kotya")])
+    near = [(False, "")]
     L.isk_error, now = live.mind.MindError, datetime.datetime.now()
     letter = lambda **d: friends.answer(L, now, who, {"user": MILA, "kind": "Text", "text": "как ты?", **d})
     with contextlib.redirect_stdout(io.StringIO()):
-        assert letter() and sent == ["Привет, Мила!"] and seen["alone"] is True and seen["easel"] is None and not seen["live"] and "Контакты" in seen["aside"] and isk.easel == "доска" and isk.live and not L.answering
+        assert letter() and sent == ["Привет, Мила!"] and seen["alone"] is True and seen["easel"] is None and not seen["live"] and "Контакты" in seen["aside"] and "нет рядом" in seen["aside"] and "Не обещай подойти" in seen["aside"] and isk.easel == "доска" and isk.live and not L.answering
+        near[0] = True, "Ты уже идёшь.\n"; assert letter(text="подойди ко мне") and "в одном мире" in seen["aside"] and seen["aside"].endswith("Ты уже идёшь.\n") and "Не обещай" not in seen["aside"]; near[0] = False, ""
         L.mouth = M(); sent.clear(); assert letter() and sent and not sounds; sent.clear(); assert letter(text="ответь голосом") and sounds == [70] and not sent and not list((home / friends.MAIL).iterdir()), "one sentence, and a short breath after it"
         L.ears = types.SimpleNamespace(closed=False, hearing=types.SimpleNamespace(hear=lambda f: {"text": " привет, это я ", "speech": 2})); d = friends.heard(L, {"user": MILA, "message": "m"}); assert d["text"] == "привет, это я" and not list((home / friends.MAIL).iterdir())
         assert letter(kind="Sound", **d) and len(sounds) == 2 and seen["voice"] == {"recording": None, "speech": 2}
         L.mouth.dead = True; assert letter(kind="Sound", **d) and sent == ["Привет, Мила!"]; sent.clear()
         L.ears.closed = True; letter(kind="Sound", **friends.heard(L, {"user": MILA, "message": "m"})); assert "слух" in sent.pop()
+        L.ears.closed, was_ = False, (caretaker.ask, caretaker.knows); caretaker.ask = lambda tool, **k: None if tool == "contact_hear" else was_[0](tool, **k)
+        for has, word in ((False, "перезапусти Resonite"), (True, "не открылось")): caretaker.knows = lambda tool: has; letter(kind="Sound", **friends.heard(L, {"user": MILA, "message": "m"})); assert word in sent.pop()
+        caretaker.ask, caretaker.knows = was_
         lim.of(who)["until"] = time.time() + 600; assert letter() and "отдыхаю" in sent.pop() and not letter() and not sent; assert letter(text="прости, пожалуйста") and sent.pop() == "Привет, Мила!"
         # asking to be friends
         assert "заявка отправлена" in friends.befriend(L, "", who) and asked == [MILA] and "отправлена" in friends.befriend(L, "Кот", who) and asked[-1] == "U-Kot" and "нет" in friends.befriend(L, "Вася", who) and "хост" in friends.befriend(L, "", live.Who("Kto", "U-1", True)) and len(asked) == 2

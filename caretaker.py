@@ -28,6 +28,15 @@ def ask(tool, _limit=20, **args):
         return None
 
 
+def knows(tool):
+    """Whether the mod in the running Resonite has this tool: a new McpLink only works after its next start. True also when nobody answers: then something else is wrong."""
+    try:
+        r = urllib.request.Request(URL, json.dumps({"jsonrpc": "2.0", "id": 1, "method": "tools/list"}).encode(), {"Content-Type": "application/json"})
+        return any(t["name"] == tool for t in json.load(urllib.request.urlopen(r, timeout=20))["result"]["tools"])
+    except (OSError, ValueError, KeyError, TypeError):
+        return True
+
+
 def world(own=False, host=None):
     """The world in front, once its owner stands in it. own: only one that this Resonite hosts, or one where the host is too, or the friend who has invited them. host: their id, or several."""
     host = {host} if isinstance(host, str) else {x for x in host or () if x}

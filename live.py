@@ -2897,6 +2897,44 @@ class Life:
         threading.Thread(target=job, daemon=True).start()
         return "Тебя зовут подойти, и ты уже идёшь туда своими лапками, через несколько секунд будешь рядом. Скажи об этом одной короткой живой фразой.\n"
 
+    def walks_up(self, text, goal, u, who):
+        """«Подойди ко мне», if these words say so and nothing else was meant (goal). Returns (where to teleport instead, since there is no way on foot; what she should know: she is walking already)."""
+        if goal is not None or not u or not steps.ON_FOOT.search(text) or len(text) >= 120:
+            return goal, ""
+        if out := character.me.gender(self.strolls(u, who) or ""):
+            if self.rover:
+                self.rover.put()
+            self.trail.free()
+            return None, out
+        return teleport.HERE, ""
+
+    def beckoned(self, who, text):
+        """Somebody writes in the Contacts tab and may stand in this very world: then «подойди ко мне» and «телепортируйся ко мне» move her as spoken words do. Returns (whether they are here, what she should know for her answer)."""
+        if not self.real:
+            return False, ""
+        try:
+            u = next((u for u in self.w.call("users")["users"] if (u["isLocal"] if who.host else who.uid and u["id"] == who.uid) and u.get("rootSlot")), None)
+            key = self.isk.people.key(who)
+            if not u or self.isk.stories.inside(key, text):
+                return bool(u), ""
+            names = *character.me.cases, character.me.latin
+            goal, out = self.walks_up(text, teleport.HERE if errand.returns(text, names) or len(text) <= 60 and contact.COME.search(text) else teleport.asked(text), u, who)
+            if goal is not None:
+                if self.rover:
+                    self.rover.put()
+                self.touring += 1
+                was, out = self.jumped, character.me.gender(self.leap(goal, who, u, self.isk.places.known(self.w.name, key, True)))
+                if self.jumped != was:
+                    self.notes(trail.SENT, who)
+            if out:
+                print("контакты: зовут в этом же мире,", "иду" if goal is None else "телепорт", flush=True)
+            return True, out
+        except Gone:
+            raise
+        except Exception as e:  # the answer must not depend on it
+            trouble("контакты, подойти:", e, 300)
+            return False, ""
+
     def crowds(self):
         """/группы in the console: who stands with whom."""
         try:
@@ -3229,14 +3267,9 @@ class Life:
                 self.trail.free()
                 if self.gear:
                     self.arms(lambda: self.gear.post(False))
-            foot = goal is None and u and steps.ON_FOOT.search(text) and len(text) < 120
-            if foot and (out := character.me.gender(self.strolls(u, who) or "")):
-                if self.rover:
-                    self.rover.put()
-                self.trail.free()
+            goal, out = self.walks_up(text, goal, u, who)
+            if out:
                 stays = None
-            elif foot:
-                goal = teleport.HERE
             if out:
                 pass
             elif goal is not None:
