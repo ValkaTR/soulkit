@@ -151,7 +151,8 @@ There are no commands to learn. Talk as you would to somebody, in your own words
 | *Allow Mila to update you and restart the computer* | Only the host can say it. Each right by itself: whoever may update may not restart. *Forbid Mila to …* takes it back, *what may Mila do?* shows it |
 | *Go to Crystal Park and call Mila here* | With an account of its own: finds that open world, tells Mila who is calling, comes back and tells you what she said, or that she was not there |
 | *Come here* | Walks over on its own paws, around walls and people, and teleports where there is no way |
-| *Wave your left paw* | Waves. Left-handed, right-handed or both: F4 in the console |
+| *Wave your left paw* | Waves. Left-handed, right-handed or both: see below |
+| *You are left-handed now* · *Turn off the skill plots* | For the host: sets it up in words. *What skills do you have?* shows them all |
 | *Who stands with whom?* | Tells you which groups there are and who stands alone |
 | *Where was this photo taken?* | Each photo remembers where the camera was, which way it looked and where everybody stood |
 | *Go invisible* · *Be sociable* | For the host: the status, as in Resonite: sociable, online, away, busy, invisible. Sociable starts talks by itself, online waits to be spoken to, invisible answers no friends in Contacts |

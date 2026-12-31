@@ -7,7 +7,7 @@ Without Resonite (with the McpLink mod), or with --console, she lives in the ter
 She can only chat: nothing said to her is ever run as a command.
 """
 import argparse, contextlib, datetime, json, math, os, pathlib, queue, random, re, signal, subprocess, sys, threading, time, traceback, types, urllib.error, urllib.request
-import afk, album, around, avatar, bedside, blank, board, body, calculator, care, caretaker, character, chat, circle, compass, console, contact, crowd, epic, errand, eyes, facts, flash, font, forget, formula, friends, gaze, grim, growth, hands, hologram, homeworld, keeper, letters, lids, listen, master, messenger, metrics, mind, mini, models, mouth, musicbox, names, orders, pages, places, rights, roam, papers, people, plate, plot, reminders, renew, showing, steps, sulk, teacher, teleport, things, together, tongue, turntable, wakes, wiki, junk, presence
+import afk, album, around, avatar, bedside, blank, board, body, calculator, care, caretaker, character, chat, circle, compass, console, contact, crowd, epic, errand, eyes, facts, flash, font, forget, formula, friends, gaze, grim, growth, hands, hologram, homeworld, keeper, letters, lids, listen, master, messenger, metrics, mind, mini, models, mouth, musicbox, names, orders, pages, places, rights, roam, papers, people, plate, plot, reminders, renew, settings, showing, steps, sulk, teacher, teleport, things, together, tongue, turntable, wakes, wiki, junk, presence
 from trouble import trouble
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -1646,6 +1646,9 @@ class Life:
         if may and not self.isk.stories.inside(self.isk.people.key(who), text) and (one := presence.asked(text, (*me.cases, me.latin))):
             self.mode(one)
             return True
+        if (one := settings.asked(text, (*me.cases, me.latin))) and (may or one[0] != "list") and not self.isk.stories.inside(self.isk.people.key(who), text):
+            self.sets(one) if may else self.tell(settings.SAYS[self.lang]["host"].format(host=character.HOST), polite=True)
+            return True
         if who.host and own and not self.isk.stories.inside(self.isk.people.key(who), text):
             if one := orders.friends(text):
                 if one == "friends status":
@@ -2278,6 +2281,7 @@ class Life:
         """Notes who comes and who goes."""
         users = self.w.call("users")["users"]
         self.absences.see(users)
+        self.loudness()
         now = {u["id"]: Who(u["name"]).name for u in users if self.person(u) and not u["isLocal"] and u.get("id")}
         if self.here is not None:
             for id in now.keys() - self.here.keys():
@@ -2363,6 +2367,20 @@ class Life:
         picture = self.snap(where, who)
         return "Вот что ты видишь сейчас своими глазами. Тебя самой на снимке нет. Скажи о нём коротко, своими словами; чего не разглядела, того не выдумывай. " + album.LASER + " " + self.company(None), picture
 
+    deaf = False  # this mod does not tell how loud people are
+
+    def loudness(self):
+        """Whoever talks is there, see afk.py: one number for everybody, and not a word."""
+        if self.deaf:
+            return
+        try:
+            self.absences.hear(self.w.call("voice_levels")["levels"])
+        except Exception as e:
+            if getattr(self.w, "lost", None):
+                raise
+            self.deaf = True
+            trouble("громкость голосов этот мод ещё не показывает:", e)
+
     def absent(self, u, mood=""):
         """Whether only this user's body is there: None, or what afk.py has seen."""
         return self.absences.state(u.get("id"), mood) or (None if u.get("present", True) else (afk.ELSEWHERE, 0))
@@ -2444,6 +2462,27 @@ class Life:
                 self.bubble(words, keep=True, polite=True)
         except (Gone, mind.MindError, OSError, KeyError, TypeError, ValueError) as e:
             trouble("спящий:", e, 300)
+
+    def sets(self, one, loud=True):
+        """The host sets her up in words, see settings.py. one: as settings.asked() gives it; loud: she says how it went, else only the console."""
+        if one[0] == "gender":
+            if self.flesh.either:
+                return self.turn(one[1])  # says it by itself
+            said = settings.SAYS[self.lang]["always"]
+        else:
+            try:
+                said = settings.do(self.flesh.home, one, self.lang)
+            except (OSError, ValueError, KeyError, TypeError) as e:
+                return trouble("настройка:", e)
+            if one[0] == "skill" and one[1] == "roam":  # this one needs no sleep
+                on = settings.stands(self.flesh.home)["roam"] is True
+                self.rover = (self.rover or roam.Roam()) if on else None
+                self.isk.cfg["roam"] = on
+        print("настройка:", said, flush=True)
+        if loud and one[0] == "list":  # too long to be read aloud
+            self.bubble(said, keep=True, polite=True)
+        elif loud:
+            self.tell(said, polite=True)
 
     def mode(self, one):
         """Another status, see presence.py."""
@@ -4169,6 +4208,20 @@ class House:
             if not (one := presence.typed(rest)):
                 return print("статус:" + (" такого нет." if rest.strip() else "") + "\n" + presence.listed(home), flush=True)
             return self.give((datetime.datetime.now().astimezone(), Who(console.WHO, people.CONSOLE), "paper", lambda: self.life.mode(one)))
+        if first.casefold() in (*settings.PAW, *settings.SKILL):
+            home, paw = self.selves["ru"].home, first.casefold() in settings.PAW
+            if paw:
+                one = (h := settings.hand(rest)) and ("paw", h)
+                if not one:
+                    return print(f"лапа: сейчас {steps.TITLES[steps.handed(pathlib.Path(home))]}. Сменить: /лапа левая, /лапа правая, /лапа обе", flush=True)
+            else:
+                key, to, words = settings.typed(rest)
+                if not words:
+                    return print("умения:\n" + "\n".join(f"  {t:<26}{papers.STANDS[settings.stands(home)[k]]}" for k, t in settings.skills().items()) + "\nСменить: /умение дневник выкл, /умение графики авто", flush=True)
+                if key and to is None:
+                    return print(f"умение: «{settings.skills()[key]}» {papers.STANDS[settings.stands(home)[key]]}. Сменить: /умение {words} вкл, выкл или авто", flush=True)
+                one = "skill", key, to, words
+            return self.give((datetime.datetime.now().astimezone(), Who(console.WHO, people.CONSOLE), "paper", lambda: self.life.sets(one, False)))
         if first.casefold() in steps.COMMAND:
             return self.give((datetime.datetime.now().astimezone(), Who(console.WHO, people.CONSOLE), "paper", lambda: self.life.crowds()))
         if first.casefold() in console.ENEMY:

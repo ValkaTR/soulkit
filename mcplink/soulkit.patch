@@ -1015,15 +1015,16 @@ index 0000000..ed0a0e5
 +}
 diff --git a/Source/ToolsVoice.cs b/Source/ToolsVoice.cs
 new file mode 100644
-index 0000000..9b47007
+index 0000000..83c9725
 --- /dev/null
 +++ b/Source/ToolsVoice.cs
-@@ -0,0 +1,302 @@
+@@ -0,0 +1,363 @@
 +// ################################################################################################
 +// ##  LOCAL MODIFICATION - this whole file is new, it is not part of upstream McpLink.
 +// ##
 +// ##  What:  voice_start / voice_status / voice_stop - listen to ONE named user for up to 60 s and
 +// ##         save what they said as a WAV file on this PC.
++// ##         voice_levels - one number for everybody, how loud they are now. Nothing is recorded.
 +// ##  Why:   ears for a small AI critter who lives in Resonite. A person presses her "Говорить"
 +// ##         button, and only then, and only that person, is listened to.
 +// ##  For:   SoulKIT
@@ -1080,6 +1081,25 @@ index 0000000..9b47007
 +                }
 +            }));
 +
++        add(new ToolDef("voice_levels",
++            "How loud everybody is just now, 0 to 1: only one number for each user, to tell whether somebody is talking at all. " +
++            "Nothing is recorded or kept, no sound leaves the game. 0: silent, muted, blocked on this PC or without a microphone.",
++            $"{{\"type\":\"object\",\"properties\":{{{WorldProp}}}}}",
++            args =>
++            {
++                var world = GetWorld(args);
++                return WorldRunner.Run(world, () =>
++                {
++                    var levels = new JsonObject();
++                    foreach (var user in world.AllUsers)
++                    {
++                        if (user.UserID is { } id)
++                            levels[id] = Math.Round(Loudness.Of(user), 3);
++                    }
++                    return (JsonNode)new JsonObject { ["levels"] = levels };
++                });
++            }));
++
 +        add(new ToolDef("voice_status",
 +            "The current recording: seconds recorded and left, loudness now and at its peak (0-1), seconds since " +
 +            "the last sound arrived. 'quietFor' counts from the start when nothing was heard yet.",
@@ -1133,11 +1153,52 @@ index 0000000..9b47007
 +        throw new InvalidOperationException($"'{user.UserName}' has no voice stream");
 +    }
 +
++    /// <summary>The loudest sample of the last moment of a voice, and nothing else of it.</summary>
++    private static class Loudness
++    {
++        private sealed class Mark { public long Index = -1; public long At; }
++
++        private const int Fresh = 1200; // ms: the engine sends nothing while somebody is silent, and old sound stays in the buffer
++        private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<AudioStream<MonoSample>, Mark> Marks = new();
++
++        public static float Of(User user)
++        {
++            if (user.IsAudioLocallyBlocked)
++                return 0;
++            float loudest = 0;
++            foreach (var one in user.Streams)
++            {
++                if (one is not AudioStream<MonoSample> { IsDisposed: false } stream)
++                    continue;
++                lock (Recording.LockField.GetValue(stream)!)
++                {
++                    if (Recording.BufferField.GetValue(stream) is not CircularAudioBuffer<MonoSample> buffer)
++                        continue;
++                    var mark = Marks.GetValue(stream, _ => new Mark());
++                    long now = Environment.TickCount64;
++                    if (mark.Index != buffer.GlobalIndex)
++                    {
++                        mark.At = mark.Index < 0 ? 0 : now; // at the first look nobody knows how old it is
++                        mark.Index = buffer.GlobalIndex;
++                    }
++                    if (mark.At == 0 || now - mark.At > Fresh)
++                        continue;
++                    var chunk = new MonoSample[buffer.Length];
++                    long from = Math.Max(0, buffer.GlobalIndex - buffer.Length);
++                    int got = buffer.Read(chunk.AsSpan(), ref from);
++                    for (int i = 0; i < got; i++)
++                        loudest = Math.Max(loudest, Math.Abs(chunk[i].amplitude));
++                }
++            }
++            return Math.Clamp(loudest, 0, 1);
++        }
++    }
++
 +    private sealed class Recording
 +    {
 +        // protected in the engine, and there is no public way to read without moving the playback position
-+        private static readonly FieldInfo BufferField = Field("audioBuffer");
-+        private static readonly FieldInfo LockField = Field("_lock");
++        internal static readonly FieldInfo BufferField = Field("audioBuffer");
++        internal static readonly FieldInfo LockField = Field("_lock");
 +
 +        private readonly User _user;
 +        private readonly AudioStream<MonoSample> _stream;

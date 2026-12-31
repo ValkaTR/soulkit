@@ -2,6 +2,7 @@
 
 In short, for whoever has just updated and wonders why. The character reads this too: ask "what's new?". The newest stands first; details are in [CHANGELOG.md](CHANGELOG.md).
 
+- My host can set me up in words: "you are left-handed now", "you are a girl now", "turn off the skill plots", "what skills do you have?". In the console: /paw and /skill.
 - I notice who is really gone or asleep in the headset, whatever their status says. If somebody is near to smile about it, I may make a quiet joke in my bubble, without waking anybody.
 - I know whose character I am: who my host is, who pays for me and who wrote SoulKIT. Ask me: "who owns you?"
 - I walk on my own paws: "come here". Where there is no way, I teleport as before.

@@ -7,7 +7,7 @@ Watch.see() is shown everybody once a second and remembers when a head really mo
   asleep     they lie with the headset on, and for a long time nothing but breathing
   still      not moved for a long time: nobody at the screen, most likely
 
-Only movement counts. Nobody's voice is listened to for this, so whoever talks for minutes with a head like a statue is taken for one that is gone: hence the words «похоже».
+Whoever talks is there, however still the head. For that the mod tells how loud everybody is, one number a second (Watch.hear): nobody's words are listened to and nothing is kept. Snoring comes and goes with the breath, talk does not, so somebody asleep may snore. All of it is a guess: hence the words «похоже».
 An older mod shows no turning of the head: then only «elsewhere» is known."""
 import math, time
 
@@ -21,6 +21,8 @@ SLEEPS, AGAIN = 8 * 60, 2 * 60   # seconds until somebody who lies is «asleep»
 ROLLED = 5 * 60                  # seconds within which that is turning over and not getting up
 ON_TABLE, TAKEN = 3 * 60, 20     # seconds until a headset like a stone, and one whose sensor says so, is «off»
 AWAY = 60                        # seconds: enough for somebody whose status is «Away»
+LOUD, HEARS = .02, 15            # from this loudness on it is a sound; seconds looked back
+TALKS, SNORES = .3, .6           # the part of these seconds with a sound that means talking: at a screen, and in a headset, where people snore
 DRIFT = 300                      # seconds: a sleeper slips slowly, that is no movement
 JOKE, HEARD = 3 * 3600, 8        # seconds until she jokes about the same sleeper again; metres she sees one from
 
@@ -82,6 +84,16 @@ class Watch:
             p["seen"] = now
         for id in self.those.keys() - seen:
             del self.those[id]
+
+    def hear(self, levels, now=None):
+        """levels: {id: how loud, 0 to 1}, about once a second."""
+        now = now or time.time()
+        for id, loud in levels.items():
+            if not (p := self.those.get(id)):
+                continue
+            last = p["sounds"] = [x for x in p.get("sounds", ()) if now - x[0] <= HEARS] + [(now, loud >= LOUD)]
+            if len(last) >= 6 and sum(on for _, on in last) / len(last) >= (SNORES if p["vr"] else TALKS):
+                self.woke(id, now)
 
     def woke(self, id, now=None):
         """They have said or pressed something: there they are."""

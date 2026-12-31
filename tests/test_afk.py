@@ -45,6 +45,17 @@ old = lambda t, **k: {k_: v for k_, v in user(**k).items() if k_ not in ("vr", "
 w = afk.Watch(); t = lives(w, 4000, old); assert now(w, t) is None; w.see([old(0, present=False)], 1e6 + t); assert now(w, t)[0] == afk.ELSEWHERE; w.see([], 1e6 + t); assert now(w, t) is None and not w.those
 assert afk.said((afk.ASLEEP, 25)) == "похоже, спит прямо в шлеме, 25 мин" and afk.said((afk.ELSEWHERE, 0)) == "сейчас в другом мире"
 
+# whoever talks is there, and whoever snores sleeps on
+def sounds(w, seconds, how, loud, start):
+    for t in range(start, start + seconds + 1): w.see([how(t)], 1e6 + t); w.hear({"A": .2 if loud(t) else .001, "nobody": 1}, 1e6 + t)
+    return start + seconds
+talk = lambda t: t % 10 not in (3, 7, 8)
+w = afk.Watch(); t = sounds(w, 900, lambda t: user(), talk, 0); assert now(w, t) is None, "talks like a statue"
+t = sounds(w, 340, lambda t: user(), lambda t: False, t); assert now(w, t)[0] == afk.STILL
+w = afk.Watch(); t = sounds(w, 900, breath, talk, 0); assert now(w, t) is None, "lies and talks"
+w = afk.Watch(); t = sounds(w, 900, breath, lambda t: t % 4 < 1.5, 0); assert now(w, t)[0] == afk.ASLEEP, "snores"
+w = afk.Watch(); t = sounds(w, 900, lambda t: user(), lambda t: t % 60 == 0, 0); assert now(w, t)[0] == afk.STILL, "a chair creaks"
+
 # whom she sniffs at: who is really gone, whatever the status says; two who sleep side by side as well
 v = lambda x, z=0, y=1.5: {"x": x, "y": y, "z": z}
 def one(id, x, z=0, **k): return {"id": id, "name": id, "pos": v(x, z), "yaw": None, "part": None, "host": False, "here": not k.get("afk"), "mood": "", **k}
