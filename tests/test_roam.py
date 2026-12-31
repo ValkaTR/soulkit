@@ -26,6 +26,19 @@ assert visit([host, soul("Kot", v(42))])[0] is None and visit([host, soul("Kot",
 assert visit([host, soul("Kot", v(42))], now=T + 300)[0]["kind"] == "back" and visit([host, soul("Kot", v(42))], talked=T + 200, now=T + 300)[0] is None
 x, r = visit([{**host, "pos": v(41)}]); assert x is None and r.trip is None, "they have come to it"
 x, _ = visit([host, soul("A", v(-90)), soul("B", v(-91)), soul("C", v(-92))]); assert x["to"]["id"] == "A" and x["with"] == 3, "where most people are"
+# what it says in a talk that it will do, it does within half a minute
+find = places.Places.called
+Q = [{"about": "", "phrase": "", **p} for p in P]
+for s, a in (("Хорошо. Прогуляюсь по ангару. Тишина приятна.", "ангар"), ("Я иду гулять по ангару.", "ангар"), ("Пойду к ёлке!", "ёлка"), ("Пойду погуляю.", "any"), ("Я не пойду в ангар.", None), ("Потом пойду к ёлке.", None), ("Иду к тебе!", None), ("Ухожу спать.", None), ("Пойду к ёлке?", None), ("Я люблю ангар.", None), ("Если хочешь, пойду к ёлке.", None)):
+    x = roam.vow(s, Q, find); assert (x["place"] if isinstance(x, dict) else x) == a, (s, x)
+assert E.vow("Fine. I'll go for a walk.", Q, find) == "any" and E.vow("I will not go for a walk", Q, find) is None and E.vow("Later I'll go for a walk.", Q, find) is None
+r = new(); r.says("Прогуляюсь по ангару.", Q, find, T, lambda: .5); assert r.next <= T + 15 and pick(r, [host], T - 1, T + 10, places=Q) is None
+x = pick(r, [host], T + 14, T + 16, places=Q); assert x["kind"] == "stroll" and x["vowed"] and x["to"]["place"] == "ангар" and r.vowed is None, "also while they still talk"
+r = new(); r.says("Прогуляюсь по ангару.", Q, find, T, lambda: 0); assert r.heard("никуда не уходи", False, T) and pick(r, [host], T, T + 1, places=Q) is None
+r = new(); r.put(T); assert not r.says("Прогуляюсь по ангару.", Q, find, T), "it has been called here"
+r = new(); r.says("Прогуляюсь по ангару.", Q, find, T, lambda: 0); assert pick(r, [host], T, T + 1, v(1, 60), Q) is None, "it is there already"
+r = new(); r.says("Прогуляюсь по ангару.", Q, find, T, lambda: 0); assert not (pick(r, [host], T + 998, T + 999, places=Q) or r.vowed), "too late"
+
 # alone for a while: to the others, not to a single stranger; else for a walk
 far2 = [soul("A", v(50)), soul("B", v(52))]
 assert pick(new(300), far2)["kind"] == "join" and pick(new(10), far2) is None and pick(new(300, last={"join": T - 60, "stroll": T}), far2) is None and pick(new(300), [{**host, "pos": v(70)}])["kind"] == "join"

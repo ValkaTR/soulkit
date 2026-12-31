@@ -21,6 +21,11 @@ CRUEL, HOPS = 8, 3   # metres from somebody it rests from; so many times it gets
 AHEAD = 2.8          # metres in front of a guest, who may be frightened by a flash nearer than that
 
 STAY = re.compile(r"(?<!не )\b(?:никуда не (?:уходи|прыгай|телепортируйся|исчезай|убегай)|не (?:уходи|убегай|исчезай)(?: (?:никуда|отсюда|от (?:меня|нас)))?\W*$|(?:стой|побудь|оставайся|останься|посиди|будь|жди)(?: (?:пока|лучше|меня))? (?:здесь|тут|рядом|со мной|с нами|на месте|возле меня))\b", re.I)
+# what it says of itself in a talk: «прогуляюсь по ангару», "I'll go for a walk". Not what it does later, or if
+VOW = re.compile(r"(?<!не )\b(?:(?:пойду|пошла|пош[её]л|иду|схожу|отправляюсь|отправлюсь|ухожу|сбегаю|загляну|заскочу|телепортируюсь|перемещусь|(?P<walk>(?:прогуляюсь|погуляю)|пройдусь|пробегусь))|(?:i'?ll|i will|i'?m|i am|let me)(?: just| now)? (?:go|going|off|head|heading|teleport|teleporting|take|taking|walk|stroll|wander)(?:ing)?)\b", re.I)
+STROLLS = re.compile(r"\b(?:гулять|погулять|погуляю|прогуляюсь|прогуляться|пройтись|на прогулку|for a (?:walk|stroll)|a walk|a stroll|wander|exploring)\b", re.I)
+LATER = re.compile(r"\b(?:если|когда|потом|позже|завтра|вечером|скоро|однажды|бы|с тобой|с вами|if|when|later|tomorrow|soon|some day|would|with you)\b", re.I)
+SOON, VOWED = 30, 4 * 60  # seconds: within so many it does what it has said; after so many it is forgotten
 FREE = re.compile(r"\b(?:можешь (?:идти|уходить|гулять|прыгать|погулять|телепортироваться)|(?:иди|пойди|сходи) (?:по)?гуля(?:й|ть)|погуляй|гуляй|ты (?:снова |теперь |опять )?свобод(?:ен|на)|прыгай,? куда хочешь)\b", re.I)
 ASK = """[Это не сообщение, а то, что происходит] {what} Ты свободна и решаешь сама. Телепортирует тебя программа. Ответь ровно строками:
 Решение: хочу или не хочу
@@ -30,7 +35,7 @@ BACK = "[Это не сообщение, а то, что происходит] {
 WANTS = re.compile(r"(?<!не )\bхочу\b|\bид[уё]|\bда\b", re.I)
 LINES = "Решение", "Куда", "Здесь", "Там"
 NO = re.compile(r"^\W*(?:нет|никого|—|-)?\W*$", re.I)
-CARD = " Ты свободна: в тихую минуту ты иногда сама телепортируешься, встретить новичка, к людям или погулять. Это делает программа, когда разговор уже кончился, поэтому прямо в разговоре не обещай, что сейчас прыгнешь."
+CARD = " Ты свободна: в тихую минуту ты иногда сама телепортируешься, встретить новичка, к людям или погулять. Это делает программа, когда разговор уже кончился, а если сама скажешь в разговоре, что идёшь погулять или к месту, которое знаешь, программа через несколько секунд и правда перенесёт тебя туда. Говори так, только если хочешь."
 
 
 def far(a, b):
@@ -50,6 +55,17 @@ def groups(folk):
     return sorted(out, key=lambda g: (-len(g), not any(p["host"] for p in g)))
 
 
+def vow(said, places, find):
+    """What it has just promised to do: a place it knows, "any" for a walk without a goal, or None. find: which of the places a text speaks of."""
+    for s in re.split(r"(?<=[.!?…])\s+|\n", said):
+        if (m := VOW.search(s)) and not s.rstrip().endswith("?") and not LATER.search(s):
+            if those := find(s[m.start():], places):
+                return those[0]
+            if m["walk"] or STROLLS.search(s):
+                return "any"
+    return None
+
+
 class Roam:
     def __init__(self):
         self.next = 0
@@ -59,6 +75,7 @@ class Roam:
         self.company = time.time()  # when somebody was near for the last time
         self.last = {}          # {kind: when}
         self.visited, self.sniffed = {}, {}  # {id: when}, see crowd.pick()
+        self.vowed = None       # (place or "any", when it goes, when it is forgotten)
         self.hops = {}          # {id: how many times it has got away from them}
 
     def heard(self, text, host, now=None):
@@ -66,15 +83,23 @@ class Roam:
         now = now or time.time()
         if STAY.search(text):
             self.until = math.inf if host else max(self.until, now + STAYS)
-            self.trip = None
+            self.trip = self.vowed = None
             return True
         if FREE.search(text) and (host or self.until != math.inf):
             self.until = 0
             return False
 
+    def says(self, said, places, find, now=None, chance=random.random):
+        """It has said this in a talk. A walk it promises there it takes, soon. Not while it has been asked to stay."""
+        now = now or time.time()
+        if now >= self.until and (to := vow(said, places, find)):
+            go = now + SOON * chance()
+            self.vowed, self.next = (to, go, now + VOWED), min(self.next, go)
+        return self.vowed
+
     def put(self, now=None):
         """Somebody has called it to a place: there it stays for a while, and there is nowhere to come back to."""
-        self.until, self.trip = max(self.until, (now or time.time()) + STAYS), None
+        self.until, self.trip, self.vowed = max(self.until, (now or time.time()) + STAYS), None, None
 
     def went(self, kind, id=None, home=None, now=None, blob=()):
         now = now or time.time()
@@ -103,6 +128,15 @@ class Roam:
                     return {"kind": "flee", "id": bad["id"], "to": g[0], "with": len(g)}
                 if away := [p for p in places if safe(p)]:
                     return {"kind": "flee", "id": bad["id"], "to": max(away, key=lambda p: far(p, bad["pos"])), "with": 0}
+        if self.vowed and now >= self.until:
+            to, go, late = self.vowed
+            if go <= now < late:
+                self.vowed = None
+                some = [p for p in ([to] if to != "any" else places) if far(me, p) > (NEAR if to != "any" else FAR)]  # it may be there already
+                if some:
+                    return {"kind": "stroll", "to": random.choice(some), "with": 0, "vowed": True}
+            elif now >= late:
+                self.vowed = None
         if now < self.until or now - talked < QUIET:
             return None
         those = next((g for g in groups([f for f in good if crowd.open_to(f)]) if len(g) > 1 or g[0]["host"]), None)

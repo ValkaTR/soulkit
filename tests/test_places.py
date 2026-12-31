@@ -57,6 +57,12 @@ seek = lambda t, look=0, eye=o, who=crowd: P.people(t, who, "Дом", eye, look)
 c = seek("где Нот со вайз кроу?"); assert "NotSoWiseCrow: 30 м, справа, на востоке, у фонтана" in c and "demonlisa" not in c and "не связывай" not in c, c
 c = seek("я потерял демонлису"); assert "demonlisa: в другой части мира, «Garnet hub»" in c and "20 м" not in c and "Pavlik" not in c, c
 assert "demonlisa: 20 м, прямо впереди, на севере, ниже" in seek("где демонлиса?", who=[soul("demonlisa", v(0, -9, 20))])
+c = seek("где демонлиса?", who=[{**soul("demonlisa", v(0, 4, 5)), "air": lambda: 4.4}]); assert "висит в воздухе, до земли 4 м" in c and "выше" in c, c
+assert "висит в воздухе, до" not in seek("где демонлиса?", who=[{**soul("demonlisa", v(0, 0, 5)), "air": lambda: .3}])
+import teleport
+sky = lambda foot, *ground: lambda tool, **a: {"global": {"position": v(0, foot, 0)}} if tool == "get_slot_transform" else {"hits": [{"point": {"y": y}, "normal": {"y": n}, "path": p} for y, n, p in ground]}
+one = {"rootSlot": {"$ref": "ID1"}, "headPosition": v(0, 6, 0)}
+assert teleport.aloft(sky(5, (4.9, 1, "Root/User Kot/Tail"), (.5, 1, "Root/Floor"), (0, 1, "Root/Cellar")), one) == 4.5 and teleport.aloft(sky(5), one) == 0 and teleport.aloft(sky(0, (.01, .97, "Root/Floor")), one) == 0
 c = seek("где мой друг?"); assert all(n in c for n in ("NotSoWiseCrow", "demonlisa", "Pavlik: 9 м, слева, на западе", "отошёл от шлема")) and "Mila" not in c and "не связывай" in c, c
 assert all(n in seek("где Антон?") for n in ("demonlisa", "Pavlik", "не связывай")) and "впереди" not in seek("где мой друг?", None)
 for t in ("где фонтан?", "где мы?", "какие места ты знаешь?", "привет", "найди мем про кота", "демонлиса хороший"): assert seek(t) == "", t

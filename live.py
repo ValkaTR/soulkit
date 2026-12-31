@@ -2602,13 +2602,13 @@ class Life:
             if any(isk.radio.exam.on(k, now) or isk.school.on(k, now) for u in users.values() for k in [isk.people.key(as_who(u))]):
                 return
             x = r.choose(me, folk, isk.places.known(world), max(self.last, self.entered))
-            if not x or x["kind"] not in ("flee", "back") and not self.sociable() and (x["kind"] == "stroll" or presence.mode(self.hearth()) != presence.ONLINE):
+            if not x or not x.get("vowed") and x["kind"] not in ("flee", "back") and not self.sociable() and (x["kind"] == "stroll" or presence.mode(self.hearth()) != presence.ONLINE):
                 return
             quiet = x["kind"] == "sniff" or x["kind"] not in ("flee", "back") and not self.sociable()  # «В сети» she only waves
             to, words = x.get("to"), None
             part = teleport.apart(call, self.stand, users[to["id"]]["rootSlot"]["$ref"]) if to and to.get("part") else ""
             near = [f["name"] for f in folk if f["part"] is None and f["here"] and not f["cruel"] and roam.far(me, f["pos"]) <= roam.NEAR]
-            if x["kind"] != "flee" and not quiet:
+            if x["kind"] != "flee" and not quiet and not x.get("vowed"):  # what it has promised it has decided already
                 try:
                     words = isk.roam(x, part, bool(to and to.get("id") and isk.people.key(as_who(users[to["id"]])) in isk.people.keys()), near)
                 except mind.MindError as e:
@@ -3005,6 +3005,8 @@ class Life:
                     self.pages.newest["said"], self.pages.newest["part"] = self.saying, part
                     self.pages.about(self.isk.talk[-1], who, self.alone(who))
             console.spoke(character.me.name, out.strip())
+            if here and self.rover and not self.isk.stories.now():
+                self.rover.says(out, self.isk.places.known(self.w.name), self.isk.places.called)
             if not here:
                 return out.strip(), self.isk.talk[-1]["secret"]
             if signs.wish == "play" and signs.name and not self.box.named(signs.name):  # she takes one sign for the other
@@ -3224,7 +3226,12 @@ class Life:
                 return teleport.apart(self.w.call, asker["rootSlot"]["$ref"], u["rootSlot"]["$ref"])
             except (Gone, KeyError, TypeError):
                 return ""
-        return {"name": calls, "names": {name, calls}, "pos": u.get("headPosition"), "away": not u.get("present", True), "part": part}
+        def air():
+            try:
+                return teleport.aloft(self.w.call, u)
+            except (Gone, KeyError, TypeError):
+                return 0
+        return {"name": calls, "names": {name, calls}, "pos": u.get("headPosition"), "away": not u.get("present", True), "part": part, "air": air}
 
     def leap(self, goal, who, asker, among, at=None, ahead=AHEAD):
         """«Телепортируйся к ёлке». goal: see teleport.asked(); asker: the user who says it; among: the places this person may hear of; at: the place itself, when it is known already; ahead: see beside(). Returns what she should know for her answer."""

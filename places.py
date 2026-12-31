@@ -81,6 +81,7 @@ POINTS = ("на севере", "на северо-востоке", "на вос�
 EXACT = re.compile(r"координат|\bкоорд\w*|\bx\W{0,3}y\W{0,3}z\b|\bикс\W+игрек", re.I)
 PHOTOS = re.compile(r"фот|сним|снят|картин|кадр|скрин|\bgps\b|\bexif|локатор|\bгород|\bстран[аеуы]\b", re.I)  # these have coordinates of the real world: facts.py, locator.py
 POLES = re.compile(r"\b(?:север|юг|восток|запад|компас\w*)\b|сторон\w* света", re.I)
+HOVERS = 1  # metres of air under somebody's feet: from there on they float
 SIDES = ("прямо впереди", "впереди справа", "справа", "сзади справа", "прямо за спиной", "сзади слева", "слева", "впереди слева")
 
 
@@ -295,7 +296,7 @@ class Places:
     # --- what comes to her mind
 
     def people(self, text, folk, world, eye, look=None, key=None, alone=False):
-        """«Где мой друг?»: where the others are for the one who asks. folk: [{"name": what to call them, "names": all names they go by, "pos", "away": the headset is off, "part": a function that names the other part of the world they are in, or ""}].
+        """«Где мой друг?»: where the others are for the one who asks. folk: [{"name": what to call them, "names": all names they go by, "pos", "away": the headset is off, "part": a function that names the other part of the world they are in, or "", "air": one that tells how many metres of air are under their feet}].
         Asked for by name, it is that one; else all, and her mind sees who is meant. Resonite shows everybody where the others are, so this is no secret; who whispers with whom she does not say, see where()."""
         self.aimed = 0  # metres to what was asked for by name; card() may raise it
         folk = [f for f in folk if f["pos"]]
@@ -309,15 +310,15 @@ class Places:
             if part := f["part"]():  # left and right are of no use there
                 return f"- {f['name']}: в другой части мира, «{part}»: отсюда её не видно, сначала надо перейти туда" + ("; отошёл от шлема" if f["away"] else "")
             d, up = far(eye, f["pos"]), f["pos"]["y"] - eye["y"]
-            at = self.at(f["pos"], may)
+            at, air = self.at(f["pos"], may), f["air"]() if "air" in f else 0
             near = None if at else min((x for x in may if far(x, f["pos"]) <= ABOUT), key=lambda x: far(x, f["pos"]), default=None)
             if f in one:
                 self.aimed = max(self.aimed, d)
-            return (f"- {f['name']}: {metres(d)}" + ways(eye, look, f["pos"]) + (f", точно на {xyz(f['pos'])}" if exact(text) else "") + (f", {'выше' if up > 0 else 'ниже'}" if abs(up) > 4 else "")
+            return (f"- {f['name']}: {metres(d)}" + ways(eye, look, f["pos"]) + (f", точно на {xyz(f['pos'])}" if exact(text) else "") + (f", {'выше' if up > 0 else 'ниже'}" if abs(up) > 2 else "") + (f", не стоит на земле, а висит в воздухе, до земли {air:.0f} м" if air >= HOVERS else "")
                     + (f", {at['phrase'] or at['place']}" if at else f", недалеко от места «{near['place']}»" if near else "") + ("; отошёл от шлема" if f["away"] else ""))
         show = sorted(one or folk, key=lambda f: far(eye, f["pos"]))
         if one and look is not None:  # a small mind mixes up the sides less when the sentence is ready
-            return "Программа нашла, где этот человек. Скажи собеседнику:\n" + "\n".join(map(way, show[:FEW])) + "\nСкажи это одной короткой фразой, своими словами. Сторону, расстояние и числа не меняй и ничего к ним не добавляй.\n"
+            return "Программа нашла, где этот человек. Скажи собеседнику:\n" + "\n".join(map(way, show[:FEW])) + "\nСкажи это одной короткой фразой, своими словами. Сторону, расстояние и числа не меняй и ничего к ним не добавляй. Если он висит в воздухе, скажи и это: иначе его там не найдут.\n"
         return ("Где сейчас люди, " + ("если смотреть, как стоит и смотрит твой собеседник" if look is not None else "и как далеко они от твоего собеседника") + ":\n" + "\n".join(map(way, show[:FEW])) + (f"\nИ ещё людей: {len(show) - FEW}." if len(show) > FEW else "")
                 + "\nЭто посчитала программа, верь ей: «справа» значит справа от собеседника, «на севере» это как по компасу. Скажи это одной-двумя фразами: в какой стороне, как далеко, у какого места; а кто в другой части мира, о том скажи, в какой."
                 + ("" if one else " Кого именно ищут, по этим словам не понять. Если просто «друг» или «все», скажи о каждом из списка коротко, кто где, и спроси, кого ищут. Если названо имя, которого в списке нет, ни с кем его не связывай: скажи, что такого здесь не видишь, и спроси ник. Если ищут не человека, а место, которого ты не знаешь, скажи, что его тебе не показывали.") + "\n")

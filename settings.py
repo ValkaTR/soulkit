@@ -25,12 +25,16 @@ SAYS = {"ru": {steps.LEFT: "Теперь я левша!", steps.RIGHT: "Тепе
                "wake": " It takes effect when I have slept.", "which": "Which skill? I do not know this one: \"{x}\". Ask me: what skills do you have?", "list": "On: {on}.", "autos": " On auto: {auto}.", "offs": " Off: {off}.", "always": "This character is always the same: that cannot be changed.", "awake": "Please tell me that in the world and not in Contacts: my voice changes together with the words."}}
 
 
+FREE = r"(?:режим(?:а|е)? )?(?:свободн\w+ (?:перемещени|передвижени|движени|прогул|полет)\w+|свободы)|свободн\w+ режим\w*|(?:режим(?:а|е)? )(?:прогул\w+|гуляни\w+)|free[- ]?(?:roam(?:ing)?|movement|walking)(?: mode)?|(?:free|roaming) mode"
+FREELY = r"(?: (?:делай|иди|гуляй|ходи) (?:что|куда|где) (?:хочешь|угодно)| (?:do|go) (?:what|where)ever you (?:want|like)| do what you want)*"
+
+
 def plain(text, names=()):
     """The bare words, without her name and politeness around them."""
     text = re.sub(r"<[^>]*>", "", str(text or "")).casefold().replace("ё", "е")
     stems = [n.casefold().replace("ё", "е")[:max(3, len(n) - 1)] for n in names if len(n) > 2]
     those = [w for w in re.findall(r"[\w'-]+", text) if not any(w.startswith(s) for s in stems)]
-    return re.sub(r"^(?:(?:пожалуйста|а|и|ну|слушай|эй|привет|please|hey|ok|ок) )+", "", " ".join(those))
+    return re.sub(r"^(?:(?:пожалуйста|также|тоже|also|а|и|ну|слушай|эй|привет|please|hey|ok|ок) )+", "", " ".join(those))
 
 
 def skills():
@@ -70,6 +74,9 @@ def asked(text, names=()):
         for one, words in those.items():
             if re.fullmatch(rf"{BE}(?: (?:теперь|now|снова|again|a|the|with))* (?:{words}){AFTER}", t):
                 return kind, one
+    for to, verb in ((False, OFF + r"|выйди из|хватит|leave|exit|stop"), (True, ON + r"|перейди в|переходи в|переключись в|переключи(?:сь|ся)? на|войди в|go into|go to|switch to|enter|start")):  # to go where it wants
+        if re.fullmatch(rf"(?:{verb}) (?:the |свой )?(?:{FREE}){AFTER}{FREELY}", t):
+            return "skill", "roam", to, called("roam", "ru")
     for to, verb in ((False, OFF), (True, ON)):
         if m := re.fullmatch(rf"(?:{verb}) (?:свое |свой |мне |себе |твое |the |your )*{WORD} (.+?){AFTER}", t) or re.fullmatch(rf"(?:{verb}) (?:the |your )*(.+?) {WORD}{AFTER}", t):
             return "skill", find(m[1]), to, m[1]

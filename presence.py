@@ -15,12 +15,12 @@ import character
 FILE, COMMAND = "presence.json", ("/статус", "/status")
 SOCIABLE, ONLINE, AWAY, BUSY, INVISIBLE = MODES = "sociable", "online", "away", "busy", "invisible"
 USUAL, LONGEST = SOCIABLE, 90
-WORDS = {SOCIABLE: r"(?:по)?общительн\w*|болтлив\w*|разговорчив\w*|sociable|social|talkative|chatty", ONLINE: r"онлайн\w*|всети|online", AWAY: r"отош[её]л|отошла|афк|нетнаместе|away|afk", BUSY: r"занят\w*|небеспокоить|busy|donotdisturb|dnd",
+WORDS = {SOCIABLE: r"(?:по)?общительн\w*|болтлив\w*|разговорчив\w*|социальн\w*|компанейск\w*|sociable|social|talkative|chatty", ONLINE: r"онлайн\w*|всети|online", AWAY: r"отош[её]л|отошла|афк|нетнаместе|away|afk", BUSY: r"занят\w*|небеспокоить|busy|donotdisturb|dnd",
          INVISIBLE: r"невидим\w*|инкогнито|incognito|invisible|stealth"}
-VERB = r"постав(?:ь|ить)|установи(?:ть)?|включи(?:ть|сь)?|смени(?:ть)?|поменяй|измени|переключи(?:ть|сь|ться)?|перейди|перейти|стань|стать|будь|побудь|сделай(?:ся)?|set|switch|change|go|be|become|turnon|put|make|enable|activate"
+VERB = r"постав(?:ь|ить)|установи(?:ть)?|включи(?:ть|сь)?|смени(?:ть)?|поменяй|измени|переключи(?:ть|сь|ться)?|перейди|перейти|переходи|переключайся|становись|ставь|стань|стать|будь|побудь|сделай(?:ся)?|set|switch|change|go|be|become|turnon|put|make|enable|activate"
 LEAVE = r"выключи(?:ть)?|отключи(?:ть)?|выйди|перестань|хватит|убери|небудь|disable|turnoff|stop|leave|exit|deactivate"
 NOUN = r"статус\w*|режим\w*|состояние|status|mode|presence"
-FILLER = r"на|в|во|из|быть|прятаться|to|into|the|a|your|yourself|свой|себе|себя|пожалуйста|плиз|please|и|снова|опять|again|теперь|now|сейчас|пока|побольше|более|more|being|можешь|могла|мог|бы|can|could|you|ты|resonite|резонит\w*"
+FILLER = r"а|также|тоже|ещё|еще|also|на|в|во|из|быть|прятаться|to|into|the|a|your|yourself|свой|себе|себя|пожалуйста|плиз|please|и|снова|опять|again|теперь|now|сейчас|пока|побольше|более|more|being|можешь|могла|мог|бы|can|could|you|ты|resonite|резонит\w*"
 TOGETHER = [(re.compile(a, re.I), b) for a, b in ((r"\bв сети\b", "всети"), (r"\bнет на месте\b", "нетнаместе"), (r"\bне беспокоить\b", "небеспокоить"), (r"\bdo not disturb\b|\bdon'?t disturb\b", "donotdisturb"), (r"\bturn on\b", "turnon"), (r"\bturn off\b", "turnoff"), (r"\bне будь\b", "небудь"))]
 SAYS = {
     "ru": {SOCIABLE: "Статус «Общительный»: теперь иногда заговариваю и без вопроса.", ONLINE: "Статус «В сети»: молчу, пока со мной не заговорят.", AWAY: "Статус «Отошёл»: молчу, пока со мной не заговорят.",

@@ -2,6 +2,7 @@
 
 In short, for whoever has just updated and wonders why. The character reads this too: ask "what's new?". The newest stands first; details are in [CHANGELOG.md](CHANGELOG.md).
 
+- What I promise I do: if I may roam and say "I'll go for a walk to the fountain", I am there half a minute later. And when you look for somebody, I tell you if they float in the air.
 - I can be an interpreter: "translate for us". One speaks Russian, the other English, and I say it in the other language, until "stop translating". Other languages work in writing.
 - My host can set me up in words: "you are left-handed now", "you are a girl now", "turn off the skill plots", "what skills do you have?". In the console: /paw and /skill.
 - I notice who is really gone or asleep in the headset, whatever their status says. If somebody is near to smile about it, I may make a quiet joke in my bubble, without waking anybody.

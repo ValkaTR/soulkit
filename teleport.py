@@ -9,6 +9,7 @@ from dictionary import alike, plain, tokens
 
 HERE, ANY, SPAWN = "(here)", "(any)", {"place": "спавн", "phrase": "на спавне, где появляются гости"}
 LONG = 200  # letters: a command is short
+SKY = 200  # metres: so far below somebody's feet the ground is looked for
 ABOVE, DEEP = .3, 3  # metres: from so high over a place the ground under it is looked for, so far down
 HEAD = 1.5  # metres: so high above the ground a place usually is, for it is where somebody's head was
 FALLS, WATCH = 1, 4  # metres he may sink before he is put back: a part of the world may be there only when somebody is; seconds this is watched
@@ -163,6 +164,13 @@ def ground(call, at):
     """The same place, but on the ground."""
     hits = call("raycast", origin={**{k: at[k] for k in "xz"}, "y": at["y"] + ABOVE}, direction={"x": 0, "y": -1, "z": 0}, maxDistance=DEEP + ABOVE)["hits"]
     return {"x": at["x"], "y": next((h["point"]["y"] for h in hits if h["normal"]["y"] > .6 and "/User " not in h.get("path", "")), None), "z": at["z"]}
+
+
+def aloft(call, u):
+    """How many metres of air are under the feet of this user, or 0: on the ground, on something, or no ground was found."""
+    foot, head = call("get_slot_transform", id=u["rootSlot"]["$ref"])["global"]["position"], u["headPosition"]
+    hits = call("raycast", origin={"x": head["x"], "y": foot["y"] + .3, "z": head["z"]}, direction={"x": 0, "y": -1, "z": 0}, maxDistance=SKY)["hits"]
+    return max(0, foot["y"] - max((h["point"]["y"] for h in hits if h["normal"]["y"] > .6 and "/User " not in h.get("path", "")), default=foot["y"]))
 
 
 def place(call, x):
