@@ -422,4 +422,4 @@ You cannot break anything by trying: `ollama pull NAME`, choose it in F4 › М�
 
 The code and texts are under the [MIT licence](LICENSE). **The body is not**: it is made from the free avatar "Hobkin" by Hobbert and may be passed on and changed only for free, never sold ([details](characters/shoroh_ru/body/README.md)). Some data comes from others under their own terms: see [CREDITS.md](CREDITS.md).
 
-Made by ValkaTR together with Claude (Anthropic), December 2026, with a lot of help from friends who bullied the first characters, lovingly, for science.
+Made by ValkaTR, [PIK-PIK OÜ](https://pik-pik.ee/), Tallinn, Estonia, together with Claude (Anthropic), December 2026, with a lot of help from friends who bullied the first characters, lovingly, for science.
