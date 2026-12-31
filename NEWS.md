@@ -2,6 +2,8 @@
 
 In short, for whoever has just updated and wonders why. The character reads this too: ask "what's new?". The newest stands first; details are in [CHANGELOG.md](CHANGELOG.md).
 
+- I notice who is really gone or asleep in the headset, whatever their status says. If somebody is near to smile about it, I may make a quiet joke in my bubble, without waking anybody.
+- I know whose character I am: who my host is, who pays for me and who wrote SoulKIT. Ask me: "who owns you?"
 - I walk on my own paws: "come here". Where there is no way, I teleport as before.
 - I wave a paw: "wave", "wave your left paw". Whether I am left-handed, right-handed or at home with both is chosen in F4.
 - I see who stands with whom: "who is with whom?". When I am allowed to roam, I walk up to people and find a free place among them. I leave busy ones alone, and those who are away I may sniff.

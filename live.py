@@ -7,7 +7,7 @@ Without Resonite (with the McpLink mod), or with --console, she lives in the ter
 She can only chat: nothing said to her is ever run as a command.
 """
 import argparse, contextlib, datetime, json, math, os, pathlib, queue, random, re, signal, subprocess, sys, threading, time, traceback, types, urllib.error, urllib.request
-import album, around, avatar, bedside, blank, board, body, calculator, care, caretaker, character, chat, circle, compass, console, contact, crowd, epic, errand, eyes, facts, flash, font, forget, formula, friends, gaze, grim, growth, hands, hologram, homeworld, keeper, letters, lids, listen, master, messenger, metrics, mind, mini, models, mouth, musicbox, names, orders, pages, places, rights, roam, papers, people, plate, plot, reminders, renew, showing, steps, sulk, teacher, teleport, things, together, tongue, turntable, wakes, wiki, junk, presence
+import afk, album, around, avatar, bedside, blank, board, body, calculator, care, caretaker, character, chat, circle, compass, console, contact, crowd, epic, errand, eyes, facts, flash, font, forget, formula, friends, gaze, grim, growth, hands, hologram, homeworld, keeper, letters, lids, listen, master, messenger, metrics, mind, mini, models, mouth, musicbox, names, orders, pages, places, rights, roam, papers, people, plate, plot, reminders, renew, showing, steps, sulk, teacher, teleport, things, together, tongue, turntable, wakes, wiki, junk, presence
 from trouble import trouble
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -794,6 +794,7 @@ class Life:
     things = None  # her inventory, see things.py; made with the plate
     spot, placed, world_was = "", None, None  # the place where she is, for her diary; the one she has just been shown; the name of her world when she last looked
     heard_at, quiet_at, hinted = 0, 0, frozenset()  # when she was last busy answering; until when somebody reads her without a voice; the hints somebody has seen, see explain()
+    absences = afk.Watch()  # every life sets its own
     here, came, gone = None, {}, {}  # who is in the world: {id: username}; when somebody came or left: {id: (username, when)}. See census()
     pleased = 0  # until then her eyes are closed with pleasure
     rover = None  # it goes where it wants, see roam.py
@@ -801,6 +802,7 @@ class Life:
 
     def __init__(self, w, isk, others=None):
         """others: her other selves, {"en": a mind}."""
+        self.absences = afk.Watch()
         self.w, self.isk, self.flesh = w, isk, character.me  # flesh: whose body and voice it is, whoever speaks
         self.selves, self.boxes = {self.lang: isk, **(others or {})}, {}
         for other in (others or {}).values():
@@ -2274,7 +2276,9 @@ class Life:
 
     def census(self):
         """Notes who comes and who goes."""
-        now = {u["id"]: Who(u["name"]).name for u in self.w.call("users")["users"] if self.person(u) and not u["isLocal"] and u.get("id")}
+        users = self.w.call("users")["users"]
+        self.absences.see(users)
+        now = {u["id"]: Who(u["name"]).name for u in users if self.person(u) and not u["isLocal"] and u.get("id")}
         if self.here is not None:
             for id in now.keys() - self.here.keys():
                 self.came[id] = now[id], time.time()
@@ -2314,11 +2318,13 @@ class Life:
             heads = {u["id"]: u["headPosition"] for u in users if u.get("headPosition")}
             theirs = next((u.get("headPosition") for u in users if who and (u["isLocal"] if who.host else who.uid and u["id"] == who.uid)), None)
             at = lambda u: ", " + p if self.isk.has("places") and u.get("headPosition") and (p := self.isk.places.where(u["headPosition"], [h for i, h in heads.items() if i != u["id"] and h is not theirs], self.w.name, theirs, here)) else ""
+            moods = self.moods([u["id"] for u in users if u.get("id")])
             for u in users:
                 if who and (u["isLocal"] if who.host else who.uid and u["id"] == who.uid):
                     continue
+                gone = self.absent(u, moods.get(u["id"], ""))
                 n, head = name(u["id"], Who(u["name"]).name, u["isLocal"]), u.get("headPosition")
-                near.append((math.dist([here[k] for k in "xyz"], [head[k] for k in "xyz"]) if head else 1e6, f"{n} ({'отошёл от шлема' if not u.get('present') else f'в {math.dist([here[k] for k in 'xyz'], [head[k] for k in 'xyz']):.0f} м от тебя{at(u)}' if head else 'ещё загружается'})"))
+                near.append((math.dist([here[k] for k in "xyz"], [head[k] for k in "xyz"]) if head else 1e6, f"{n} ({afk.said(gone) if gone else ''}{'' if gone and gone[0] == afk.ELSEWHERE else (', ' if gone else '') + f'в {math.dist([here[k] for k in 'xyz'], [head[k] for k in 'xyz']):.0f} м от тебя{at(u)}' if head else 'ещё загружается'})"))
             near.sort(key=lambda x: x[0])
             fresh = lambda d: ", ".join(name(id, n) for id, (n, at) in d.items() if time.time() - at < NEWS and not (who and who.uid == id))
             return ("Кто сейчас в этом мире" + (", кроме собеседника" if who else "") + ": " + ("; ".join(t for _, t in near[:12]) + (f" и ещё {len(near) - 12}" if near[12:] else "") if near else "больше никого") + "."
@@ -2357,10 +2363,14 @@ class Life:
         picture = self.snap(where, who)
         return "Вот что ты видишь сейчас своими глазами. Тебя самой на снимке нет. Скажи о нём коротко, своими словами; чего не разглядела, того не выдумывай. " + album.LASER + " " + self.company(None), picture
 
+    def absent(self, u, mood=""):
+        """Whether only this user's body is there: None, or what afk.py has seen."""
+        return self.absences.state(u.get("id"), mood) or (None if u.get("present", True) else (afk.ELSEWHERE, 0))
+
     def near(self):
         """The person nearest to her who is within reach of a quiet word, or None."""
         here = self.w.call("get_slot_transform", id=self.stand)["global"]["position"]
-        them = [(math.dist([here[k] for k in "xyz"], [u["headPosition"][k] for k in "xyz"]), u["id"], u) for u in self.w.call("users")["users"] if self.person(u) and u.get("present") and u.get("headPosition")]
+        them = [(math.dist([here[k] for k in "xyz"], [u["headPosition"][k] for k in "xyz"]), u["id"], u) for u in self.w.call("users")["users"] if self.person(u) and u.get("headPosition") and not self.absent(u)]
         them = [(d, id, u) for d, id, u in them if d < REMIND and not self.isk.limits.left(Who(u["name"], u["id"], u["isLocal"]))]
         return Who((u := min(them, key=lambda t: t[:2])[2])["name"], u["id"], u["isLocal"]) if them else None
 
@@ -2412,6 +2422,28 @@ class Life:
                 self.remarked = time.time()
         except (Gone, mind.MindError, OSError, KeyError, TypeError, ValueError) as e:
             trouble("общительность:", e, 300)
+
+    def nudge(self, busy):
+        """Somebody has fallen asleep in the headset, and somebody else is awake: while she is «Общительный» she makes a joke about it, in writing only, for nobody is to be woken."""
+        if time.time() < self.dozed or not self.sociable():
+            return
+        self.dozed = time.time() + 30
+        if self.isk.mind != "ollama" or time.time() - max(self.last, self.glanced, self.chatted) < 60 or self.busy() or busy() or self.asleep or self.isk.grave or self.isk.stories.now() or self.chat.on():
+            return
+        try:
+            if not (who := self.near()) or not (one := self.absences.sleeper(self.folk(), self.feet())):
+                return
+            isk = self.isk
+            if isk.radio.exam.on(key := isk.people.key(who), time.time()) or isk.school.on(key, time.time()):
+                return
+            self.absences.joked[one["id"]] = self.chatted = time.time()
+            words = isk.sleeper(one["name"], one["afk"][1], self.company(None))
+            print("спящий:", one["name"], "· есть шутка" if words else "· (молча)", flush=True)
+            if words and not self.busy() and not busy():
+                self.gazes(one["pos"])
+                self.bubble(words, keep=True, polite=True)
+        except (Gone, mind.MindError, OSError, KeyError, TypeError, ValueError) as e:
+            trouble("спящий:", e, 300)
 
     def mode(self, one):
         """Another status, see presence.py."""
@@ -2499,7 +2531,10 @@ class Life:
             if x["kind"] in ("meet", "join", "visit"):
                 self.wave()
             if words and words["there"] and not busy():
-                self.tell(words["there"], page=True)
+                if any((p.get("afk") or ("",))[0] == afk.ASLEEP for p in x.get("blob") or ()):  # somebody sleeps among them
+                    self.bubble(words["there"], keep=True, polite=True)
+                else:
+                    self.tell(words["there"], page=True)
         except (Gone, OSError, KeyError, TypeError, ValueError, StopIteration) as e:
             trouble("свобода:", e, 300)
 
@@ -2518,8 +2553,18 @@ class Life:
             users = {u["id"]: u for u in call("users")["users"] if self.person(u) and u.get("id") and u.get("rootSlot") and u.get("headPosition")}
         as_who, moods = lambda u: Who(u["name"], u["id"], u["isLocal"]), self.moods(users)
         return [{"id": i, "name": isk.people.called("host" if u["isLocal"] else isk.people.key(as_who(u)), as_who(u).name, None), "pos": u["headPosition"], "yaw": self.looks(u)[1], "part": teleport.hidden(call, u["rootSlot"]["$ref"]), "host": u["isLocal"],
-                 "here": u.get("present", True), "mood": moods.get(i, ""), "friend": i in moods, "came": self.came.get(i, (0, 0))[1], "cruel": bool(isk.limits.left(as_who(u)))} for i, u in users.items()]
+                 "here": not (gone := self.absent(u, moods.get(i, ""))), "afk": gone, "crown": self.crown(u), "mood": moods.get(i, ""), "friend": i in moods, "came": self.came.get(i, (0, 0))[1], "cruel": bool(isk.limits.left(as_who(u)))} for i, u in users.items()]
 
+    @staticmethod
+    def crown(u):
+        """Which way the top of a lying head points, in degrees; None for somebody upright."""
+        q = u.get("headRotation")
+        if not q or (u.get("headTilt") or 0) < afk.LYING:
+            return None
+        x, y, z, w = (q[k] for k in "xyzw")
+        return math.degrees(math.atan2(2 * (x * y - w * z), 2 * (y * z + w * x)))
+
+    dozed = 0  # when she looks for sleepers again
     moody = lame = False  # this mod knows nothing of the statuses; of walking
 
     def moods(self, ids):
@@ -3647,6 +3692,7 @@ class Life:
         """Nobody wants anything just now."""
         self.chat_look()  # it may have ended by itself
         self.peek()
+        self.nudge(busy)
         self.chatter(busy)
         self.wander(busy)
         if self.talked and time.time() - self.talked > 30:  # a quiet moment
@@ -3752,6 +3798,8 @@ class Life:
         self.last = time.time()
         quiet, asked = action == "add", action == "reply"
         console_ = people.is_console(who)
+        if not console_:
+            self.absences.woke(self.absences.host if who.host else who.uid)
         asked = asked or console_  # there nobody else takes part
         if action in ("add", "reply") and data:  # their words count as a message, and the button says what becomes of it
             action = "send"

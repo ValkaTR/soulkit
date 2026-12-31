@@ -27,7 +27,7 @@ row = [one("A", 0, 0, 0), one("B", 1, 0, 5), one("C", 2, 0, -5)]; s = crowd.spot
 P = lambda bs, me=v(0), seen={}, nosed={}, now=1e6: crowd.pick(bs, me, seen, nosed, now, lambda: .5)
 assert P(crowd.blobs(folk[:5]))[0] == "join" and ids([P(crowd.blobs(folk[:5]))[1]]) == ["ABC"] and P([folk[3:5]]) is None, "two who talk alone"
 assert P([ring], v(10)) is None and P([ring], seen={k: 1e6 - 60 for k in "ABC"}) is None and P([ring], seen={k: 1e6 - 60 for k in "AB"})[0] == "join"
-assert P([[one("F", 5, 5, mood="busy")]]) is None and P([[one("F", 5, 5, mood="invisible")]]) is None and P([[one("F", 5, 5, mood="away")]])[0] == "sniff" and P([[one("F", 5, 5, here=False)]], nosed={"F": 1e6 - 60}) is None
+assert P([[one("F", 5, 5, mood="busy")]]) is None and P([[one("F", 5, 5, mood="invisible")]]) is None and P([[one("F", 5, 5, mood="away")]]) is None and P([[one("F", 5, 5, mood="away", here=False)]])[0] == "sniff" and P([[one("F", 5, 5, here=False)]], nosed={"F": 1e6 - 60}) is None
 assert P([[one("F", 5, 5, here=False, mood="busy")]]) is None
 # the way: straight, around a wall, none; people are walked around
 def world(walls=(), holes=()):

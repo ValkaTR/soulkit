@@ -59,7 +59,7 @@ assert len(tools) - len(one(features=dict.fromkeys(("calculator", "dice", "remem
 for name, words in dict(chat="«Беседа»", dictionary="словарь", reminders="напоминать", calculator="калькулятор", dice="честный жребий", watch="секундомер").items():
     assert words in story(isk) and words not in story(one(features={name: False})[0]), name
 off = one(features=dict.fromkeys(features.ALL, False), wikipedia=False, sulks=False)
-assert off[2] == [] and "инструмент" not in story(off[0]) and len(off[1]) < len(system) * .6, (off[2], len(off[1]), len(system))
+assert off[2] == [] and "инструмент" not in story(off[0]) and len(off[1]) < len(system) * .7, (off[2], len(off[1]), len(system))
 for text in ("Построй график sin(x)", "Научи меня физике, начнём урок", "Давай поиграем: ты капитан, а я юнга", "Покажи снимок из альбома", "Кинь кубик", "Что такое КСВ?", "Во что ты веришь?", "Земля плоская, я уверен"):
     assert one(text, features=dict.fromkeys(features.ALL, False), wikipedia=False, sulks=False)[1:] == off[1:], text
 for job in ("feel", "look_back", "ponder", "heal", "learn_words", "note_story", "remember_look", "condense"):

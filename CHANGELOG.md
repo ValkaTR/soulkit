@@ -36,6 +36,9 @@
 - «Go to sleep» by word; «Good night» is now on the board «Metrics» and has to be held for three seconds.
 - The board shows the models for text, eyes, voice and hearing.
 - Groups of people: the character sees who stands with whom and who stands alone (`/groups` in the console). A character that roams walks up to them when it has been quiet for a while, takes a free place in the ring, and waves; if it is «sociable», it says hi as well. People who are «Busy» in Resonite are left alone, as far as their status is visible (only friends show it); people who are away are sniffed at.
+- Absent people are recognised by their movements and not by their status: in another world, headset off, asleep in the headset, not moved for a long time. A «sociable» character may make a quiet written joke about somebody asleep in VR. Needs the McpLink that comes with this version.
+- The character knows that it belongs to its host, who pays for it and controls it, who the developer is, and whether the host or a guest is speaking.
+- Fixed: the public character walked without bending the knees.
 - Walking: «come here». A character with an account of its own walks with its own legs, around walls and people; the body in the world of the host glides and moves its legs. Where there is no way it teleports. Needs the McpLink that comes with this version.
 - Waving with the left or the right paw. `"hand"` in `character.json` (left, right, both), also in F4. When the character writes *waves*, it waves.
 - Each photo taken with the camera remembers where the camera was and which way it looked, where the character stood, and where everybody else in the world was.

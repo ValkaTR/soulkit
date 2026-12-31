@@ -1,11 +1,11 @@
 """People in a world stand in groups, small, middle and large, and some stand alone. Which groups there are, whom to visit, and where there is a free place among them.
 
-somebody here is a dict: {"id", "name", "pos": the head {"x", "y", "z"}, "yaw": which way they look in degrees or None, "part": None or another part of the world, "host", "here": not away from the headset, "mood": the status in Resonite if it is known, else ""}
-A group: people an arm's length or two from each other, and not back to back. Whoever is «Busy» is not bothered, and whoever is away is not greeted: they are only sniffed at, once in a while :3
+somebody here is a dict: {"id", "name", "pos": the head {"x", "y", "z"}, "yaw": which way they look in degrees or None, "part": None or another part of the world, "host", "here": they are there and awake, "afk": None or what afk.py has seen, "crown": for somebody lying, which way the top of the head points, "mood": the status in Resonite if it is known, else ""}
+A group: people an arm's length or two from each other, and not back to back. Whoever is «Busy» or «Away» is not bothered. Whoever is really gone or asleep, whatever the status says, is not greeted: they are only sniffed at, once in a while :3
 Only numbers and rays here: who decides whether to go is roam.py and the mind, how to get there is steps.py."""
 import math, random
 
-import character
+import afk, character
 from steps import ASKS
 
 LINK, TOUCH = 2.4, 1.5   # metres between two who stand together; so near they do in any case
@@ -122,8 +122,8 @@ def spots(blob, me):
 
 
 def sniffing(p, me):
-    """The place for a sniff: near, on the side she comes from, so that nobody finds a nose in the face when they come back."""
-    a = math.radians(bearing(p["pos"], me))
+    """The place for a sniff: near, on the side she comes from, so that nobody finds a nose in the face when they come back. Somebody who lies: beyond the top of the head, and not on them."""
+    a = math.radians(p["crown"] if p.get("crown") is not None else bearing(p["pos"], me))
     return {"x": p["pos"]["x"] + SNIFF * math.sin(a), "y": p["pos"]["y"], "z": p["pos"]["z"] + SNIFF * math.cos(a), "yaw": math.degrees(a) + 180}
 
 
@@ -141,8 +141,10 @@ def pick(all_, me, visited, sniffed, now, chance=random.random):
                 continue
             new = sum(p["id"] not in visited for p in those)
             out.append((1 + .5 * min(new, 3) + .7 * any(p.get("host") for p in those) + .5 * any(p.get("friend") for p in those) + .4 * (2 <= len(blob) <= MIDDLE) - .02 * min(far, 60) + 1.2 * chance(), "join", blob))
-        elif len(blob) == 1 and not those and blob[0].get("mood") not in LET and not blob[0].get("cruel") and blob[0]["part"] is None and now - sniffed.get(blob[0]["id"], 0) > SNIFFS:
-            out.append((.4 - .02 * min(far, 60) + 1.2 * chance(), "sniff", blob[0]))
+        elif not those:  # nobody there is awake, and there may be several: people sleep side by side
+            gone = [p for p in blob if not p.get("here", True) and p.get("mood") not in LET and not p.get("cruel") and p["part"] is None and now - sniffed.get(p["id"], 0) > SNIFFS]
+            if gone:
+                out.append((.4 - .02 * min(far, 60) + 1.2 * chance(), "sniff", min(gone, key=lambda p: flat(me, p["pos"]))))
     best = max(out, key=lambda x: x[0], default=None)
     return best and best[1:]
 
@@ -166,7 +168,7 @@ def listed(folk, me):
         far = min(flat(me, p["pos"]) for p in blob)
         what = ["я здесь" if among(me, blob) else f"{far:.0f} м" if blob[0]["part"] is None else "в другой части мира"]
         what += ["может быть, говорят вдвоём"] * private(blob) + ["смотрят в одну сторону"] * (side_by_side(blob) is not None)
-        who = "; ".join(p["name"] + (f" ({s})" if (s := STATES.get(p.get("mood")) or ("" if p.get("here", True) else "отошёл")) else "") for p in blob)
+        who = "; ".join(p["name"] + (f" ({s})" if (s := ", ".join(filter(None, (STATES.get(p.get("mood")), afk.said(p["afk"]) if p.get("afk") else "")))) else "") for p in blob)
         lines.append(f"  {size(len(blob)):<17}{len(blob):>2}  {', '.join(what)}: {who}")
     return "\n".join(lines) or "  никого"
 

@@ -1,0 +1,8 @@
+{
+"сейчас в другом мире": "in another world just now",
+"шлем снят": "the headset is off",
+"похоже, спит прямо в шлеме": "seems to be asleep in the headset",
+"давно не двигается, похоже, нет на месте": "has not moved for a long time, probably not there",
+", {0} мин": ", {0} min",
+"[Это не сообщение, а то, что происходит] Сейчас тихо. Программа заметила: {0}, похоже, спит прямо в шлеме, уже минут {1}. {2}Тебе хочется тихонько пошутить об этом для тех, кто не спит. Напиши одно короткое предложение: оно появится только на табличке, без голоса, чтобы никого не разбудить. Шути по-доброму и по-своему, как о друге, без насмешки над телом, храпом или привычками. Не выдумывай, что человек сказал или сделал во сне. Если шутка не идёт, напиши только знак [молчу].": "[This is not a message but what is happening] It is quiet. The program has noticed: {0} seems to be asleep in the headset, for about {1} minutes. {2}You feel like making a quiet joke about it for those who are awake. Write one short sentence: it will only appear in your bubble, without your voice, so that nobody is woken. Be kind and be yourself, as about a friend, and do not mock their body, snoring or habits. Do not make up anything they said or did in their sleep. If no joke comes to you, write only the sign [silent]."
+}

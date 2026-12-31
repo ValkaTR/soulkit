@@ -7,7 +7,7 @@
 In the chat: /mind ollama, /mind claude, /bye (writes a diary entry).
 """
 import argparse, contextlib, datetime, json, os, pathlib, re, sys, threading, time, types, urllib.error, urllib.request
-import models, album, beliefs, board, calculator, care, chance, character, chat, chronicle, circle, claims, console, dictionary, facts, features, forget, formula, friends, gaze, growth, guards, guide, gulp, ham, healing, letters, limits, looks, master, memes, mistakes, newname, people, photo, places, plot, remember, reminders, roam, rows, state, stories, sulk, teacher, things, wakes, watch, web, wiki, wisdom, renew, slips
+import models, afk, album, beliefs, board, calculator, care, chance, character, chat, chronicle, circle, claims, console, dictionary, facts, features, forget, formula, friends, gaze, growth, guards, guide, gulp, ham, healing, letters, limits, looks, master, memes, mistakes, newname, owner, people, photo, places, plot, remember, reminders, roam, rows, state, stories, sulk, teacher, things, wakes, watch, web, wiki, wisdom, renew, slips
 
 HERE = pathlib.Path(__file__).resolve().parent
 MAX_TURNS = 40  # messages kept in the running conversation
@@ -371,8 +371,9 @@ class Soul:
             learned += f"## Что болело и заживает\n{hurts}\n\n"
         mood = f"## Твоё состояние\n{self.state.card()}\n\n" if self.can("mood") else ""
         he = "О себе ты говоришь в мужском роде: «я рад», «я пришёл», даже если в заметках ниже о тебе написано иначе.\n" if self.me.he else "О себе ты говоришь в женском роде: «я рада», «я пришла», даже если в заметках ниже о тебе написано иначе.\n" if self.me.either else ""
-        return (f"{self.me.soul(self.home)}\n{he}{diary}{learned}## Прямо сейчас\n"
-                f"Твои мысли работают на модели {self.cfg[self.mind].get('called') or self.cfg[self.mind]['model']}.{self.seers()} Скажи об этом, если спросят.\n{self.me.born()}{self.note}{self.aside}\n{mood}## Твой собеседник\n{card}")
+        whose = "" if playing else self.me.gender(owner.card(self.people.host_name, self.mind == "claude" or owner.PAID.exists()))
+        return (f"{self.me.soul(self.home)}\n{he}{whose}{diary}{learned}## Прямо сейчас\n"
+                f"Твои мысли работают на модели {self.cfg[self.mind].get('called') or self.cfg[self.mind]['model']}.{self.seers()} Скажи об этом, если спросят.\n{self.me.born()}{self.note}{self.aside}\n{mood}## Твой собеседник\n{owner.speaker(who.host) if who and not playing else ''}{card}")
 
     def seers(self):
         eyes = self.mind == "ollama" and self.cfg["ollama"].get("eyes")
@@ -637,6 +638,16 @@ class Soul:
         if not re.search(r"\w", words):
             return ""
         self.talk.append({"at": f"{datetime.datetime.now():%Y-%m-%d %H:%M}", "who": None, "key": None, "message": "[Было тихо, и ты сама начала разговор]", "answer": words, "secret": False, "private": False, "alone": False, "aloud": False, "touched": False, "picture": None})
+        self.keep()
+        return words
+
+    def sleeper(self, name, minutes, company):
+        """Somebody near sleeps in the headset, see Life.nudge(). Returns the joke, or ""."""
+        quiet = chat.Quiet()
+        words = guards.tidy(slips.without("".join(quiet.feed(p) for p in self._ask("muse", self.system(), [*self.messages(None)[-4:], {"role": "user", "content": afk.joke(name, minutes, company)}])) + quiet.feed("", final=True)))
+        if not re.search(r"\w", words):
+            return ""
+        self.talk.append({"at": f"{datetime.datetime.now():%Y-%m-%d %H:%M}", "who": None, "key": None, "message": f"[{name}, похоже, спит в шлеме, и ты тихонько пошутила об этом на табличке]", "answer": words, "secret": False, "private": False, "alone": False, "aloud": False, "touched": False, "picture": None})
         self.keep()
         return words
 

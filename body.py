@@ -155,7 +155,9 @@ class Body:
     def limber(self):
         """The clips for waving and walking, and the knees, which only these need. A body without such files, or an animator that will not have them, stays as it was."""
         try:
-            motion, knees = self.slots["Motion"], [self.slots[k] for k in LEGS if k in self.slots]
+            bones = json.loads(part_of("skeleton.json").read_text()) if part_of("skeleton.json").exists() else {}
+            called = lambda k: bones.get(k, {}).get("name", k)  # every avatar has names of its own for its bones
+            motion, knees = self.slots["Motion"], [self.slots[called(k)] for k in LEGS if called(k) in self.slots]
             for name in (m for m in MOVES if part_of(f"{m}.animx").exists()):
                 url = self.w.call("import_file", world=None, path=str(part_of(f"{name}.animx")))["url"]
                 clip = self.w.call("attach_component", slotId=motion, type="StaticAnimationProvider", members={"URL": url})["$ref"]

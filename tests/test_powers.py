@@ -87,7 +87,7 @@ L.w.users = [SERVER, user(V, 3), user(MILA)]; L.census(); L.w.users.append(user(
 assert "ValkaTR (в 3 м от тебя); Kot (в 40 м от тебя)" in seen[0][1] and "Недавно пришли: Kot" in seen[0][1] and "Box" not in seen[0][1] and "Mila (в" not in seen[0][1].partition("Кто сейчас в этом")[2]
 say(V, "привет", "Привет!"); assert "Митя (в 40 м" in seen[0][1]  # real names only for the host and his friends
 L.w.users = [SERVER, user(MILA)]; L.census(); say(MILA, "ты тут?", "Да!"); assert "больше никого" in seen[0][1] and "Недавно ушли: ValkaTR, Kot" in seen[0][1] or "Недавно ушли: Kot, ValkaTR" in seen[0][1] or "Недавно ушли: Kot" in seen[0][1]
-L.w.users = [user(MILA), user(KOT, 5, present=False)]; assert "Kot (отошёл от шлема)" in L.company(MILA)
+L.w.users = [user(MILA), user(KOT, 5, present=False)]; assert "Kot (сейчас в другом мире)" in L.company(MILA)
 
 # a message, from the tool to the ear
 L.w.users = [user(MILA)]; assert say(MILA, "передай Мите, что я зайду завтра", [("pass_on", {"do": "leave", "to": "Митя", "text": "я зайду завтра"})], "Передам!") == "Передам!" and P.waiting()[0]["from"] == "U-Mila" and {"watch", "pass_on"} <= set(names())

@@ -24,7 +24,7 @@ STABLE, LATEST = "stable", "latest"
 FRESH = 600  # seconds for which versions() believes what it knows
 LANG = {"русская": "ru", "english": "en"}["русская"]
 NEWS = {"ru": "NEWS.ru.md", "en": "NEWS.md"}  # what is new, in short words for people: one line starting with "- " each, the newest first; lines are only ever added
-MODS = "9f2abb7b9a9b", "2481a2b73608", "421fab2bd668", "b5ded3e515f3", "8d00029e1181", "88bc37beeb08"  # older builds of our McpLink, by the beginning of their sum: the one of before the first release, v1.0, the one that closes worlds, the one with voice messages, the one that finds sessions, and the one with statuses
+MODS = "9f2abb7b9a9b", "2481a2b73608", "421fab2bd668", "b5ded3e515f3", "8d00029e1181", "88bc37beeb08", "c42bb93b3922"  # older builds of our McpLink, by the beginning of their sum: the one of before the first release, v1.0, the one that closes worlds, the one with voice messages, the one that finds sessions, the one with statuses, and the one that waves and walks
 
 
 class Stuck(Exception):

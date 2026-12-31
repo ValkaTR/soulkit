@@ -1321,6 +1321,48 @@ index 0000000..9b47007
 +        }
 +    }
 +}
+diff --git a/Source/ToolsWorld.cs b/Source/ToolsWorld.cs
+index 03799f5..cb28b23 100644
+--- a/Source/ToolsWorld.cs
++++ b/Source/ToolsWorld.cs
+@@ -1,4 +1,5 @@
+ using System.Text.Json.Nodes;
++using Elements.Core;
+ using FrooxEngine;
+ using static McpLink.ToolRegistry;
+ 
+@@ -10,7 +11,9 @@ internal static class ToolsWorld
+     public static void Register(Action<ToolDef> add)
+     {
+         add(new ToolDef("users",
+-            "List the users in a world: name, id, host/local flags, presence, and their root slot + head position.",
++            "List the users in a world: name, id, host/local flags, presence, and their root slot + head position. " +
++            "present: they have this world open; vr: they play with a headset; headset: it is on their head (true if it has no sensor); " +
++            "headTilt: degrees between the head's up and the body's, 90 is lying.",
+             $"{{\"type\":\"object\",\"properties\":{{{WorldProp}}}}}",
+             args =>
+             {
+@@ -30,12 +33,20 @@ internal static class ToolsWorld
+                         // presence + head are version-drifty — read reflectively, omit if absent
+                         if (ReflectionUtil.FindProperty(user.GetType(), "IsPresentInWorld")?.GetValue(user) is bool present)
+                             entry["present"] = present;
++                        entry["vr"] = user.VR_Active;
++                        entry["headset"] = user.IsPresentInHeadset;
+                         var root = user.Root;
+                         if (root != null)
+                         {
+                             entry["rootSlot"] = Encode.ElementRef(root.Slot);
+                             if (ReflectionUtil.FindProperty(root.GetType(), "HeadPosition")?.GetValue(root) is { } headPosition)
+                                 entry["headPosition"] = Encode.Value(headPosition);
++                            if (root.HeadSlot is { } head)
++                            {
++                                entry["headRotation"] = Encode.Value(head.GlobalRotation);
++                                entry["headTilt"] = MathX.Acos(MathX.Clamp(MathX.Dot(head.Up, root.Slot.Up), -1f, 1f)) * MathX.Rad2Deg;
++                                entry["scale"] = root.Slot.GlobalScale.x;
++                            }
+                         }
+                         users.Add(entry);
+                     }
 diff --git a/Source/ToolsWorldSound.cs b/Source/ToolsWorldSound.cs
 new file mode 100644
 index 0000000..3356104
