@@ -27,6 +27,9 @@ TAKES = r"(?:возьми(?:-ка)?|бери|достань|доставай|в�
 PUTS = r"(?:убери|спрячь|положи|опусти|убирай|прячь|отложи|put away|put down|sheathe?|hide|drop|unequip|stow)"
 FILL = r"(?: (?:свой|свою|твой|твою|этот|мой|в|лапу|лапы|руку|руки|лапки|обратно|на место|снова|опять|ножны|пока|теперь|плиз|пожалуйста|please|your|the|a|away|now|again|out|back|in|paw|paws|hand|hands|into|to|us|me|down))*"
 ABOUT = re.compile(r"\bоруж|\bвооруж|\bснаряжени|\bв лап(?:ах|е|ке|ках)\b|\bweapon|\barmed\b|\bin your (?:paw|hand)s?\b", re.I)
+# what people say around it, above all aloud: «Так, ну давай, возьми меч ещё раз»
+LEAD = re.compile(r"^(?:(?:так|ну|да|нет|о|ага|вот|а|и|но|окей|ок|хорошо|ладно|отлично|супер|давай(?:те)?|ка|эй|слушай|смотри|теперь|тогда|сейчас|потом|снова|опять|еще раз|попробуй|пробуй|пожалуйста|можешь|сможешь|ты|а ну|тест|проверка|so|well|ok|okay|now|then|alright|all right|right|yes|no|hey|good|great|once more|try to|try|please|can you|could you|will you|would you|let us|lets|let's) )+")
+TAIL = re.compile(r"(?: (?:пожалуйста|плиз|а|ну|давай|еще раз|снова|опять|теперь|сейчас|уже|наконец|быстро|скорее|please|now|again|once more|quickly|already))+$")
 SAYS = {"ru": {TAKE: "Достаю {name}.", AWAY: "Убираю {name}.", "form": "{form}!", SHOULDER: "На плечо.", GUARD: "Я в стойке.", GRIP: "Запоминаю: {name} держу вот так.", "none": "Сейчас у меня в лапе ничего нет.", "has": "{name} уже у меня в лапе.",
                "fail": "Не получается, {name} не даётся в лапу.", "old": "Мой мод для Resonite ещё старый, он так не умеет. Обнови меня, и получится.", "same": "Это уже {form}.", "host": "Запомнить новый хват может велеть только хост."},
         "en": {TAKE: "Drawing my {name}.", AWAY: "Putting my {name} away.", "form": "{form}!", SHOULDER: "On my shoulder.", GUARD: "I am on guard.", GRIP: "I will remember: this is how I hold my {name}.", "none": "There is nothing in my paw right now.", "has": "My {name} is in my paw already.",
@@ -59,6 +62,8 @@ def asked(text, names, all_):
     if not all_ or len(text or "") > 90 or re.search(r"\bне (?!забудь)|\bdon'?t\b|\bdo not\b", text, re.I):
         return None
     said = settings.plain(re.sub(r"[-–—]", " ", text), names)
+    said = TAIL.sub("", LEAD.sub("", said + " ").strip()) or said
+    short = len(said.split()) <= 9 and not re.search(r"\b(?:как|какой|почему|зачем|что|кто|если|когда|купил\w*|how|why|what|which|who|if|when)\b", said)
     for x in all_:
         it = f"(?:{x['words']})"
         if re.fullmatch(rf"(?:запомни|сохрани|remember)(?: \w+){{0,3}} (?:хват|(?:держишь|держать|лежит|hold|holding)(?: \w+)?(?: {it})?|grip)(?: \w+)?", said):
@@ -74,9 +79,9 @@ def asked(text, names, all_):
             return POSE, pose
     for x in all_:
         it = f"(?:{x['words']})"
-        if re.fullmatch(rf"{PUTS}{FILL} {it}{FILL}|{it} (?:убери|спрячь|в ножны){FILL}|put (?:your |the )?{it} (?:away|down|back)", said):
+        if re.fullmatch(rf"{PUTS}{FILL} {it}{FILL}|{it} (?:убери|спрячь|в ножны){FILL}|put (?:your |the )?{it} (?:away|down|back)", said) or short and re.search(rf"\b{PUTS}(?: \w+){{0,2}} {it}\b", said):
             return AWAY, x
-        if re.fullmatch(rf"{TAKES}{FILL} {it}{FILL}|{it} (?:в (?:лапу|руку|лапы|руки)|достань|возьми)|(?:где|а где) (?:твой )?{it}|к оружию|to arms", said):
+        if re.fullmatch(rf"{TAKES}{FILL} {it}{FILL}|{it} (?:в (?:лапу|руку|лапы|руки)|достань|возьми)|(?:где|а где) (?:твой )?{it}|к оружию|to arms|(?:взять|достать|вытащить) {it}", said) or short and re.search(rf"\b{TAKES}(?: \w+){{0,2}} {it}\b", said):
             return TAKE, x
     return None
 
@@ -127,7 +132,9 @@ class Gear:
         if not self.all():
             return
         try:
-            root = next(u for u in self.w.call("users")["users"] if u["isLocal"])["rootSlot"]["$ref"]
+            root = next((u["rootSlot"]["$ref"] for u in self.w.call("users")["users"] if u["isLocal"] and u.get("rootSlot")), None)
+            if not root:  # only just arriving: then there is nothing in the paws either
+                return
             for place in filter(None, (root, self.shelf()[0])):
                 for s in self.w.call("find_slots", rootId=place, tagPattern=f"^{TAG}$")["matches"]:
                     if s.get("tag") == TAG:
@@ -309,4 +316,4 @@ class Gear:
             f = f", {n['x']['forms'][i]['name']}" if i is not None else ""
             return f"In your {n['side']} paw you hold: {title(n['x'])}{f}. Everybody sees it. You hurt nobody with it.\n" if lang == "en" else f"В {'левой' if n['side'] == steps.LEFT else 'правой'} лапе ты держишь: {title(n['x'])}{f}. Это видят все. Никого им не ранишь.\n"
         those = ", ".join(map(title, all_))
-        return f"Put away, not in your paws now: {those}. The program takes it out when you are told: take your {spoken(all_[0], lang)}.\n" if lang == "en" else f"Есть у тебя, но сейчас убрано, в лапах пусто: {those}. Программа достаёт это, когда тебе говорят: возьми {spoken(all_[0], lang)}.\n"
+        return f"Put away, not in your paws now: {those}. You cannot take it out yourself, so never say that you hold it: the program does it when it hears just these words: take your {spoken(all_[0], lang)}. Ask them to say exactly that.\n" if lang == "en" else f"Есть у тебя, но сейчас убрано, в лапах пусто: {those}. Никогда не говори, что это уже у тебя в лапах. Достаёт программа, и только когда слышит ровно такие слова: возьми {spoken(all_[0], lang)}. Попроси повторить именно так.\n"
