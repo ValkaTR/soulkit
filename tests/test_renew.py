@@ -28,7 +28,7 @@ put(plain, config_json={"voice": False}, characters__k__soul_md="K\n", world__w_
 p = R.look(); assert set(p["write"]) >= {"a.py", "new.py", "config.json"} and p["gone"] == ["old.py"] and p["kept"] == ["characters/p/soul.md"] and p["news"] == ["two: better"] and (mine / "a.py").read_text() == "a = 1\n", "looking changes nothing"
 assert R.now(say) and (mine / "a.py").read_text() == "a = 2\n" and (mine / "new.py").exists() and not (mine / "old.py").exists() and (mine / "characters/p/soul.md").read_text() == "You are Q, mine.\n" and (mine / "talk.md").read_text() == "private\n"
 assert json.loads((mine / "config.json").read_text()) == {"voice": False, "chat": "auto", "web": True, "deep": {"x": 2, "y": 5}, "mine": 7}, "own values stay, new ones come"
-assert g("rev-parse", "HEAD", at=mine) == g("rev-parse", "HEAD") and R.look() is None and [x for x in (mine / ".update").iterdir()][0].joinpath("old.py").exists()
+assert g("rev-parse", "HEAD", at=mine) == g("rev-parse", "HEAD") and R.look() is None and [x for x in (mine / ".update").iterdir() if x.is_dir()][0].joinpath("old.py").exists()
 # a plain folder: code only, from the published history
 R.HERE = plain; assert not R.clone() and R.now(say) and (plain / "a.py").read_text() == "a = 2\n" and (plain / "new.py").exists() and not (plain / "old.py").exists() and json.loads((plain / "config.json").read_text()) == {"voice": False} and (plain / "world/w.md").read_text() == "my world\n" and not (plain / "characters/z").exists()
 assert R.look() is None and R.CACHE.exists()
@@ -50,10 +50,12 @@ publish("seven", a_py="a = 7\n"); (hub / "requirements.txt").write_text("x\n"); 
 # two branches: finished versions, or everything
 put(hub, a_py="a = 7\n"); (hub / "requirements.txt").unlink(); g("add", "-A"); g("commit", "-qm", "eight"); R.HERE = mine; assert R.now(say); v = R.compared(); assert v["stable"] == "" and v["branch"] == R.LATEST and not v["newer"] and not v["ahead"] and "·" in v["used"]
 g("tag", "v1.0"); g("tag", "v2.0-rc1"); old, fresh = folder("old", False), folder("fresh"); R.HERE = old; v = R.compared(); assert v["used"].startswith("v1.0 ·") and v["stable"] == v["latest"] == v["used"] and v["branch"] == R.STABLE and not v["newer"]
-publish("nine", a_py="a = 9\n"); v = R.compared(); assert v["latest"].startswith("v1.0 + 1") and not v["newer"] and v["branch"] == R.STABLE and R.look() is None and (old / "a.py").read_text() == "a = 7\n", "who has a finished version stays with those"
+publish("words", words_md="only a text\n"); v = R.compared(); assert v["used"].startswith("v1.0 ·") and v["branch"] == R.STABLE and not v["newer"], "the same code, but nobody has moved on"
+R.choose(R.LATEST); assert R.compared()["newer"] and R.now(say) and (old / "words.md").exists() and not R.compared()["newer"], "once, and not again and again"; (old / ".update/branch").unlink(); (old / ".update/at").unlink(); (old / "words.md").unlink()
+publish("nine", a_py="a = 9\n"); v = R.compared(); assert v["latest"].startswith("v1.0 + 2") and not v["newer"] and v["branch"] == R.STABLE and R.look() is None and (old / "a.py").read_text() == "a = 7\n", "who has a finished version stays with those"
 R.HERE = fresh; assert R.compared()["branch"] == R.STABLE and R.look() is None
 for d in (old, fresh):
-    R.HERE = d; R.choose(R.LATEST); assert R.compared()["newer"].startswith("v1.0 + 1") and R.look()["news"] == ["nine"] and R.now(say) and (d / "a.py").read_text() == "a = 9\n"
+    R.HERE = d; R.choose(R.LATEST); assert R.compared()["newer"].startswith("v1.0 + 2") and R.look()["news"] == ["nine", "words"] and R.now(say) and (d / "a.py").read_text() == "a = 9\n"
     R.choose(R.STABLE); v = R.compared(); assert v["ahead"] and not v["newer"] and R.look() is None and (d / "a.py").read_text() == "a = 9\n", "never back to an older one"
 publish("ten", a_py="a = 10\n"); g("tag", "v1.1"); publish("eleven", a_py="a = 11\n")
 for d in (old, fresh): R.HERE = d; v = R.compared(); assert v["newer"].startswith("v1.1 ·") and v["latest"].startswith("v1.1 + 1") and R.now(say) and (d / "a.py").read_text() == "a = 10\n" and not R.compared()["newer"] and not R.compared()["ahead"]

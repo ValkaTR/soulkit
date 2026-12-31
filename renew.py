@@ -99,14 +99,15 @@ def stable(at, latest):
     return git("rev-parse", tag + "^{commit}", at=at).strip() if tag else None
 
 
-def standing(at, latest, mine):
-    """Which published version lies here, or None: somebody's own."""
+def standing(at, latest, mine, first=None):
+    """Which published version lies here, or None: somebody's own. Several may have the same code, when only a text was changed: then the one that came with the last update, or the finished one, first."""
     if mine:
         return git("rev-parse", "HEAD").strip()
     have = {}
     for f in (*HERE.glob("*.py"), *HERE.glob("lang/*/*.json")):
         have[f.relative_to(HERE).as_posix()] = sha(f.read_bytes())
-    for c in git("rev-list", latest, at=at).split():
+    all_ = git("rev-list", latest, at=at).split()
+    for c in (*(c for c in (note("at"), first) if c in all_), *all_):
         core = {n: b for b, n in (re.match(r"\d+ \w+ (\w+)\t(.*)", x).groups() for x in git("ls-tree", "-r", c, at=at).splitlines()) if CORE.match(n)}
         if core and all(have.get(n) == b for n, b in core.items()):
             return c
@@ -153,7 +154,8 @@ def compared():
     """{"used", "stable", "latest": names or "", "branch", "newer": the name of the version an update would bring, or "", "ahead": newer than the newest finished one, and follows only those, "news": {language: what is new in it, in short lines}}"""
     mine = clone()
     at, latest = fetch(mine)
-    first, used = stable(at, latest), standing(at, latest, mine)
+    first = stable(at, latest)
+    used = standing(at, latest, mine, first)
     b = branch(used, first, at)
     to = first if b == STABLE and first else latest
     there = {k: lines(git("show", f"{to}:{f}", at=at, fine=(0, 128))) for k, f in NEWS.items()}
@@ -261,7 +263,8 @@ def look():
     mine = clone()
     own = (HERE / ".git").is_file()  # a second working folder of somebody's git, where the code is written: it is newer here than anywhere
     at, new = fetch(mine)
-    latest, first, used = new, stable(at, new), standing(at, new, mine)
+    latest, first = new, stable(at, new)
+    used = standing(at, latest, mine, first)
     new = first if first and branch(used, first, at) == STABLE else latest
     if mine and git("rev-list", "--count", f"{UPSTREAM}..HEAD").strip() != "0":
         raise Stuck("в этой папке есть свои изменения, записанные в git, их нужно соединить вручную")
@@ -365,6 +368,7 @@ def apply(plan):
         for n in done:  # as it was
             shutil.copy2(old / n, HERE / n) if (old / n).exists() else (HERE / n).unlink(missing_ok=True)
         raise
+    note("at", plan["new"])
     for d in sorted(x for x in store.iterdir() if x.is_dir())[:-KEEP]:
         shutil.rmtree(d)
 
