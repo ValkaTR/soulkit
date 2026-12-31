@@ -21,7 +21,8 @@ for t in ("не бери меч", "какой у тебя меч?", "что та
 assert gear.asked("возьми меч", N, []) is None
 
 class World:
-    name, lost, old = "Дом", None, False
+    name, lost, old, host, me = "Дом", None, False, "U-HOST", None
+    seen, myself = live.World.seen, live.World.myself  # as in the program: there "isLocal" is the host
     def __init__(self): self.did, self.i, self.equips, self.lies, self.seat, self.dead = [], 0, True, {"LAMP": "Lamp - Assets"}, "ME", False
     def call(self, tool, **k):
         self.did.append((tool, k))
@@ -35,8 +36,9 @@ class World:
         if tool == "import_package": self.lies["PARTS"] = "Sword - Assets"
         if tool == "destroy": self.lies.pop(k["id"], None)
         if tool == "ls": return {"children": [{"id": "A", "name": "Assets"}] if k["id"] == "Root" else [{"id": i, "name": n} for i, n in self.lies.items()]}
+        if tool == "find_components" and k.get("rootId") == "HOST": return {"matches": [{"id": "HOST-L"}, {"id": "HOST-R"}]}  # the paws of the host are nobody's to fill
         kind = k.get("typePattern")
-        return {"users": {"users": [{"isLocal": True, "rootSlot": {"$ref": "ME"}}]}, "find_slots": {"matches": [{"id": "OLD" + k.get("rootId", ""), "tag": gear.TAG}, {"id": "X", "tag": "y"}]},
+        return {"users": self.seen({"users": [{"id": "U-HOST", "isLocal": False, "rootSlot": {"$ref": "HOST"}}, {"id": "U-ME", "isLocal": True, "rootSlot": {"$ref": "ME"}}]}), "find_slots": {"matches": [{"id": "OLD" + k.get("rootId", ""), "tag": gear.TAG}, {"id": "X", "tag": "y"}]},
                 "find_components": {"matches": [{"id": "HL"}, {"id": "HR"}] if kind == "^InteractionHandler$" else [{"id": "SW"}] if kind == "^BooleanSwitcher$" else [{"id": "TOOL"}]},
                 "reflect_get": {"value": self.i if k.get("target") == "SW" else "Left" if k.get("target") == "HL" else "Right"}, "import_package": {"root": {"$ref": "SWORD"}},
                 "get_slot_transform": {"global": {"position": dict(x=0, y=0, z=0)}, "local": {"position": dict(x=1, y=2, z=3), "rotation": dict(x=0, y=0, z=0, w=1), "scale": dict(x=1, y=1, z=1), "more": 1}},

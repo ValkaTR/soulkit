@@ -112,9 +112,14 @@ class Gear:
         n = self.held()
         return side if not n or n["side"] != side else steps.RIGHT if side == steps.LEFT else steps.LEFT
 
+    def root(self):
+        """The slot of the own body, None while just arriving. Never by "isLocal": in the whole program that means the host, and the sword would go into the paw of the host."""
+        return (self.w.myself().get("rootSlot") or {}).get("$ref")
+
     def hand(self, side):
         """The component of Resonite that holds tools on that side."""
-        root = next(u for u in self.w.call("users")["users"] if u["isLocal"])["rootSlot"]["$ref"]
+        if not (root := self.root()):
+            raise KeyError("rootSlot")
         for h in self.w.call("find_components", rootId=root, typePattern="^InteractionHandler$")["matches"]:
             if str(self.w.call("reflect_get", target=h["id"], path="Side.Value").get("value")).casefold() == side:
                 return root, h["id"]
@@ -132,7 +137,7 @@ class Gear:
         if not self.all():
             return
         try:
-            root = next((u["rootSlot"]["$ref"] for u in self.w.call("users")["users"] if u["isLocal"] and u.get("rootSlot")), None)
+            root = self.root()
             if not root:  # only just arriving: then there is nothing in the paws either
                 return
             for place in filter(None, (root, self.shelf()[0])):
@@ -205,7 +210,7 @@ class Gear:
         if not n:
             return
         try:
-            i, root = n["id"], next(u for u in self.w.call("users")["users"] if u["isLocal"])["rootSlot"]["$ref"]
+            i, root = n["id"], self.root()
             for _ in range(60):
                 if not i or i == root:
                     break
