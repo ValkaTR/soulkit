@@ -31,6 +31,21 @@ def reads(do, when="неясно", about="нет", number="нет", repeat="не
 def ask(text, answer, key="U-Kot", offset=180, alone=True, secret=False):
     seen.clear(); return M.request(key, text, offset, alone, secret, lambda s, t: (seen.append(t), answer)[1])
 seen = []
+# midnight and the New Year the program reads by itself, whatever a small mind reckons; a mistake said to be one is moved, and nothing is promised that is not there
+eve = datetime.datetime(2026, 12, 31, 22, 13)
+for w, a in (("Поставь напоминание на Новый год, поздравь всех с Новым годом.", 1), ("Неправильно, надо поставить напоминание в полночи в 00.", 1), ("напомни в полночь", 1), ("напомни в 00:00", 1), ("напомни в 12 ночи", 1), ("напомни завтра в полночь", 0), ("напомни за час до Нового года", 0), ("напомни в 20:00 поздравить маму с Новым годом", 0), ("напомни вечером купить подарки на новый год", 0), ("напомни через час про новый год", 0), ("напомни в 10 про чай", 0), ("напомни в 0", 1), ("напомни в 05:30", 0)):
+    assert (R.plainly(w, eve) == datetime.datetime(2027, 1, 1)) == bool(a), w
+assert R.plainly("на Новый год", datetime.datetime(2027, 1, 1, 0, 5)) == datetime.datetime(2028, 1, 1) and R.when("через 3 дня в 23:59", eve) == (None, datetime.datetime(2027, 1, 3, 23, 59))
+story = "Дело новое, перенести или отменить последнее.\nНомер один, так как оно одно.\nКогда через два дня, то есть 2027-01-03 00:00.\nО чём поздравить всех."
+for wild in (story, reads("новое", "2030-01-03 00:00", "поздравить всех"), reads("перенести", "через 2 дня", number="1"), reads("новое", "через 2 дня", "поздравить", number="1")):
+    M.save("U-NY", []); ask("напомни через 3 дня поздравить всех с Новым годом", reads("новое", "через 3 дня", "поздравить всех с Новым годом"), key="U-NY")
+    out = ask("Неправильно, надо поставить напоминание в полночи в 00.", wild, key="U-NY"); x = M.of("U-NY"); assert "перенесла" in out and len(x) == 1 and x[0]["local"].endswith(" 00:00") and x[0]["text"] == "поздравить всех с Новым годом", (wild, x, out)
+    assert x[0]["local"][:10] == f"{R.clock(180) + datetime.timedelta(1):%Y-%m-%d}"
+assert len(seen) == 1; ask("Неправильно, поменяй", story, key="U-NY"); assert len(seen) == 2 and "не по форме" in seen[1], "asked again when it was no answer"
+assert "Ничего не записано и не изменено" in ask("напомни мне то самое", story, key="U-NY") and len(M.of("U-NY")) == 1
+assert "ко всем, кто рядом" in R.due(M.of("U-NY")) and "Обратись к нему по имени" in R.due([{**M.of("U-NY")[0], "text": "позвонить маме"}])
+E = tongue.family("en").reminders; assert E.plainly("remind me at midnight", eve) == E.plainly("set a reminder for the New Year", eve) == datetime.datetime(2027, 1, 1) and E.plainly("remind me tomorrow at midnight", eve) is None and E.plainly("remind me at 9 about the new year", eve) is None and E.TO_ALL.search("wish everyone a happy new year")
+M.lately.clear(); M.asked.clear()
 # nine o'clock is nine on their wall, not on hers
 for offset in (180, -480, 345):
     tomorrow = R.clock(offset) + datetime.timedelta(days=1); out = ask("напомни завтра в 9 позвонить маме", reads("новое", f"{tomorrow:%Y-%m-%d} 09:00", "позвонить маме"), offset=offset); x = M.of("U-Kot")[-1] if offset == 180 else M.of("U-Kot")[0]

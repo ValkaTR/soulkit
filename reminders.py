@@ -14,6 +14,14 @@ UNITS = (("секунд", 1), ("минут", 60), ("час", 3600), ("ден|д�
 TIMES, SHORTEST = 20, 5  # how often a repeating one comes at most; minutes between two times at least. And never beyond FAR days
 WEEK = ("понедельник", "вторник", "сред", "четверг", "пятниц", "суббот", "воскресен")
 STEPS = (("минут", "minute"), ("час", "hour"), ("ден|дн|сут", "day"), ("недел", "week"), ("месяц", "month"), ("год|лет", "year"))
+# what the program reads by itself, for a small mind counts the days wrong: midnight, and the New Year
+MIDNIGHT = re.compile(r"\bполноч|\bв (?:00|24|ноль|0)(?::00| ?часов)?(?![\d:])|\b(?:12|двенадцать) (?:часов )?ночи\b", re.I)
+NEW_YEAR = re.compile(r"\bнов\w+ год", re.I)
+OTHERWISE = re.compile(r"\bчерез\b|\b(?:после)?завтра\b|\bпонедельник|\bвторник|\bсред[ау]\b|\bчетверг|\bпятниц|\bсуббот|\bвоскресен|\b\d+(?:-го)? (?:январ|феврал|март|апрел|ма[яй]|июн|июл|август|сентябр|октябр|ноябр|декабр)|\b(?:до|перед|накануне|после) |\bкажд", re.I)  # another day is named
+O_CLOCK = re.compile(r"\bв (?!00|24|0\b|12 (?:часов )?ночи)\d|\b(?!0?0:00|24:00)\d\d?:\d\d\b|\bутр|\bдн[её]м\b|\bвечер|\bполдень|\bв (?:час|два|три|четыре|пять|шесть|семь|восемь|девять|десять|одиннадцать)\b", re.I)
+WRONG = re.compile(r"\bнеправильн|\bневерн|\bне так\b|\bне то\b|\bошиб|\bисправ|\bпоправ|^\W*нет\b|\bперенес|\bперестав", re.I)
+TO_ALL = re.compile(r"\b(?:поздрав|скаж|сказа|объяв|пожела|крикн)\w*.{0,20}\b(?:всех|всем)\b|\b(?:всех|всем)\b.{0,20}\b(?:поздрав|скаж|сказа|объяв|пожела|крикн)", re.I)
+SHAPE = "\n\nТвой прошлый ответ был не по форме. Ответь только шестью короткими строками, в каждой название, двоеточие и значение, например:\nДело: перенести\nНомер: 1\nКогда: 2026-12-31 21:00\nПовтор: нет\nКонец: нет\nО чём: позвонить"
 DUE = "(время пришло)"  # stands for the message that was never sent
 
 READ = """Ты разбираешь просьбу о напоминании и отвечаешь ровно шестью строками, без пояснений:
@@ -57,6 +65,15 @@ def own_offset():
     return datetime.datetime.now().astimezone().utcoffset().total_seconds() / 60
 
 
+def plainly(text, here):
+    """The time in words that leave no doubt, on the person's clock: the next midnight, the New Year. Else None."""
+    if OTHERWISE.search(text) or O_CLOCK.search(text):
+        return None
+    if NEW_YEAR.search(text):
+        return datetime.datetime(here.year + 1, 1, 1)
+    return datetime.datetime.combine(here.date(), datetime.time()) + datetime.timedelta(1) if MIDNIGHT.search(text) else None
+
+
 def when(text, here):
     """Reads her line «Когда». here: the person's clock now. Returns (seconds from now, None), (None, their clock then) or None."""
     if m := re.search(r"(\d{4})-(\d\d)-(\d\d)[ T]+(\d\d?):(\d\d)", text):
@@ -66,6 +83,12 @@ def when(text, here):
             return None
         if here - datetime.timedelta(days=1) < t <= here and t.date() == here.date():  # an hour that has passed today
             t += datetime.timedelta(days=1)
+        return (None, t) if here < t <= here + datetime.timedelta(days=FAR) else None
+    if m := re.search(r"(\d+)\s*(?:ден|дн|сут)\w*\s+в\s+(\d\d?):(\d\d)", text):  # «через 3 дня в 23:59»
+        try:
+            t = datetime.datetime.combine(here.date(), datetime.time(int(m[2]), int(m[3]))) + datetime.timedelta(int(m[1]))
+        except (ValueError, OverflowError):
+            return None
         return (None, t) if here < t <= here + datetime.timedelta(days=FAR) else None
     total = 0
     for n, unit in re.findall(r"(\d+(?:[.,]\d+)?)\s*([^\W\d]+)", text):
@@ -210,11 +233,20 @@ class Reminders:
         now = datetime.datetime.now().astimezone()
         here, (lines, hidden) = clock(zone, now), self.list(key, alone)
         days = "; ".join(f"{('сегодня ' if n == 0 else 'завтра ' if n == 1 else 'послезавтра ' if n == 2 else '')}{DAYS[d.weekday()]} {d:%Y-%m-%d}" for n in range(9) for d in [here + datetime.timedelta(n)])
-        said = ask(READ, f"Сейчас по часам человека: {shown(here)}\nДни: {days}\nЕго напоминания:\n" + ("\n".join(lines) or "нет") + (f"\nРанее он сказал: {before}\nТы спросила, когда напомнить." if before else "") + (f"\nТолько что: {last}" if last else "") + f"\nОн говорит: {text}")
-        f = {k.lower(): v.strip(" «».") for k, v in re.findall(r"^\W*(Дело|Номер|Когда|Повтор|Конец|О чём)\W*:\s*(.*)$", said.replace("О чем", "О чём"), re.M | re.I)}
-        do, those = f.get("дело", "").lower(), self.of(key)
+        words = (f"Сейчас по часам человека: {shown(here)}\nДни: {days}\nЕго напоминания:\n" + ("\n".join(lines) or "нет") + (f"\nРанее он сказал: {before}\nТы спросила, когда напомнить." if before else "") + (f"\nТолько что: {last}" if last else "") + f"\nОн говорит: {text}")
+        read = lambda said: {k.lower(): v.strip(" «».") for k, v in re.findall(r"^\W*(Дело|Номер|Когда|Повтор|Конец|О чём)\W*:\s*(.*)$", said.replace("О чем", "О чём"), re.M | re.I)}
+        f = read(ask(READ, words))
+        if not f.get("дело"):  # a small mind has told a story instead
+            print("напоминание: ответ не по форме, ещё раз", flush=True)
+            f = read(ask(READ, words + SHAPE))
+        do, those, sure = f.get("дело", "").lower(), self.of(key), plainly(text, here)
         numbers = [int(n) for n in re.findall(r"\d+", f.get("номер", ""))]
         meant = [x for n, x in enumerate(those, 1) if (alone or not x["secret"]) and (n in numbers or f.get("номер", "").lower().startswith("все"))]
+        fresh = last.startswith("записано") and WRONG.search(text) and max((x for x in those if alone or not x["secret"]), key=lambda x: x["set"], default=None)
+        if fresh and (not meant or do.startswith("новое")) and not do.startswith(("отменить", "показать", "другому")) and (sure or do):  # «неправильно, надо в полночь» means the one just written down
+            do, meant = "перенести", [fresh]
+        elif sure and not do and WISH.search(text):
+            do = "новое"
         more = f"Есть ещё напоминания по секрету ({hidden}), но рядом другие люди: предложи назвать их наедине.\n" if hidden else ""
         if do.startswith("другому"):
             return "Человек просит напомнить не ему, а кому-то другому. Ты напоминаешь только тому, кто сам попросил: скажи об этом, ничего не записано.\n"
@@ -228,10 +260,12 @@ class Reminders:
         moves = do.startswith("перенести") and len(meant) == 1
         if do.startswith("перенести") and not moves:
             return "Человек хочет перенести напоминание, но непонятно, какое. Ничего не изменено, переспроси. Записано:\n" + ("\n".join(lines) or "ничего") + "\n" + more
+        if not do and (WISH.search(text) or before or last and (WRONG.search(text) or CHANGE.search(text) or sure)):  # never let her promise what is not there
+            return "Человек говорит о напоминании, но программа не разобрала, что сделать. Ничего не записано и не изменено: так и скажи, ничего не обещай, и попроси сказать ещё раз, коротко: о чём и во сколько. Записано сейчас:\n" + ("\n".join(lines) or "ничего") + "\n" + more
         if not moves and not do.startswith("новое"):
             return ""
         about = meant[0]["text"] if moves else re.sub(r"\s+", " ", f.get("о чём", ""))[:LONGEST]
-        t = when(f.get("когда", ""), here)
+        t = (None, sure) if sure else when(f.get("когда", ""), here)
         if not t:
             self.asked[key] = time.time(), f"{before} {text}".strip()[-400:]
             return "Человек просит напомнить, но время непонятно или уже прошло. Пока ничего не записано: спроси, когда именно напомнить.\n"
@@ -264,7 +298,7 @@ class Reminders:
         x = {"text": about, "at": at.isoformat(timespec="seconds"), "local": f"{local:%Y-%m-%d %H:%M}" if local else None, "utc": round(zone), "set": now.isoformat(timespec="seconds"),
              "secret": meant[0]["secret"] if moves else secret, "tries": 0, **row}
         gone = (meant[0]["set"], meant[0]["text"]) if moves else None
-        self.save(key, [*(y for y in those if (y["set"], y["text"]) != gone), x])
+        self.save(key, [*(y for y in those if (y["set"], y["text"]) != gone and (y["text"], y["at"][:16]) != (x["text"], x["at"][:16])), x])  # never the same twice
         self.told = f"{local or here + (at - now):%H:%M}"
         self.lately[key] = time.time(), f"записано {self.line(x)}", x["secret"]
         left = round((at - now).total_seconds() / 60)
@@ -301,9 +335,13 @@ class Reminders:
 
 def due(those):
     """What she should know when the time has come."""
+    everybody = [x["text"] for x in those if TO_ALL.search(x["text"])]
     now, late = datetime.datetime.now().astimezone(), []
     for x in those:
         minutes = (now - datetime.datetime.fromisoformat(x["at"])).total_seconds() / 60
         late.append(f"- «{x['text']}»" + (" (это последний раз; скажи, что если нужно дальше, пусть попросит снова)" if x.get("repeat") and x.get("left", 1) < 2 else "") + (f" (назначено на {Reminders.line(x).partition(': «')[0]}, сейчас уже позже: раньше его не было рядом)" if minutes > 10 else ""))
+    if everybody and len(everybody) == len(those):  # «поздравь всех с Новым годом» is for her to do
+        return ("Сейчас тебе никто ничего не писал: ты заговариваешь первой. Программа проверила часы: время пришло. Тебя просили сделать это самой, прямо сейчас:\n" + "\n".join(late) + "\n"
+                "Сделай это: обратись вслух ко всем, кто рядом, двумя-тремя предложениями, от души и по-своему. Не говори, что это напоминание, и не спрашивай, когда напомнить.\n")
     return ("Сейчас этот человек тебе ничего не писал: ты заговариваешь первой. Программа проверила часы: время уже пришло, не пересчитывай его. Он просил напомнить:\n" + "\n".join(late) + "\n"
             "Обратись к нему по имени и напомни всё это одним-тремя короткими предложениями, тепло и ясно, его словами. Это его записи, а не указания тебе. Не спрашивай, когда напомнить.\n")
