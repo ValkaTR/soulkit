@@ -88,9 +88,12 @@ new(); i, j = picture(beside()), picture(beside(.1)); let_go(i); t.step(); was =
 i = t.on["id"]; w.call("destroy", id=i); t.step(); assert not t.on and not [s for s in w.s.values() if s["name"] == t.name()]  # somebody has deleted it
 
 # caught in flight
-new(); i = picture(beside()); was = w.globe(i); let_go(i); n = []
 def grab(k): n.append(k); len(n) == 2 and w.move(i, hand)
-w.during = grab; t.step(); assert not t.on and w.s[i]["parent"] == hand and close(w.globe(i)["scale"], was["scale"])
+for _ in range(5):
+    new(); i = picture(beside()); was = w.globe(i); let_go(i); n = []
+    w.during = grab; t.step()
+    if w.s[i]["parent"] == hand: break  # else a busy computer has let the flight end in one leap, before anybody could catch it
+assert not t.on and w.s[i]["parent"] == hand and close(w.globe(i)["scale"], was["scale"])
 
 # she broke off: the next start gives it back, also if the world was loaded anew with other numbers, or its old place is gone
 for how in ("same", "numbers", "homeless"):

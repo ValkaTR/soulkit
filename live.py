@@ -32,6 +32,7 @@ LATE = .8    # and a «Стоп» that comes too late sends nothing
 SPEAK = "2f7f5a"  # «Снять + голос», green like «Говорить»
 VOICE_OFF, VOICE_IS_ON = "3b3f55", "2e6fd6"  # switches that are off and on: neither green nor red, a red button means that the microphone is recording
 VOICE = 25  # metres her voice carries
+ORDERED = 15  # seconds: what is told so soon after an order is the reply to it
 REMIND = 12  # so near somebody must be for her to remind them, or to pass a message on
 NEWS = 10 * 60  # seconds in which somebody counts as just come or just gone
 LEFT, BROKE, ANEW, OVER, NEWER = 3, 4, 5, 6, 7  # NEWER: as ANEW, with the newest code, see renew.py; exit codes for caretaker.py: Resonite or the world is gone; something unexpected happened; the whole program shall begin anew, or end for good. 0: she was asked to sleep
@@ -1842,12 +1843,25 @@ class Life:
         """Whether she is answering somebody: from the first thought to the last sound, or for as long as it takes to read; or listening."""
         return self.answering or self.counting or bool(self.ears and self.ears.who) or bool(self.mouth and self.mouth.busy and not self.mouth.dead) or time.time() < self.quiet_at
 
+    bidden = None  # the words the program itself is just obeying, without her mind
+
+    def obeyed(self):
+        """The words of whoever has just ordered something, for the page with the reply; and once for the console. "" when nobody has, or it is a secret."""
+        x = self.bidden
+        if not x or time.time() - x["at"] > ORDERED:
+            return ""
+        if not x["seen"]:
+            x["seen"] = True
+            console.heard(self.said(x["now"], x["who"], x["text"], x["voice"]), x["who"].name, x["text"], x["voice"] is not None, friend=self.called(x["who"]))
+        return f"{x['who'].name}: {x['text']}" if self.may_show(x["who"], x["text"]) else ""
+
     def tell(self, t, keep=False, page=False, polite=False, hidden=False):
         """Show and say something that is not an answer from her mind. keep: its sound will be used again; page: it stays in her last answers; hidden: not on the console."""
+        asked = self.obeyed()
         console.spoke(character.me.name, "···" if hidden and not self.isk.cfg.get("console_sees_all") else t, answer=False)
         if not self.busy():
             self.carry(VOICE)
-        self.bubble(t, page, polite)
+        self.bubble(t, page, polite, asked)
         self.gesture(t)
         if self.mouth:
             said = mouth.sentences(t, final=True)[0]
@@ -4010,7 +4024,7 @@ class Life:
         friends.answer(self, now, who, d)
 
     def handle(self, now, who, action, data, voice=None):
-        self.last = time.time()
+        self.last, self.bidden = time.time(), None
         quiet, asked = action == "add", action == "reply"
         console_ = people.is_console(who)
         if not console_:
@@ -4025,10 +4039,12 @@ class Life:
             return self.tell(f"Решать про работу Клода может только {character.HOST}.", polite=True)
         if action == "send" and data and not console_ and self.translates(now, who, data, voice):
             return
-        if action == "send" and data and self.answers(who, data):
-            return
-        if action == "send" and data and self.wants(who, data):
-            return
+        if action == "send" and data:
+            self.bidden = {"who": who, "text": data, "voice": voice, "now": now, "at": time.time(), "seen": False}
+            if self.answers(who, data) or self.wants(who, data):
+                self.obeyed()
+                return
+            self.bidden = None
         if action == "send" and data and who.host and self.board and self.board.changing:  # after «Изменить» his next words are for Claude
             self.board.changing = False
             if self.hands.decide(data):

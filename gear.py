@@ -137,7 +137,8 @@ class Gear:
         except Exception as e:
             if getattr(self.w, "lost", None):
                 raise
-            trouble("снаряжение, прибрать лапы:", e, 300)
+            if "unknown tool" not in str(e).casefold():  # an older mod, which cannot hold a paw either
+                trouble("снаряжение, прибрать лапы:", e, 300)
 
     def take(self, x, guard=False, pose=SHOULDER):
         """Into the paw. Returns whether it is there."""
