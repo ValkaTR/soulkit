@@ -2,6 +2,7 @@
   "name": "ИМЯ",
   "latin": "NAME",
   "gender": "он",
+  "hand": "right",
   "cases": [
     "кто",
     "(нет) кого",

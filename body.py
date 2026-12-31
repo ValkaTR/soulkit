@@ -6,6 +6,7 @@
   a ring of sparks           she is thinking
   red eyes                   her camera is on
   hands and lips             she is speaking
+  a waving paw, legs         she greets somebody, she walks: see steps.py
 
 Another character may wear the same body in another skin: with look.json in his own body/ folder. All of it is optional:
   "like"   whose body/ gives every file that is not in his own
@@ -20,6 +21,7 @@ A body needs only some of the parts. Without the ring of sparks the eyes shine b
 """
 import json, math, pathlib, re, threading, time
 import character
+from trouble import trouble
 
 NAME = "Soul Body"
 FILE = character.me.home / "body" / "none.brson"  # see wear()
@@ -45,6 +47,8 @@ def part_of(name):
 
 
 AMBER, RED = (.5, .29, .08), (2.6, .02, .01)  # her eyes
+MOVES = "wave_left", "wave_right", "sniff", "walk"  # clips a saved avatar does not have: they are added when she wakes up, see limber()
+LEGS = "Digi Knee Left", "Digi Knee Right"  # as in tools/body_motion.py
 PICTURES = ("freckles", "eyes", "flame", "mist", "spark")  # colourless, made by tools/body_pictures.py
 
 
@@ -82,6 +86,7 @@ class Body:
     def __init__(self, w):
         """Load her into the world, at its origin; the caller puts her where she lives."""
         self.w, self.shown, self.felt, self.mist_until, self.speaking, self.low = w, {}, None, 0, False, False
+        self.waving = self.walking = False
         self.lock = threading.RLock()  # her voice, her thoughts and her pulse all move the same body
         self.id = w.call("load_object", path=str(FILE), parentId="Root")["root"]["$ref"]
         try:
@@ -98,6 +103,7 @@ class Body:
             w.call("reflect_set", target=self.parts["animator"], path="Loop", value=True)
             w.call("call_method", target=self.parts["animator"], method="Play", args=[])
             self.loosen()
+            self.limber()
             me = w.call("reflect_get", target="Root", path="World.LocalUser")["value"]["$ref"]
             w.set(self.parts["eyes"], SimulatingUser={"$ref": me})  # her eyes wander over the people around, and blink
         except Exception:
@@ -146,6 +152,74 @@ class Body:
             self.w.call("run_batch", ops=[{"tool": "update_component", "args": {"id": c, "members": {"Value": {"$ref": f} if give else None}}} for c, f in self.bones])
             time.sleep(.1)
 
+    def limber(self):
+        """The clips for waving and walking, and the knees, which only these need. A body without such files, or an animator that will not have them, stays as it was."""
+        try:
+            motion, knees = self.slots["Motion"], [self.slots[k] for k in LEGS if k in self.slots]
+            for name in (m for m in MOVES if part_of(f"{m}.animx").exists()):
+                url = self.w.call("import_file", world=None, path=str(part_of(f"{name}.animx")))["url"]
+                clip = self.w.call("attach_component", slotId=motion, type="StaticAnimationProvider", members={"URL": url})["$ref"]
+                self.w.set(self.w.call("attach_component", slotId=motion, type="AssetLoader<Animation>")["$ref"], Asset={"$ref": clip})  # everybody has it before it is needed
+                self.parts[name] = clip
+            if not knees or not self.parts.get("walk"):
+                return
+            field = lambda i, name: self.w.members(i, ids=True)[name]["id"]
+            aims = []
+            for k in knees:
+                turn = self.w.call("get_slot_transform", id=k)["local"]["rotation"]
+                soft = self.w.call("attach_component", slotId=motion, type="SmoothValue<floatQ>", members={"Speed": 9.0, "TargetValue": turn})["$ref"]
+                self.w.set(soft, Value={"$ref": self.w.call("reflect_get", target=k, path="Rotation_Field")["value"]["$ref"]})
+                aims.append({"$ref": field(soft, "TargetValue")})
+            self.w.call("edit_list", id=self.parts["animator"], member="Fields", ops=[{"action": "add", "value": a} for a in aims], undoable=False)
+        except Exception as e:
+            if getattr(self.w, "lost", None):
+                raise
+            trouble("тело, лапки без движений:", e, 300)
+
+    def clip(self):
+        """What her body does now: a wave goes before walking, walking before talking."""
+        now = next((c for c in (self.waving, self.walking and "walk", self.speaking and "talk") if c and c in self.parts), "idle")
+        if now != getattr(self, "playing", "idle"):
+            self.playing = now
+            self.w.set(self.parts["animator"], Clip={"$ref": self.parts[now]})
+
+    def wave(self, side, seconds=2.6):
+        """Waves a paw, "left" or "right". Returns whether she can; it goes on by itself."""
+        return self.act(f"wave_{side}", seconds)
+
+    def sniff(self, there=None, seconds=3.4):
+        """Her nose goes up and down."""
+        return self.act("sniff", seconds)
+
+    def act(self, name, seconds):
+        if name not in self.parts:
+            return False
+        with self.lock:
+            self.waving = name
+            self.clip()
+        def rest():
+            with self.lock:
+                if self.waving == name:
+                    self.waving = False
+                    try:
+                        self.clip()
+                    except Exception as e:
+                        trouble("лапка:", e)
+        t = threading.Timer(seconds, rest)
+        t.daemon = True
+        t.start()
+        return True
+
+    def walk(self, on):
+        with self.lock:
+            self.walking = on
+            self.clip()
+
+    def look_along(self, around, base=None):
+        """Which way she looks, in degrees of the world. base: how the slot is turned in which she hangs."""
+        a = math.radians(around) - (2 * math.atan2(base["y"], base["w"]) if base else 0)
+        self.put(turn={"x": 0, "y": math.sin(a / 2), "z": 0, "w": math.cos(a / 2)})
+
     def put(self, **values):
         """Change what differs from what is shown already."""
         with self.lock:
@@ -188,7 +262,7 @@ class Body:
                 self.w.set(self.parts["lips"], Source={"$ref": player})
             if on != self.speaking:
                 self.speaking = on
-                self.w.set(self.parts["animator"], Clip={"$ref": self.parts["talk" if on else "idle"]})
+                self.clip()
 
     def close(self):
         self.w.call("destroy", id=self.id, undoable=False)

@@ -160,4 +160,8 @@ def watched(w):
     finally: eyes.trouble, eyes.time.sleep = was
     return e.on, len(told)
 assert watched(Gone(False)) == (False, 0) and watched(Gone(True)) == (True, 5) and watched(Gone(False, "busy")) == (True, 5)
+# where everybody was: the camera, she and all people, also those who are not in the picture
+w = World(); w.guest = v(1, 0, -4); E = eyes.Eyes(w, "root", home / "album"); E.facing = lambda: -90; m = E.shoot(H)["map"]
+assert m["camera"] == {"pos": v(0, 0, 0), "yaw": 0, "pitch": 0} and m["me"] == {"pos": v(0, 0, -2), "yaw": 270} and [(u["name"], u["pos"]) for u in m["users"]] == [("ValkaTR", v(0, 0, -.6)), ("Rava", v(1, 0, -4))] and m["users"][0]["host"], m
+assert E.map({"position": v(0, 0, 0), "rotation": down}, v(0, 0, 0), [])["camera"]["pitch"] == -90
 print("EYES OK")

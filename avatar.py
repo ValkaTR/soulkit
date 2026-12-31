@@ -318,6 +318,37 @@ class Avatar:
     def loosen(self):
         pass
 
+    def wave(self, side, seconds=2.6):
+        """Waves a hand. Returns whether the mod can do that."""
+        try:
+            return self.w.call("user_wave", side=side, seconds=seconds)["waving"]
+        except Exception as e:
+            if self.w.lost:
+                raise
+            trouble("лапка, этот мод ещё не умеет махать:", e)
+            return False
+
+    def sniff(self, there=None, seconds=3.4):
+        """His head goes quickly up and down before somebody."""
+        if not self.neck:
+            return False
+        me = self.w.myself().get("headPosition")
+        around, down = way(me, there) if me and there and way(me, there) else (heading(self.w.call("get_slot_transform", id=self.id)["global"]["rotation"]), 10)
+        end = time.time() + seconds
+        with self.beside:
+            for n in range(40):
+                self.toward(around + (6, 2, -5, -1)[n % 4], down + (12, -3)[n % 2])
+                if time.time() > end:
+                    break
+            self.toward(around, down)
+        return True
+
+    def look_along(self, around, base=None):
+        """Where he looks, in degrees of the world, straight ahead."""
+        if self.neck:
+            with self.beside:
+                self.toward(around, 0)
+
     def close(self):
         """He stays where he is: he is not a thing of the program."""
 

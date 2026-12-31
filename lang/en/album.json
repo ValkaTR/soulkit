@@ -86,5 +86,19 @@
 "Картинка снята в {0}, другом виртуальном мире, а не в Resonite. Тебя и твоего дома на ней нет.": "The picture was taken in {0}, another virtual reality, and not in Resonite. Neither you nor your home is on it.",
 " Камера: {0}.": " Camera: {0}.",
 "Когда: {0}. Мир: {1}{2}. Прислал: {3}. {4}": "When: {0}. World: {1}{2}. Sent by: {3}. {4}",
-" Ты была тогда ": " You were then "
+" Ты была тогда ": " You were then ",
+"\\bгде\\b|координат|откуда снят|кто где|далеко|рядом с кем|в какую сторону|куда (?:смотр|был)|\\bwhere\\b|coordinates|how far|which way": "\\bwhere\\b|coordinates|who stood|how far|next to whom|which way|\\b(?:look|fac)ing\\b",
+"север": "north",
+"северо-восток": "north-east",
+"восток": "east",
+"юго-восток": "south-east",
+"юг": "south",
+"юго-запад": "south-west",
+"запад": "west",
+"северо-запад": "north-west",
+", лицом на {0}": ", facing {0}",
+", в {0} м от камеры": ", {0} m from the camera",
+" Координаты X, Y, Z в тот миг: камера {0}": " Coordinates X, Y, Z at that moment: the camera {0}",
+", чуть вверх": ", a little up",
+", чуть вниз": ", a little down"
 }

@@ -13,7 +13,7 @@ Whoever picks the camera up sees a thread of light run from it to her belly and 
 "Снять", below the screen, takes the picture in both positions. What is typed on her panel goes with it; without words it is just shown to her.
 Every picture stays in album/: see album.py. For people a larger one comes out of the camera as a photo they can keep: see prints.py."""
 import array, io, math, os, pathlib, random, tempfile, threading, time, wave
-import character, prints, turntable
+import character, places, prints, turntable
 from trouble import trouble
 
 NAME, SIZE, FOV = "Soul Camera", (768, 576), 60  # the name is set by live.dress()
@@ -229,6 +229,7 @@ class Eyes:
     flash = True  # whether it flashes
     timed, ready, counts = None, False, 0  # who has set the timer; whether it is time; which countdown this is
     up = alone = once = frozen = bare = False  # the mirror: whether it is out; came with the timer, and goes by itself; has shown a picture already; shows one now. bare: her panel is hidden
+    facing = lambda self: None  # which way she herself looks, in degrees; lent by live.py
     shows = 0  # which picture on the mirror this is
 
     def __init__(self, w, root, folder=None, voice=False, heart=None, made=lambda: None, waits=lambda: 5, size=lambda: 1, stage=lambda on: None, name_to=lambda lens: None):
@@ -502,7 +503,8 @@ class Eyes:
         file = self.folder / f"{time.strftime('%Y-%m-%d_%H-%M-%S')}-{time.time_ns() // 1000 % 10**6:06}.jpg"
         lens = self.w.call("get_slot_transform", id=self.ids["lens"])["global"]
         state = self.w.call("get_component", id=self.ids["turn"])["members"]["State"]
-        users = [u for u in self.w.call("users")["users"] if u.get("headPosition")]
+        everybody = self.w.call("users")["users"]
+        users = [u for u in everybody if u.get("headPosition")]
         self.quietly(lambda: self.name_to(lens["position"]))
         try:
             self.w.call("render_view", cameraId=self.ids["eye"], width=SIZE[0], height=SIZE[1], path=str(file), exclude=[self.ids["cam"]])
@@ -527,7 +529,31 @@ class Eyes:
             clear = clear and her and her[1] > 2 * at[1]
             there.append((her, {"name": character.me.tag, "id": "me", "host": False}))
         there.sort(key=lambda t: t[0][0] if t[0] else 0)
-        return {"file": str(file), "others": others, "me": me, "shower": shower, "selfie": selfie, "people": [p for _, p in there], "alone": bool(clear)}
+        return {"file": str(file), "others": others, "me": me, "shower": shower, "selfie": selfie, "people": [p for _, p in there], "alone": bool(clear), "map": self.map(lens, here, everybody)}
+
+    def map(self, lens, here, users):
+        """Where everybody was at this moment, in the coordinates of the world, whether in the picture or not: {"camera", "me", "users"}, each with "pos", "yaw" (0 is north, where Z grows; 90 is east) and, for the camera, "pitch", how far up it looked."""
+        spot = lambda p: {k: round(p[k], 2) for k in "xyz"}
+        q = lens["rotation"]
+        up = math.degrees(math.asin(max(-1, min(1, 2 * (q["y"] * q["z"] - q["w"] * q["x"])))))
+        out = {"camera": {"pos": spot(lens["position"]), "yaw": round(places.yaw(q)) % 360, "pitch": round(up)}, "me": {"pos": spot(here)}, "users": []}
+        try:
+            if (way := self.facing()) is not None:
+                out["me"]["yaw"] = round(way) % 360
+        except Exception as e:
+            trouble("куда я смотрю:", e)
+        for u in users:
+            if not u.get("headPosition"):
+                continue
+            one = {"name": u["name"], "id": u["id"], **({"host": True} if u["isLocal"] else {}), "pos": spot(u["headPosition"])}
+            try:
+                head = next(c["id"] for c in self.w.call("get_slot", id=u["rootSlot"]["$ref"], depth=1)["children"] if c.get("name") == "Head")
+                one["yaw"] = round(places.yaw(self.w.call("get_slot_transform", id=head)["global"]["rotation"])) % 360
+            except Exception as e:  # where they stood is worth more than where they looked
+                if getattr(self.w, "lost", None):
+                    raise
+            out["users"].append(one)
+        return out
 
     def develop(self, who):
         """The photo for people: of the same moment, before the flash. If it does not work out, she has seen hers all the same."""

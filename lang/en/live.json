@@ -176,7 +176,7 @@
 "Вот моя камера, снова перед тобой. Нажмёшь «Камера» ещё раз, и я её уберу.": "Here is my camera, in front of you again. Press \"Camera\" once more and I'll put it away.",
 "Отпусти камеру, она повиснет в воздухе, и вставай ко всем: в зеркале видно, как получится, и сколько осталось секунд.": "Let go of the camera, it stays in the air, and join the others: the mirror shows how it will look, and how many seconds are left.",
 "Этот снимок сделал таймер камеры: люди успели встать в кадр, скорее всего, это общее фото на память.\n": "The camera's timer took this picture: people had time to get into it, so it is probably a photo of everybody to remember.\n",
-"Двойной щелчок по твоему телу прячет панель и ответы: остаётся одна круглая кнопка, чтобы говорить с тобой только голосом. Ещё один возвращает всё назад. Имя над головой и тарелка, если она стоит, остаются. Синяя точка на кнопке значит, что ты что-то написала, но не сказала вслух.\n": "A double click on your body hides the panel and your answers: one round button stays, to talk with you by voice only. Another one brings it all back. The name above your head and the plate, if it is out, stay. A blue dot on the button means that you have written something but not said it aloud.\n",
+"Каждый может тебя коснуться, и ты это почувствуешь: одно нажатие на тело это прикосновение, на нос это буп. Двойной щелчок по твоему телу прячет панель и ответы: остаётся одна круглая кнопка, чтобы говорить с тобой только голосом. Ещё один возвращает всё назад. Имя над головой и тарелка, если она стоит, остаются. Синяя точка на кнопке значит, что ты что-то написала, но не сказала вслух.\n": "Everybody can touch you, and you feel it: one press on your body is a touch, on your nose it is a boop. A double click on your body hides the panel and your answers: one round button stays, to talk with you by voice only. Another one brings it all back. The name above your head and the plate, if it is out, stay. A blue dot on the button means that you have written something but not said it aloud.\n",
 "Есть новая версия Resonite. Обновить? Скажи «да».": "There is a new version of Resonite. Shall I update it? Say \"yes\".",
 "Для Resonite ничего нового нет.": "There is nothing new for Resonite.",
 "Это может только мой хост.": "Only my host can do that.",
@@ -356,5 +356,13 @@
 "Дальше не получилось: не вышло туда телепортироваться.": "I got no further: I could not teleport there.",
 "А вот и я, снова с тобой!": "Here I am, back with you!",
 "Следующая остановка!": "Next stop!",
-"Потом, как и просили, программа сама сделает остальное: {0}. Сейчас скажи только одну короткую фразу о том, где ты, и ничего больше не обещай.\n": "Then, as asked, the program does the rest by itself: {0}. Now say only one short sentence about where you are, and promise nothing more.\n"
+"Потом, как и просили, программа сама сделает остальное: {0}. Сейчас скажи только одну короткую фразу о том, где ты, и ничего больше не обещай.\n": "Then, as asked, the program does the rest by itself: {0}. Now say only one short sentence about where you are, and promise nothing more.\n",
+"*нюх-нюх*": "*sniff-sniff*",
+"рядом с людьми": "beside people",
+"Тебя зовут подойти, но ты и так уже стоишь рядом. Скажи это коротко.\n": "You are asked to come over, but you stand beside them already. Say so briefly.\n",
+"Тебя зовут подойти, и ты уже идёшь туда своими лапками, через несколько секунд будешь рядом. Скажи об этом одной короткой живой фразой.\n": "You are asked to come over, and you are already walking there on your own paws: in a few seconds you will be beside them. Say so in one short lively sentence.\n",
+"левой": "left",
+"правой": "right",
+"Тебя просят помахать, и ты прямо сейчас машешь {0} лапкой: это делает твоё тело. Скажи что-нибудь короткое к этому.\n": "You are asked to wave, and right now you are waving your {0} paw: your body does it. Say something short to go with it.\n",
+"Ты умеешь ходить своими лапками: позовут «подойди ко мне», и ты подойдёшь. Умеешь махать лапкой: по просьбе или сама, если напишешь *машет лапкой*, когда здороваешься или прощаешься.\n": "You can walk on your own paws: when somebody says \"come here\", you walk over. You can wave a paw: when asked, or by yourself, if you write *waves* as you say hello or goodbye.\n"
 }

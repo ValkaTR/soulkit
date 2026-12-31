@@ -2,7 +2,7 @@
 import standin
 import math, pathlib, queue, sys, time, types
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
-import live, places, roam, teleport, tongue
+import live, places, presence, roam, teleport, tongue
 
 E = tongue.family("en").roam
 T = 100000
@@ -62,9 +62,22 @@ def life(wish={"here": "Я сейчас.", "there": "Добро пожалова
                                   roam=lambda x, part, known, near: L.did.append(x["kind"]) or (wish and {**wish, "to": x["to"]}))
     L.w = types.SimpleNamespace(call=call, name="Home", me={"headPosition": v(0)}); L.asleep, L.growth, L.chat = False, None, idle; L.body = types.SimpleNamespace(user=True, slots={}, id="s", carried=lambda: k.get("held", False)); L.busy = lambda: False
     L.last, L.came, L.rover = now - 100, {"U-K": ("Kot", now - 30)}, roam.Roam(); L.tell = lambda t, **a: L.did.append(t); L.leap = lambda goal, who, asker, among, at=None, ahead=0: L.did.append((goal, asker and asker["id"], ahead))
+    L.joins = lambda blob, folk, u, who, stop, sniffs=False: L.did.append(("joins", u["id"])) or not k.get("cut"); L.wave = lambda: L.did.append("wave")
     L.wander(k.get("busy", lambda: False)); return L
-L = life(); assert L.did == ["meet", "Я сейчас.", (teleport.HERE, "U-K", roam.AHEAD), "Добро пожаловать."] and L.rover.trip["home"]["x"] == 0 and L.rover.greeted == {"U-K"}, L.did
+L = life(); assert L.did == ["meet", "Я сейчас.", ("joins", "U-K"), "wave", "Добро пожаловать."] and L.rover.trip["home"]["x"] == 0 and L.rover.greeted == {"U-K"}, L.did
 L = life(None); assert L.did == ["meet"] and L.rover.trip is None and L.rover.greeted == {"U-K"}
 for k in ({"grave": True}, {"lesson": True}, {"held": True}, {"busy": lambda: True}): assert life(**k).did == [], k
 n = []; L = life(busy=lambda: n.append(1) or len(n) > 1); assert L.did == ["meet"] and L.rover.trip is None  # somebody has spoken while it thought
+L = life(cut=True); assert L.did == ["meet", "Я сейчас.", ("joins", "U-K")] and L.rover.trip is None  # spoken to on the way: no wave and no greeting
+# «В сети»: she comes and waves, and says nothing; busy: she stays
+real = presence.mode
+for m, did in ((presence.ONLINE, [("joins", "U-K"), "wave"]), (presence.BUSY, []), (presence.AWAY, []), (presence.INVISIBLE, [])): presence.mode = lambda home, m=m: m; assert life().did == did, m
+presence.mode = real
+# visits: after some silence to people nearby, not to the same ones again, not to busy ones; those who are away are sniffed at
+near = [soul("A", v(8)), soul("B", v(8, 1.5))]; x = pick(new(), near, talked=T - 400); assert x["kind"] == "visit" and x["with"] == 2 and pick(new(), near, talked=T - 100) is None
+r = new(); r.went("visit", now=T - 500, blob=near); assert pick(r, near, talked=T - 400) is None and pick(r, near, talked=T + 1600, now=T + 2000)["kind"] == "visit"
+assert pick(new(), [{**p, "mood": "busy"} for p in near], talked=T - 400) is None and pick(new(), [near[0], {**near[1], "mood": "busy"}], talked=T - 400)["to"]["id"] == "A"
+x = pick(new(), [{**near[0], "here": False}], talked=T - 400); assert x["kind"] == "sniff"; r = new(); r.went("sniff", now=T, blob=x["blob"]); assert pick(r, [{**near[0], "here": False}], talked=T, now=T + 500, places=[]) is None
+assert pick(new(), [host, *near], talked=T - 400) is None and pick(new(), [host, *near], talked=T - 800)["kind"] == "visit"  # with the host she stays longer
+q = E.asks({"kind": "visit", "to": {"name": "A"}, "blob": near, "with": 2}, "", False, ["Mila"]); assert not tongue.RUSSIAN.search(q) and "A, B" in q and "goodbye" not in q, q
 print("ROAM OK")

@@ -4,7 +4,7 @@ Papers finds, reads and changes; Desk is where one stands and what the keys do. 
 Every change is made by her own main thread between two answers (see live.py), and only if she has not changed the same thing meanwhile. Ctrl+Z takes back what was done since F4 was first pressed; no copies are kept on the disk, because they would survive "forget me"."""
 import datetime, json, os, pathlib, re, shutil, subprocess, tempfile
 
-import character, circle, console, dnd, features, ham, models, red, rights, typed, wakes
+import character, circle, console, dnd, features, ham, models, red, rights, steps, typed, wakes
 
 HERE = pathlib.Path(__file__).resolve().parent
 SHELF = {  # what stands under which heading. {}: ru or en, whichever she speaks
@@ -39,7 +39,7 @@ q=вопрос;sure=уверенность;moved=что повлияло;fave=н
 healed=зажило;tries=попыток;photo=фотография;place=место;mine=её роль;began=началось;on=идёт сейчас;alone=наедине;thanked=поблагодарила;confirmed=подтвердилось;doubt=сомнение;to=кому;energy=силы;warmth=тепло;mood=настроение;feeling=чувство;interest=увлечение
 wishes=желания;born=родилась;latin=имя латиницей;cases=имя по падежам;kinds=вид по падежам;manner=манера;body_note=о теле;voice_note=о голосе;voice_text=слова образца голоса;first_wish=первое желание;lines=готовые фразы;greeting=приветствие;boops=на бупы
 too_many_boops=когда бупов много;boop_sulk=на бупы, когда дуется;good_night=спокойной ночи;peace=помирились;questions=вопросы;lessons=уроки;wrong=ошибки;selves=вторые половинки;personas=роли в играх;games=игры;gulp=игра «Ам!» (нужны и «Игры в истории»);due=срок;confided=тайный дневник
-reminders=напоминания;topic=тема;ask=спросить;local=по его часам;set=записано;repeat=повтор;left=осталось раз;facts_=сведения;called=название;out=куда ушло;game=герои и правила;until=до;earlier=прошлые приключения;maths=математика;topics=темы;right=верных решений;again=когда повторить;now=нынешняя тема;step=сколько раз вспомнил""".replace("\n", ";").split(";"))
+reminders=напоминания;topic=тема;ask=спросить;local=по его часам;set=записано;repeat=повтор;left=осталось раз;facts_=сведения;called=название;out=куда ушло;game=герои и правила;until=до;earlier=прошлые приключения;maths=математика;topics=темы;right=верных решений;again=когда повторить;now=нынешняя тема;step=сколько раз вспомнил;map=где кто был;camera=камера;users=люди в мире;pos=место;yaw=куда смотрит, градусы: 0 север, 90 восток;pitch=наклон вверх, градусы;hand=какая лапа""".replace("\n", ";").split(";"))
 FATES = {"won": "побеждён, лежит здесь", "lost": "победил и ушёл", "peace": "помирились", "fled": "остался позади", "gone": "сбежал"}
 GAME = dict(line.split("=") for line in """system=правила;deadly=насмерть;scene=нынешняя сцена;tale=приключение;heroes=герои;foes=враги;waiting=ждут начала боя;met=побеждённые и ушедшие;loot=при нём;learn=с подсказками;played=уже сыграли;hp=здоровье;max=полное здоровье;id=кто это;name=имя;look=облик;npc=характер;class=ремесло;level=уровень;temp=защита поверх здоровья
 abilities=способности;str=сила;dex=ловкость;con=телосложение;int=интеллект;wis=мудрость;cha=харизма;skills=навыки;weapons=оружие;shield=щит;items=зелья;potion=зелий лечения;gold=золото;things=вещи;slots=ячейки заклинаний
@@ -413,6 +413,7 @@ class Desk:
             return [*self.table(), *(Row(title, note=hint, go=(title, f, ()), group=group) for group, f, title, hint in self.papers.shelf()),
                     Row("Умения", note="включено, авто или выключено; действует, когда она проснётся снова", go=("Умения", self.papers.home / "config.json", ("features",)), group="Настройки"),
                     *([Row("Он или она", character.me.get("gender"), "Enter меняет сразу: голос, слова и характер; память остаётся", path=("character_is",), value="she" if character.me.he else "he", group="Настройки")] if character.me.either and character.me.home == self.papers.home else []),
+                    Row("Какая лапа", steps.TITLES[steps.handed(self.body)], "Enter меняет: левша, правша или обе; какой машет", path=("hand",), value=steps.handed(self.body), group="Настройки"),
                     Row("Права", note="кому, кроме хоста, можно обновлять, перезапускать и выключать; действуют сразу", go=("Права", rights.home_of(self.body), ("rights",)), group="Настройки"),
                     Row("Модели", note="text to text, image to text, голос и слух; меняются сразу, новые появляются сами", go=("Модели", self.papers.home / "config.json", ("models",)), group="Настройки")]
         _, file, path, _ = self.trail[-1]
@@ -644,6 +645,8 @@ class Desk:
             return
         if not self.trail and r.path == ("character_is",):
             return self.do(lambda: self.choose("gender", r.value) if self.choose else "менять можно, только когда она не спит")
+        if not self.trail and r.path == ("hand",):
+            return self.do(lambda: steps.TITLES[steps.turn(self.body, steps.HANDS[(steps.HANDS.index(r.value) + 1) % 3])])
         if self.models():
             return self.do(lambda: self.choose(r.path[0], r.value) if self.choose else "менять модели можно, только когда она не спит")
         file = self.trail[-1][1]

@@ -41,5 +41,12 @@
 "поздоровайся с {0}, вы уже знакомы": "say hello to {0}, you know each other already",
 "поздоровайся с {0} и назови себя": "say hello to {0} and tell your name",
 "поздоровайся с {0}": "say hello to {0}",
-"Привет, {0}. Я {1}.": "Hello, {0}. I'm {1}."
+"Привет, {0}. Я {1}.": "Hello, {0}. I'm {1}.",
+"Рядом": "Near you",
+"В другой части мира, «{0}»,": "In another part of the world, \"{0}\",",
+" стоят вместе: {0}.": " these stand together: {0}.",
+" стоит один человек, {0}.": " somebody stands alone, {0}.",
+" Давно никто ничего тебе не говорил. Тебе может быть любопытно, кто это и о чём они. Можно подойти и встать рядом.": " Nobody has said anything to you for a long time. You may be curious who they are and what they talk about. You can walk up and stand with them.",
+"поздоровайся совсем коротко: {0}": "say a very short hello: {0}",
+" и остальные": " and the others"
 }

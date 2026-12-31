@@ -150,6 +150,10 @@ There are no commands to learn. Talk as you would to somebody, in your own words
 | *Update your engine, then restart the computer. When you're back, teleport to me* | With an account of its own: reads the list back, asks once and does it step by step, even across the restart |
 | *Allow Mila to update you and restart the computer* | Only the host can say it. Each right by itself: whoever may update may not restart. *Forbid Mila to …* takes it back, *what may Mila do?* shows it |
 | *Go to Crystal Park and call Mila here* | With an account of its own: finds that open world, tells Mila who is calling, comes back and tells you what she said, or that she was not there |
+| *Come here* | Walks over on its own paws, around walls and people, and teleports where there is no way |
+| *Wave your left paw* | Waves. Left-handed, right-handed or both: F4 in the console |
+| *Who stands with whom?* | Tells you which groups there are and who stands alone |
+| *Where was this photo taken?* | Each photo remembers where the camera was, which way it looked and where everybody stood |
 | *Go invisible* · *Be sociable* | For the host: the status, as in Resonite: sociable, online, away, busy, invisible. Sociable starts talks by itself, online waits to be spoken to, invisible answers no friends in Contacts |
 | *Mila is my friend* | Only the host can say it. With friends of the host it uses real names, with others usernames |
 | *I prefer English* | Remembers the language you like, Russian or English |

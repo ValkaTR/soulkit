@@ -2,6 +2,10 @@
 
 In short, for whoever has just updated and wonders why. The character reads this too: ask "what's new?". The newest stands first; details are in [CHANGELOG.md](CHANGELOG.md).
 
+- I walk on my own paws: "come here". Where there is no way, I teleport as before.
+- I wave a paw: "wave", "wave your left paw". Whether I am left-handed, right-handed or at home with both is chosen in F4.
+- I see who stands with whom: "who is with whom?". When I am allowed to roam, I walk up to people and find a free place among them. I leave busy ones alone, and those who are away I may sniff.
+- With each photo of my camera I note where the camera was, which way it looked and where everybody stood: "where was this photo taken?".
 - I have a status like in Resonite: sociable, online, away, busy or invisible. My host switches it: "go invisible", "be sociable", or /status in the console.
 - I can make a trip with stops: "teleport to the tree, wait there 5 seconds, then come back".
 - Now and then a word in Chinese characters got into my answers. I take such words out now, and I can explain why it happens.

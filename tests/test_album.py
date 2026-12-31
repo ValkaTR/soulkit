@@ -92,4 +92,10 @@ for f in ("1x.jpg", "originals/1x.png", "originals/1xy.png"): (other / f).write_
 A.add({"file": str(other / "1x.jpg"), "others": [], "me": False, "shower": False, "selfie": False}, R, "U-R", "Мир", "вот", "Ого", False)
 assert (home / "album/1x.jpg").exists() and [p.name for p in album.originals(home / "album/1x.jpg")] == ["1x.png"] and sorted(p.name for p in other.rglob("*.*")) == ["1xy.png"]
 A.remove(["1x.jpg"]); assert not (home / "album/1x.jpg").exists() and not album.originals(home / "album/1x.jpg") and "1x.jpg" not in [e["file"] for e in A.entries()]
+# where everybody was when it was taken: written down, and told when somebody asks
+at = lambda x, z, yaw: {"pos": {"x": x, "y": 1.5, "z": z}, "yaw": yaw}
+f = home / "album/map.jpg"; f.write_bytes(b"map"); m = {"camera": {**at(0, 0, 0), "pitch": -20}, "me": at(0, 3, 180), "users": [{"name": "Rava", "id": "U-R", **at(4, 0, 90)}]}
+A.add({"file": str(f), "others": [], "me": True, "shower": False, "selfie": False, "map": m}, H, "host", "Мир", "вот тебе водопад", "Ого", False); A.change({f.name: {"view": "Водопад.", "liked": "Вода."}}); assert A.entries()[-1]["map"] == m
+t = A.recall("где был снят водопад?", "host", True)[0]; assert "камера (0, 1.5, 0), лицом на север, чуть вниз" in t and "Rava (4, 1.5, 0), лицом на восток, в 4 м от камеры" in t and "лицом на юг" in t, t
+assert "Координаты" not in A.recall("помнишь водопад?", "host", True)[0] and album.mapped(A.entries()[0]) == ""
 print("ALBUM OK")

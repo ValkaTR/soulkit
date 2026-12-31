@@ -130,10 +130,10 @@ index fe3c9d6..a92f5b2 100644
              {
                  case "POST":
 diff --git a/Source/McpLinkMod.cs b/Source/McpLinkMod.cs
-index b55441b..749bfbe 100644
+index b55441b..52f3020 100644
 --- a/Source/McpLinkMod.cs
 +++ b/Source/McpLinkMod.cs
-@@ -117,6 +117,15 @@ public class McpLinkMod : ResoniteMod
+@@ -117,6 +117,24 @@ public class McpLinkMod : ResoniteMod
              return;
          }
  
@@ -146,18 +146,28 @@ index b55441b..749bfbe 100644
 +            Error($"HeldStill failed, a user picked up by a laser will hang askew: {e.Message}");
 +        }
 +
++        try
++        {
++            Motion.Patch();
++        }
++        catch (Exception e)
++        {
++            Error($"Motion failed, the user cannot wave or walk by itself: {e.Message}");
++        }
++
          int port = Config?.GetValue(PortKey) ?? 7357;
          try
          {
-@@ -190,6 +199,7 @@ public class McpLinkMod : ResoniteMod
+@@ -190,6 +208,8 @@ public class McpLinkMod : ResoniteMod
          try { ToolsEvents.UnsubscribeAll(); } catch (Exception e) { Error($"change watches: {e.Message}"); }
          try { ToolsImpulse.StopAll(); } catch (Exception e) { Error($"impulse watches: {e.Message}"); }
          try { ImpulseHooks.Unpatch(); } catch (Exception e) { Error($"harmony unpatch: {e.Message}"); }
++        try { Motion.Unpatch(); } catch (Exception e) { Error($"motion: {e.Message}"); }
 +        try { HeldStill.Unpatch(); } catch (Exception e) { Error($"held still: {e.Message}"); }
          try { ToolsShell.CancelAllJobs(); } catch (Exception e) { Error($"jobs: {e.Message}"); }
          try { PromptWizard.StopAvailabilityGate(); } catch (Exception e) { Error($"prompt wizard gate: {e.Message}"); }
          try { PromptWizard.RemoveMenuEntry(); } catch (Exception e) { Error($"prompt wizard menu: {e.Message}"); }
-@@ -253,17 +263,22 @@ public class McpLinkMod : ResoniteMod
+@@ -253,17 +273,22 @@ public class McpLinkMod : ResoniteMod
          catch { return -1; }
      }
  
@@ -183,11 +193,342 @@ index b55441b..749bfbe 100644
  
      internal static void LogInfo(string message) => Msg(message);
      internal static void LogError(string message) => Error(message);
+diff --git a/Source/Motion.cs b/Source/Motion.cs
+new file mode 100644
+index 0000000..1fa4e38
+--- /dev/null
++++ b/Source/Motion.cs
+@@ -0,0 +1,325 @@
++// ################################################################################################
++// ##  LOCAL MODIFICATION - this whole file is new, it is not part of upstream McpLink.
++// ##
++// ##  What:  user_wave, user_walk - the user of this computer waves a hand and walks on its own feet;
++// ##         slot_glide - an object moves along a path, evenly, frame by frame.
++// ##  Why:   a character with an account of its own walks up to a group of people and greets them.
++// ##         It plays in desktop mode, where the hands belong to Resonite (HandSimulator) and every step
++// ##         comes from the keyboard (ScreenLocomotionDirection). So the hand is put where a waving hand
++// ##         is, and the way to go is given in place of the keys: walls, stairs, gravity and the movement
++// ##         of the legs stay Resonite's own. Whoever presses a key takes over again.
++// ##  For:   SoulKIT
++// ##  AI:    written by Claude Opus 5.6 (Anthropic) in Claude Code
++// ##  Date:  2026-12-31
++// ################################################################################################
++
++using System.Reflection;
++using System.Text.Json.Nodes;
++using Elements.Core;
++using FrooxEngine;
++using HarmonyLib;
++using Renderite.Shared;
++using static McpLink.ToolRegistry;
++
++namespace McpLink;
++
++internal static class Motion
++{
++    private const string HarmonyId = "com.mcplink.motion";
++    private const double Raise = .4, Lower = .45;  // seconds
++    private const float Reached = .15f, Hopeless = .08f;  // metres; so little nearer in Patience is no walking
++    private const double Patience = 1.6;  // seconds
++
++    private sealed class Wave { public Chirality Side; public double Began, Ends; public float Wide; }
++
++    private sealed class Walk
++    {
++        public List<float3> Points = new();
++        public int At;
++        public float Speed, Best = float.MaxValue, Left;
++        public double Gained, Until;
++        public string State = "walking";
++    }
++
++    private sealed class Glide { public Slot Slot = null!, Parent = null!; public List<float3> Points = new(); public int At; public float Speed; public bool Over; public string State = "moving"; }
++
++    private static readonly object Gate = new();
++    private static readonly Dictionary<World, Wave> Waves = new();
++    private static readonly Dictionary<World, Walk> Walks = new();
++    private static readonly Dictionary<Slot, Glide> Glides = new();
++    private static Harmony? _harmony;
++    private static readonly FieldInfo Lerp = Field("_interactionLerp"), Velocity = Field("_interactionLerpVelocity"),
++        Point = Field("_lastInteractionPoint"), Turned = Field("_lastInteractionRotation");
++    private static readonly MethodInfo SetPosition = AccessTools.PropertySetter(typeof(HandSimulator), nameof(HandSimulator.HandPosition)),
++        SetRotation = AccessTools.PropertySetter(typeof(HandSimulator), nameof(HandSimulator.HandRotation));
++
++    private static FieldInfo Field(string name) => AccessTools.Field(typeof(HandSimulator), name) ?? throw new MissingFieldException("HandSimulator." + name);
++    private static double Now => System.Diagnostics.Stopwatch.GetTimestamp() / (double)System.Diagnostics.Stopwatch.Frequency;
++
++    internal static void Patch()
++    {
++        if (_harmony != null)
++            return;
++        MethodInfo own(string name) => typeof(Motion).GetMethod(name, BindingFlags.Static | BindingFlags.NonPublic)!;
++        var harmony = new Harmony(HarmonyId);
++        harmony.Patch(AccessTools.Method(typeof(HandSimulator), nameof(HandSimulator.Update)), postfix: new HarmonyMethod(own(nameof(Hand))));
++        harmony.Patch(AccessTools.Method(typeof(ScreenLocomotionDirection), nameof(ScreenLocomotionDirection.Evaluate)), postfix: new HarmonyMethod(own(nameof(Keys))));
++        _harmony = harmony;
++    }
++
++    internal static void Unpatch()
++    {
++        _harmony?.UnpatchAll(HarmonyId);
++        _harmony = null;
++        lock (Gate)
++        {
++            Waves.Clear();
++            Walks.Clear();
++            foreach (var g in Glides.Values)
++                g.Over = true;
++            Glides.Clear();
++        }
++    }
++
++    // The hand beside the head, the palm to the front, swinging from side to side. All in the space of the user.
++    private static void Hand(HandSimulator __instance, ScreenController controller)
++    {
++        Wave? w;
++        lock (Gate)
++            if (!Waves.TryGetValue(__instance.World, out w))
++                return;
++        if (w.Side != __instance.Side.Value)
++            return;
++        double t = Now;
++        if (t >= w.Ends)
++        {
++            lock (Gate)
++                Waves.Remove(__instance.World);
++            Lerp.SetValue(__instance, 0f);
++            Velocity.SetValue(__instance, 0f);
++            return;
++        }
++        float up = MathX.SmootherStep((float)Math.Clamp(Math.Min((t - w.Began) / Raise, (w.Ends - t) / Lower), 0, 1));
++        float3 head = controller.ActualHeadPosition;
++        float3 ahead = (controller.ActualHeadRotation * float3.Forward).x_z.Normalized;
++        if (ahead.SqrMagnitude < .5f)
++            ahead = float3.Forward;
++        float3 aside = new float3(ahead.z, 0f, -ahead.x) * (w.Side == Chirality.Left ? -1f : 1f);
++        float swing = MathF.Sin((float)(t - w.Began) * MathF.PI * 2f * 1.7f);
++        float tall = Math.Clamp(head.y / 1.6f, .3f, 2f);
++        float3 at = head + (aside * (.34f + .1f * w.Wide * swing) + ahead * .16f + float3.Up * (-.02f - .02f * swing * swing)) * tall;
++        float3 fingers = (float3.Up + aside * (.12f + .42f * w.Wide * swing)).Normalized;
++        floatQ turn = floatQ.LookRotation(in fingers, -ahead);  // the back of the hand to the face
++        float3 rest = __instance.HandPosition;
++        floatQ hangs = __instance.HandRotation;
++        Lerp.SetValue(__instance, up);  // Resonite mixes the hand of its walking animation in by this much
++        Velocity.SetValue(__instance, 0f);
++        Point.SetValue(__instance, at);
++        Turned.SetValue(__instance, turn);
++        SetPosition.Invoke(__instance, [MathX.Lerp(in rest, in at, up)]);
++        SetRotation.Invoke(__instance, [MathX.Slerp(in hangs, turn, up)]);
++    }
++
++    // What the keys for walking say. Without a walk they stay what they are.
++    private static void Keys(in InputEvaluationContext context, ref float3? __result)
++    {
++        World? world = context.group?.World;
++        UserRoot? user = world?.LocalUser?.Root;
++        if (world == null || user == null)
++            return;
++        Walk? w;
++        lock (Gate)
++            if (!Walks.TryGetValue(world, out w) || w.State != "walking")
++                return;
++        if (__result is { } pressed && pressed.SqrMagnitude > .0001f)
++        {
++            w.State = "stopped";
++            return;
++        }
++        double t = Now;
++        float3 here = user.HeadPosition;
++        float size = Math.Max(.05f, MathX.AvgComponent(user.Slot.GlobalScale));
++        float3 way = (w.Points[w.At] - here).x_z;
++        while (way.Magnitude < Reached * Math.Min(1f, size) + (w.At < w.Points.Count - 1 ? .15f : 0f))
++        {
++            if (++w.At >= w.Points.Count)
++            {
++                w.State = "there";
++                w.Left = 0;
++                __result = float3.Zero;
++                return;
++            }
++            way = (w.Points[w.At] - here).x_z;
++        }
++        float left = way.Magnitude;
++        for (int i = w.At; i < w.Points.Count - 1; i++)
++            left += (w.Points[i + 1] - w.Points[i]).x_z.Magnitude;
++        w.Left = left;
++        if (left < w.Best - Hopeless)
++        {
++            w.Best = left;
++            w.Gained = t;
++        }
++        if (t - w.Gained > Patience || t > w.Until)
++        {
++            w.State = "stuck";
++            __result = float3.Zero;
++            return;
++        }
++        float speed = Math.Min(w.Speed, .25f + 2.2f * left);
++        float most = user.GetRegisteredComponent<LocomotionController>()?.ActiveModule switch
++        {
++            PhysicalLocomotion p => p.CharacterController?.Speed.Value ?? 4f,
++            NoclipLocomotion n => n.MaxSpeed.Value * size,
++            _ => 4f,
++        };
++        float3 dir = user.Slot.GlobalDirectionToLocal(way.Normalized);
++        __result = dir * Math.Clamp(speed / Math.Max(.1f, most), 0f, 1f);
++    }
++
++    private static void Tick(Glide g, World world)
++    {
++        if (g.Over)
++            return;
++        if (g.Slot.IsRemoved || g.Slot.Parent != g.Parent)  // somebody has it in the hand
++        {
++            End(g, "stopped");
++            return;
++        }
++        float step = g.Speed * Math.Min(.1f, world.Time.Delta);
++        float3 at = g.Slot.GlobalPosition;
++        while (step > 0)
++        {
++            float3 way = g.Points[g.At] - at;
++            float far = way.Magnitude;
++            if (far > step)
++            {
++                at += way * (step / far);
++                break;
++            }
++            at = g.Points[g.At];
++            step -= far;
++            if (++g.At >= g.Points.Count)
++            {
++                g.Slot.GlobalPosition = at;
++                End(g, "there");
++                return;
++            }
++        }
++        g.Slot.GlobalPosition = at;
++        world.RunInUpdates(1, () => Tick(g, world));
++    }
++
++    private static void End(Glide g, string state)
++    {
++        g.State = state;
++        g.Over = true;
++    }
++
++    private static List<float3> Way(JsonArray points) => points.Select(p => new float3(
++        (float)p!["x"]!.GetValue<double>(), (float)(p["y"]?.GetValue<double>() ?? 0), (float)p["z"]!.GetValue<double>())).ToList();
++
++    private static float Long(float3 from, List<float3> points, bool flat)
++    {
++        float sum = 0;
++        foreach (var p in points)
++        {
++            sum += flat ? (p - from).x_z.Magnitude : (p - from).Magnitude;
++            from = p;
++        }
++        return sum;
++    }
++
++    private static float Number(JsonObject args, string name, double usual, double least, double most) =>
++        (float)Math.Clamp(args[name]?.GetValue<double>() ?? usual, least, most);
++
++    public static void Register(Action<ToolDef> add)
++    {
++        const string points = "\"points\":{\"type\":\"array\",\"maxItems\":200,\"items\":{\"type\":\"object\",\"properties\":{\"x\":{\"type\":\"number\"},\"y\":{\"type\":\"number\"},\"z\":{\"type\":\"number\"}},\"required\":[\"x\",\"z\"]}}";
++
++        add(new ToolDef("user_wave",
++            "The user of this computer waves a hand. Only in desktop mode.",
++            $"{{\"type\":\"object\",\"properties\":{{{WorldProp},\"side\":{{\"type\":\"string\",\"enum\":[\"left\",\"right\"]}}," +
++            "\"seconds\":{\"type\":\"number\",\"default\":2.6,\"description\":\"1-10.\"},\"wide\":{\"type\":\"number\",\"default\":1,\"description\":\"How far it swings, 0.2-1.5.\"}},\"required\":[\"side\"]}",
++            args =>
++            {
++                RequireWrites();
++                var world = GetWorld(args);
++                bool vr = Engine.Current.InputInterface.VR_Active;
++                double t = Now;
++                if (!vr)
++                    lock (Gate)
++                        Waves[world] = new Wave
++                        {
++                            Side = RequireString(args, "side").Equals("left", StringComparison.OrdinalIgnoreCase) ? Chirality.Left : Chirality.Right,
++                            Began = t, Ends = t + Number(args, "seconds", 2.6, 1, 10), Wide = Number(args, "wide", 1, .2, 1.5),
++                        };
++                return new JsonObject { ["waving"] = !vr };
++            }));
++
++        add(new ToolDef("user_walk",
++            "The user of this computer walks along the points (global, on the ground, straight lines between them), with its own legs, " +
++            "as if the keys were pressed. Only in desktop mode. Returns at once; without points: how it goes, " +
++            "state is walking, there, stuck, stopped or none. stop: it stands still.",
++            $"{{\"type\":\"object\",\"properties\":{{{WorldProp},{points}," +
++            "\"speed\":{\"type\":\"number\",\"default\":1.5,\"description\":\"Metres a second, 0.2-6.\"},\"stop\":{\"type\":\"boolean\",\"default\":false}}}",
++            args =>
++            {
++                var world = GetWorld(args);
++                if (OptBool(args, "stop", false))
++                    lock (Gate)
++                        if (Walks.TryGetValue(world, out var now) && now.State == "walking")
++                            now.State = "stopped";
++                if (args["points"] is JsonArray { Count: > 0 } list)
++                {
++                    RequireWrites();
++                    if (Engine.Current.InputInterface.VR_Active)
++                        throw new InvalidOperationException("Only in desktop mode");
++                    var way = Way(list);
++                    float speed = Number(args, "speed", 1.5, .2, 6);
++                    float far = WorldRunner.Run(world, () => Long(world.LocalUser.Root.HeadPosition, way, true));
++                    double t = Now;
++                    lock (Gate)
++                        Walks[world] = new Walk { Points = way, Speed = speed, Gained = t, Until = t + 4 + 2.5 * far / speed, Left = far };
++                }
++                lock (Gate)
++                    return Walks.TryGetValue(world, out var w)
++                        ? new JsonObject { ["state"] = w.State, ["left"] = Math.Round(w.Left, 2) } : new JsonObject { ["state"] = "none" };
++            }));
++
++        add(new ToolDef("slot_glide",
++            "A slot moves along the points (global) at an even speed, frame by frame. Returns at once; without points: how it goes, " +
++            "state is moving, there, stopped (somebody has taken it) or none. stop: it stays where it is.",
++            $"{{\"type\":\"object\",\"properties\":{{{WorldProp},\"id\":{{\"type\":\"string\"}},{points}," +
++            "\"speed\":{\"type\":\"number\",\"default\":1.2,\"description\":\"Metres a second, 0.05-20.\"},\"stop\":{\"type\":\"boolean\",\"default\":false}},\"required\":[\"id\"]}",
++            args =>
++            {
++                var world = GetWorld(args);
++                string id = RequireString(args, "id");
++                bool stop = OptBool(args, "stop", false);
++                var way = args["points"] is JsonArray { Count: > 0 } list ? Way(list) : null;
++                if (stop || way != null)
++                    RequireWrites();
++                float speed = Number(args, "speed", 1.2, .05, 20);
++                return WorldRunner.Run(world, () =>
++                {
++                    var slot = Resolve.Slot(world, id);
++                    lock (Gate)
++                    {
++                        foreach (var gone in Glides.Keys.Where(s => s.IsRemoved).ToList())
++                            Glides.Remove(gone);
++                        if (Glides.TryGetValue(slot, out var old) && !old.Over && (stop || way != null))
++                            End(old, "stopped");
++                        if (way != null)
++                        {
++                            var g = new Glide { Slot = slot, Parent = slot.Parent, Points = way, Speed = speed };
++                            Glides[slot] = g;
++                            world.RunInUpdates(1, () => Tick(g, world));
++                            return new JsonObject { ["state"] = "moving", ["seconds"] = Math.Round(Long(slot.GlobalPosition, way, false) / speed, 2) };
++                        }
++                        return new JsonObject { ["state"] = Glides.TryGetValue(slot, out var g2) ? g2.State : "none" };
++                    }
++                });
++            }));
++    }
++}
 diff --git a/Source/ToolRegistry.cs b/Source/ToolRegistry.cs
-index 44f2237..fe9a34f 100644
+index 44f2237..3405103 100644
 --- a/Source/ToolRegistry.cs
 +++ b/Source/ToolRegistry.cs
-@@ -106,6 +106,21 @@ internal static class ToolRegistry
+@@ -106,6 +106,22 @@ internal static class ToolRegistry
          ToolsShell.Register(Add);
          ToolsImpulse.Register(Add);
          PromptWizard.Register(Add);
@@ -206,15 +547,16 @@ index 44f2237..fe9a34f 100644
 +        // ##  For SoulKIT, by Claude Opus 5.6 (Anthropic) in Claude Code, 2026-12-30
 +        // ################################################################################################
 +        ToolsContacts.Register(Add);
++        Motion.Register(Add);  // LOCAL MODIFICATION, see Motion.cs
      }
  
      private static void Add(ToolDef def)
 diff --git a/Source/ToolsContacts.cs b/Source/ToolsContacts.cs
 new file mode 100644
-index 0000000..0b5bf3f
+index 0000000..ed0a0e5
 --- /dev/null
 +++ b/Source/ToolsContacts.cs
-@@ -0,0 +1,438 @@
+@@ -0,0 +1,456 @@
 +// ################################################################################################
 +// ##  LOCAL MODIFICATION - this whole file is new, it is not part of upstream McpLink.
 +// ##
@@ -223,6 +565,7 @@ index 0000000..0b5bf3f
 +// ##         session_find / _join (2026-12-31): the open sessions, as in the world browser, for finding somebody to call.
 +// ##         contact_news / _state / _befriend / _hear / _say (2026-12-31): what friends write, friend requests, voice messages.
 +// ##         contact_status (2026-12-31): the online status, for a character that is sociable, busy, asleep or invisible.
++// ##         contact_shown (2026-12-31): whether a friend in this world is busy or away, so that a character does not bother them.
 +// ##  Why:   so that the host can write to a character from the Contacts tab: "invite me",
 +// ##         "restart". Never lists contacts: contact_news names only those who have written, or who ask to be friends.
 +// ##  For:   SoulKIT
@@ -361,6 +704,23 @@ index 0000000..0b5bf3f
 +                    }
 +                }
 +                return new JsonObject { ["status"] = status.OnlineStatus.ToString().ToLowerInvariant(), ["loading"] = status.LoadingOnlineStatus };
++            }));
++
++        add(new ToolDef("contact_shown",
++            "The online status of some users, as far as they show it to this account: only of accepted contacts among the ids given. " +
++            "Others are left out: Resonite does not tell it to strangers.",
++            "{\"type\":\"object\",\"properties\":{\"users\":{\"type\":\"array\",\"maxItems\":100,\"items\":{\"type\":\"string\"}}},\"required\":[\"users\"]}",
++            args =>
++            {
++                var cloud = Cloud();
++                var asked = (args["users"] as JsonArray ?? new JsonArray()).Select(u => u!.GetValue<string>()).ToHashSet();
++                var shown = new JsonObject();
++                cloud.Contacts.ForeachContactData(d =>
++                {
++                    if (asked.Contains(d.UserId) && cloud.Contacts.IsContact(d.UserId, mutuallyAccepted: true) && d.CurrentStatus?.OnlineStatus is { } state)
++                        shown[d.UserId] = state.ToString().ToLowerInvariant();
++                });
++                return new JsonObject { ["shown"] = shown };
 +            }));
 +
 +        add(new ToolDef("session_find",

@@ -9,6 +9,7 @@
     "en": "shoroh_en"
   },
   "gender": "she|he",
+  "hand": "both",
   "cases": [
     "Шорох",
     "Шороха",

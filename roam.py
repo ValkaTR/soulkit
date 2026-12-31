@@ -4,7 +4,7 @@ To greet somebody who has just come and stands there alone; to where people are,
 The program says when there is a reason and whether it is polite to go (choose() below, looks only); the mind decides whether it wants to, and what it says (ASK). Two things are not asked: coming back, and getting away from somebody cruel.
 It never leaves in the middle of a talk, a game or a lesson, nor somebody who is unwell. Whoever says «никуда не уходи» keeps it here, the host for as long as he likes; who has called it to a place finds it there for a while."""
 import math, random, re, time
-import character
+import character, crowd
 
 LOOK = 10            # seconds between two looks
 QUIET = 60           # seconds without a word to it before it may go
@@ -15,6 +15,8 @@ VISIT, WALK = 4 * 60, 3 * 60  # seconds without a word after which a visit is ov
 JOIN, STROLL = 10 * 60, 20 * 60  # seconds between two jumps of a kind
 BORED = 15 * 60      # seconds of silence among people before a walk
 STAYS = 10 * 60      # seconds it stays where somebody has put it
+IDLE, VISITS = 3 * 60, 7 * 60  # seconds of silence before it goes to see other people; between two such visits
+DWELL = 12 * 60      # seconds of silence among people who could still say something
 CRUEL, HOPS = 8, 3   # metres from somebody it rests from; so many times it gets away from them
 AHEAD = 2.8          # metres in front of a guest, who may be frightened by a flash nearer than that
 
@@ -56,6 +58,7 @@ class Roam:
         self.greeted = set()    # nobody is greeted twice
         self.company = time.time()  # when somebody was near for the last time
         self.last = {}          # {kind: when}
+        self.visited, self.sniffed = {}, {}  # {id: when}, see crowd.pick()
         self.hops = {}          # {id: how many times it has got away from them}
 
     def heard(self, text, host, now=None):
@@ -73,8 +76,9 @@ class Roam:
         """Somebody has called it to a place: there it stays for a while, and there is nowhere to come back to."""
         self.until, self.trip = max(self.until, (now or time.time()) + STAYS), None
 
-    def went(self, kind, id=None, home=None, now=None):
+    def went(self, kind, id=None, home=None, now=None, blob=()):
         now = now or time.time()
+        (self.sniffed if kind == "sniff" else self.visited).update({p["id"]: now for p in blob if p.get("id")})
         self.last[kind] = self.company = now
         if kind == "meet":
             self.greeted.add(id)
@@ -87,7 +91,7 @@ class Roam:
         Returns None or {"kind", "to": one of folk, or a place, or "places": some to choose from, "with": how many are there}."""
         now = now or time.time()
         folk = [f for f in folk if f["pos"]]
-        good = [f for f in folk if not f["cruel"]]
+        good = [f for f in folk if not f["cruel"] and f.get("mood") not in crowd.LET]  # whoever is busy is left in peace
         there = lambda f: f["part"] is not None or far(me, f["pos"]) > FAR
         by = [f for f in folk if f["part"] is None and far(me, f["pos"]) <= NEAR]
         if any(f["here"] and not f["cruel"] for f in by):
@@ -101,25 +105,32 @@ class Roam:
                     return {"kind": "flee", "id": bad["id"], "to": max(away, key=lambda p: far(p, bad["pos"])), "with": 0}
         if now < self.until or now - talked < QUIET:
             return None
-        crowd = next((g for g in groups([f for f in good if f["here"]]) if len(g) > 1 or g[0]["host"]), None)
+        those = next((g for g in groups([f for f in good if crowd.open_to(f)]) if len(g) > 1 or g[0]["host"]), None)
         if t := self.trip:
             guest = next((f for f in good if f["id"] == t["id"]), None)
             over = now - max(t["at"], talked) > (VISIT if t["kind"] == "meet" else WALK) or t["kind"] == "meet" and (not guest or there(guest))
             if not over:
                 return None
-            if crowd and not any(there(f) for f in crowd):  # the others have come here meanwhile
+            if those and not any(there(f) for f in those):  # the others have come here meanwhile
                 self.trip = None
                 return None
-            return {"kind": "back", "to": crowd[0] if crowd else t["home"], "with": len(crowd or ()), "gone": guest is None, "met": t["kind"] == "meet"}
+            return {"kind": "back", "to": those[0] if those else t["home"], "with": len(those or ()), "gone": guest is None, "met": t["kind"] == "meet"}
         for f in good:
-            if f["here"] and not f["host"] and f["id"] not in self.greeted and f["came"] and SETTLED < now - f["came"] < FRESH and there(f):
+            if crowd.open_to(f) and not f["host"] and f["id"] not in self.greeted and f["came"] and SETTLED < now - f["came"] < FRESH and there(f):
                 if not any(o is not f and o["part"] == f["part"] and far(o["pos"], f["pos"]) <= FAR for o in folk):  # else the others do it
                     return {"kind": "meet", "to": f, "id": f["id"], "with": 1}
         lonely = now - self.company > LONELY
-        if lonely and crowd and all(there(f) for f in crowd) and now - self.last.get("join", 0) > JOIN:
-            return {"kind": "join", "to": crowd[0], "with": len(crowd)}
+        if lonely and those and all(there(f) for f in those) and now - self.last.get("join", 0) > JOIN:
+            return {"kind": "join", "to": those[0], "with": len(those)}
+        if now - talked > IDLE and now - self.last.get("visit", 0) > VISITS:
+            all_ = crowd.blobs(folk)
+            if now - talked > DWELL or not any(crowd.among(me, g) and any(map(crowd.open_to, g)) for g in all_):
+                if x := crowd.pick(all_, me, self.visited, self.sniffed, now):
+                    if x[0] == "sniff":
+                        return {"kind": "sniff", "to": x[1], "blob": [x[1]], "with": 0}
+                    return {"kind": "visit", "to": min((p for p in x[1] if crowd.open_to(p)), key=lambda p: (not p["host"], crowd.flat(me, p["pos"]))), "blob": x[1], "with": len(x[1])}
         some = [p for p in places if far(me, p) > FAR]
-        if some and (lonely and not crowd or now - talked > BORED) and now - self.last.get("stroll", 0) > STROLL:
+        if some and (lonely and not those or now - talked > BORED) and now - self.last.get("stroll", 0) > STROLL:
             return {"kind": "stroll", "places": random.sample(some, min(4, len(some))), "with": 0}
         return None
 
@@ -130,6 +141,8 @@ def reason(x, part="", known=False):
     name = x["to"].get("name", "") if x.get("to") else ""
     if x["kind"] == "meet":
         return f"Твоё звериное чутьё говорит: в мир только что пришёл гость {name}. Он сейчас{where or ' далеко от тебя,'} и рядом с ним никого нет. " + ("Вы уже знакомы." if known else "Раньше вы не встречались.") + " Можно телепортироваться к нему и встретить как подобает."
+    if x["kind"] == "visit":
+        return ("Рядом" if not part else f"В другой части мира, «{part}»,") + (f" стоят вместе: {crowd.named(x['blob'])}." if x["with"] > 1 else f" стоит один человек, {name}.") + " Давно никто ничего тебе не говорил. Тебе может быть любопытно, кто это и о чём они. Можно подойти и встать рядом."
     if x["kind"] == "join":
         return f"Возле тебя уже давно никого нет. А{where or ' подальше отсюда'} {'сидит ' + name if x['with'] < 2 else f'собрались люди, {name} и другие'}. Можно телепортироваться к ним."
     if x["kind"] == "back":
@@ -143,9 +156,9 @@ def asks(x, part="", known=False, near=()):
     if x["kind"] == "back":
         return character.me.gender(BACK.format(what=reason(x, part, known)))
     name = x["to"].get("name", "") if x.get("to") else ""
-    there = {"meet": f"поздоровайся с {name}, вы уже знакомы" if known else f"поздоровайся с {name} и назови себя", "join": f"поздоровайся с {name}",
+    there = {"meet": f"поздоровайся с {name}, вы уже знакомы" if known else f"поздоровайся с {name} и назови себя", "join": f"поздоровайся с {name}", "visit": f"поздоровайся совсем коротко: {name}" + (" и остальные" if x["with"] > 1 else ""),
              "stroll": "ты уже на том месте: скажи о нём что-нибудь"}[x["kind"]]
-    return character.me.gender(ASK.format(what=reason(x, part, known), where="Куда: одно место из названных, буква в букву\n" if x["kind"] == "stroll" else "", here=f"Здесь: попрощайся ненадолго с теми, кто остаётся ({', '.join(near[:3])}): ты уходишь {f'встречать гостя {name}' if x['kind'] == 'meet' else 'погулять'}\n" if near and x["kind"] != "join" else "", there=there))
+    return character.me.gender(ASK.format(what=reason(x, part, known), where="Куда: одно место из названных, буква в букву\n" if x["kind"] == "stroll" else "", here=f"Здесь: попрощайся ненадолго с теми, кто остаётся ({', '.join(near[:3])}): ты уходишь {f'встречать гостя {name}' if x['kind'] == 'meet' else 'погулять'}\n" if near and x["kind"] not in ("join", "visit") else "", there=there))
 
 
 def told(stays, host):
@@ -167,4 +180,4 @@ def answer(text, x):
     if x["kind"] == "stroll":
         goal = said("Куда").casefold()
         to = next((p for p in x["places"] if p["place"].casefold() in goal), None) or x["places"][0]
-    return {"here": brief(said("Здесь")), "there": brief(said("Там")) or (f"Привет, {to['name']}. Я {character.me.name}." if x["kind"] == "meet" else ""), "to": to}
+    return {"here": "" if x["kind"] == "visit" else brief(said("Здесь")), "there": brief(said("Там")) or (f"Привет, {to['name']}. Я {character.me.name}." if x["kind"] == "meet" else ""), "to": to}

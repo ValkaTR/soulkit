@@ -1,0 +1,23 @@
+{
+" и ещё {0}": " and {0} more",
+"один": "alone",
+"маленькая группа": "a small group",
+"средняя группа": "a middle group",
+"большая группа": "a large group",
+"занят": "busy",
+"отошёл": "away",
+"невидимый": "invisible",
+"общительный": "sociable",
+"я здесь": "I am here",
+"{0} м": "{0} m",
+"в другой части мира": "in another part of the world",
+"может быть, говорят вдвоём": "perhaps a private talk",
+"смотрят в одну сторону": "looking the same way",
+"  никого": "  nobody",
+"одна группа": "one group",
+"сам по себе": "by themselves",
+", ты стоишь с ними": ", you stand with them",
+", в {0} м от тебя": ", {0} m from you",
+", в другой части мира": ", in another part of the world",
+"Кто с кем сейчас стоит, видит программа: ": "Who stands with whom now, as the program sees it: "
+}

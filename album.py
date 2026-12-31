@@ -42,6 +42,8 @@ VALKA = re.compile(r"\bВалк[а-яё]*(?:TR)?")  # her mind now and then turn
 SCENERY = """крыша стена стены пол потолок дверь окно окна свет светится лампа фонарь экран табличка надпись текст панель дом здание постройка улица дорога земля небо звёзды ночь ночная вечер день зима снег снежный дождь
 лёд ветер дерево ёлка куст лист гора холм камень вода огонь огонёк цвет белый белая чёрный чёрная серый серая синий синяя зелёный зелёная красный жёлтый тёмный тёмная светлый светлая яркий большой маленький высокий
 центр сторона край верх низ передний задний план фон аватар человек люди волосы одежда уши глаза хвост стоит стойка сидит лежит висит виден сцена точка пятно тихий тихо красиво понравилось кажется выглядит просто будто делает"""  # a description is full of these, so they give nothing away
+WHERE = re.compile(r"\bгде\b|координат|откуда снят|кто где|далеко|рядом с кем|в какую сторону|куда (?:смотр|был)|\bwhere\b|coordinates|how far|which way", re.I)
+SIDES = "север", "северо-восток", "восток", "юго-восток", "юг", "юго-запад", "запад", "северо-запад"
 ALBUM = re.compile(r"альбом|снимо?к|фото|картин|селфи|показывал|ты видела|любим\w+ (?:вид|мест)", re.I)
 FAVE = re.compile(r"любим|полк[аеиу]|нравится больше|больше всего", re.I)
 PAST = re.compile(r"помнишь|вспомни|(?:что|кто|как\w*)[^.!?]{0,30}(?:внутри|там был)|показ[ыа]\w*л|видела", re.I)  # about something she was shown before
@@ -108,6 +110,18 @@ def about(e, he="он", looks=lambda p: ""):
                       *([f"Потом {e['by']} сказал о себе: " + " ".join(f"«{t}»" for t in e["told"]) + " Верь ему, а не первому впечатлению. Чего, по его словам, нет, того не ищи и не упоминай, даже словом «нет»."] if e.get("told") else [])])
 
 
+def mapped(e):
+    """Where the camera, she and everybody else were at that moment, for the prompt: "" if it was not written down."""
+    m = e.get("map")
+    if not m:
+        return ""
+    at = lambda x: "({x:g}, {y:g}, {z:g})".format(**x["pos"]) + (f", лицом на {SIDES[round(x['yaw'] / 45) % 8]}" if "yaw" in x else "")
+    far = lambda x: f", в {math.dist(list(x['pos'].values()), list(m['camera']['pos'].values())):.0f} м от камеры"
+    pitch = m["camera"].get("pitch", 0)
+    return (f" Координаты X, Y, Z в тот миг: камера {at(m['camera'])}" + (", чуть вверх" if pitch > 12 else ", чуть вниз" if pitch < -12 else "") + "; " + own("ты сама") + f" {at(m['me'])}{far(m['me'])}"
+            + "".join(f"; {u['name']} {at(u)}{far(u)}" for u in m["users"]) + ".")
+
+
 def note(text):
     """Her two lines as {"view", "liked"}, or None if she did not write a description."""
     f = fields(text, "Вид", "Запомнилось")
@@ -137,7 +151,7 @@ class Album:
             self.folder.mkdir(mode=0o700, exist_ok=True)
             shutil.move(file, self.folder / file.name)
         with os.fdopen(os.open(self.folder / "album.jsonl", os.O_WRONLY | os.O_CREAT | os.O_APPEND, 0o600), "a") as f:
-            f.write(json.dumps({"file": pathlib.Path(shot["file"]).name, "at": time.strftime("%Y-%m-%d %H:%M"), "world": world, "by": who.name, "id": who.uid, "key": key, "message": message, "seen": seen, "in_frame": shot["others"], "me": shot["me"], "shower": shot["shower"], "selfie": shot["selfie"], **({"spot": spot} if spot and "given" not in shot else {}), "people": shot.get("people", []), **({"given": shot["given"], **({"name": shot["name"]} if shot.get("name") else {}), **({"found": shot["found"]} if "found" in shot else {}), **({"taken": t} if (t := {k: v for k, v in (shot.get("facts") or {}).items() if k in ("world", "taken", "app") or k == "camera" and "device" in shot["facts"]}) else {})} if "given" in shot else {}), "secret": secret}, ensure_ascii=False) + "\n")
+            f.write(json.dumps({"file": pathlib.Path(shot["file"]).name, "at": time.strftime("%Y-%m-%d %H:%M"), "world": world, "by": who.name, "id": who.uid, "key": key, "message": message, "seen": seen, "in_frame": shot["others"], "me": shot["me"], "shower": shot["shower"], "selfie": shot["selfie"], **({"spot": spot} if spot and "given" not in shot else {}), "people": shot.get("people", []), **({"map": shot["map"]} if shot.get("map") else {}), **({"given": shot["given"], **({"name": shot["name"]} if shot.get("name") else {}), **({"found": shot["found"]} if "found" in shot else {}), **({"taken": t} if (t := {k: v for k, v in (shot.get("facts") or {}).items() if k in ("world", "taken", "app") or k == "camera" and "device" in shot["facts"]}) else {})} if "given" in shot else {}), "secret": secret}, ensure_ascii=False) + "\n")
 
     def change(self, changes, gone=()):
         """{file: {field: value}}; None takes a field away. gone: files whose entries go. The album is replaced in one step, so it cannot be left half written."""
@@ -240,7 +254,7 @@ class Album:
             drawn = (origin.read(e.get("name") or e.get("given")) or e.get("found") or {}).get("artist") if "given" in e else None
             return (f"- №{e['n']}{' «' + e['title'] + '»' if e.get('title') else ''}, {e['at']}, {'секрет, ' if e.get('secret', True) else ''}{'готовая картинка, кто на ней, неизвестно, принёс' if 'given' in e else 'снимок, прислал'} {called(e)}. Что видно: {e['view']} Запомнилось: {e['liked']}" + (f" Художник: {drawn}." if drawn else "") + (own(" Ты была тогда ") + f"{e['spot']}." if e.get("spot") else "") + (f" Это из {was['app']}, не из Resonite." if (was := e.get("taken") or {}).get("app") else "") + (f" Снято в мире «{was['world']}»." if was.get("world") else "") + (f" Когда снято: {was['taken']}." if was.get("taken") else "") + (f" Камера: {was['camera']}." if was.get("camera") else "")
                     + (f" Твоя мысль: {e['thought']}" if e.get("thought") else "") + (f" Похож на №{numbers[alike['file']]}: {alike['how']}" if alike.get("file") in numbers else "")
-                    + (f" Он на полке любимых: {e['fave']}" if e.get("fave") else ""))
+                    + (f" Он на полке любимых: {e['fave']}" if e.get("fave") else "") + (mapped(e) if WHERE.search(text) else ""))
         card = f"\n\n## Твой альбом\nСнимков, которые ты помнишь: {len(seen)}. " + ("Полка любимых: " + "; ".join(f"№{e['n']} «{e.get('title', '')}»" for e in shelf) + ". Ты выбрала их сама." if shelf else "На полке любимых пока пусто.")
         if fit:
             card += "\nК этому разговору вспоминается:\n" + "\n".join(map(line, fit))

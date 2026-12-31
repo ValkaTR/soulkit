@@ -7,7 +7,7 @@ Without Resonite (with the McpLink mod), or with --console, she lives in the ter
 She can only chat: nothing said to her is ever run as a command.
 """
 import argparse, contextlib, datetime, json, math, os, pathlib, queue, random, re, signal, subprocess, sys, threading, time, traceback, types, urllib.error, urllib.request
-import album, around, avatar, bedside, blank, board, body, calculator, care, caretaker, character, chat, circle, compass, console, contact, epic, errand, eyes, facts, flash, font, forget, formula, friends, gaze, grim, growth, hands, hologram, homeworld, keeper, letters, lids, listen, master, messenger, metrics, mind, mini, models, mouth, musicbox, names, orders, pages, places, rights, roam, papers, people, plate, plot, reminders, renew, showing, sulk, teacher, teleport, things, together, tongue, turntable, wakes, wiki, junk, presence
+import album, around, avatar, bedside, blank, board, body, calculator, care, caretaker, character, chat, circle, compass, console, contact, crowd, epic, errand, eyes, facts, flash, font, forget, formula, friends, gaze, grim, growth, hands, hologram, homeworld, keeper, letters, lids, listen, master, messenger, metrics, mind, mini, models, mouth, musicbox, names, orders, pages, places, rights, roam, papers, people, plate, plot, reminders, renew, showing, steps, sulk, teacher, teleport, things, together, tongue, turntable, wakes, wiki, junk, presence
 from trouble import trouble
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -843,6 +843,8 @@ class Life:
                 self.shutters()
             except (Gone, RuntimeError, KeyError) as e:
                 trouble("без глаз:", e, 300)
+        if self.eyes:
+            self.eyes.facing = self.faces
         self.gallery = showing.Gallery(w, (self.ids["side"], True) if self.body else (self.ids["face"], False), lambda: self.isk, lambda: self.mouth and self.mouth.finish(60), lambda: self.veiled == mini.ALL,
                                        hologram.Hologram(pathlib.Path(isk.home) / "holo.json", lambda: [i for n, i in self.body.slots.items() if n in ("Left wrist", "Right wrist")] if self.body else ()))
         if self.real and isk.cfg.get("open_home") is True:
@@ -1168,7 +1170,8 @@ class Life:
         if self.body:
             out += f"Если ты застрянешь или потеряешься, {character.HOST} скажет «респавнись», и ты " + ("появишься заново в начале этого мира.\n" if self.real else "снова окажешься рядом.\n")
         if self.body:
-            out += "Двойной щелчок по твоему телу прячет панель и ответы: остаётся одна круглая кнопка, чтобы говорить с тобой только голосом. Ещё один возвращает всё назад. Имя над головой и тарелка, если она стоит, остаются. Синяя точка на кнопке значит, что ты что-то написала, но не сказала вслух.\n"
+            out += "Каждый может тебя коснуться, и ты это почувствуешь: одно нажатие на тело это прикосновение, на нос это буп. Двойной щелчок по твоему телу прячет панель и ответы: остаётся одна круглая кнопка, чтобы говорить с тобой только голосом. Ещё один возвращает всё назад. Имя над головой и тарелка, если она стоит, остаются. Синяя точка на кнопке значит, что ты что-то написала, но не сказала вслух.\n"
+            out += "Ты умеешь ходить своими лапками: позовут «подойди ко мне», и ты подойдёшь. Умеешь махать лапкой: по просьбе или сама, если напишешь *машет лапкой*, когда здороваешься или прощаешься.\n"
         out += ("У тебя есть глаза: маленькая камера с экраном, которую люди берут в руки. Ты видишь один снимок и только тогда, когда человек нажал «Снять» на камере; "
                      "без снимка ты ничего вокруг не видишь, так и говори. На снимке мир Resonite, а люди в нём выглядят как их аватары. Рассказывай, что тебе в нём самой интересно, а не перечисляй всё подряд. "
                      f"Не выдумывай того, что не видно. Все снимки остаются в твоём альбоме на компьютере {character.HOST}, секретные тоже. Скажи об этом, если спросят.\n" if self.eyes else "Глаз у тебя сейчас нет, вокруг ты ничего не видишь.\n")
@@ -1299,7 +1302,9 @@ class Life:
             trouble("тело:", e)
 
     def gesture(self, words):
-        """Without a voice her hands move for as long as people read."""
+        """Without a voice her hands move for as long as people read. And when she writes that she waves, she does."""
+        if steps.ACT.search(words):
+            self.wave()
         if not self.mouth and words.strip():
             self.move("talk", True)
             self.quiet_at = time.time() + min(2 + len(words) / 16, 20)
@@ -2446,18 +2451,18 @@ class Life:
             if not me:
                 return
             as_who = lambda u: Who(u["name"], u["id"], u["isLocal"])
-            folk = [{"id": i, "name": isk.people.called("host" if u["isLocal"] else isk.people.key(as_who(u)), as_who(u).name, None), "pos": u["headPosition"], "part": teleport.hidden(call, u["rootSlot"]["$ref"]), "host": u["isLocal"],
-                     "here": u.get("present", True), "came": self.came.get(i, (0, 0))[1], "cruel": bool(isk.limits.left(as_who(u)))} for i, u in users.items()]
+            folk = self.folk(users)
             now = time.time()
             if any(isk.radio.exam.on(k, now) or isk.school.on(k, now) for u in users.values() for k in [isk.people.key(as_who(u))]):
                 return
             x = r.choose(me, folk, isk.places.known(world), max(self.last, self.entered))
-            if not x or x["kind"] not in ("flee", "back") and not self.sociable():
+            if not x or x["kind"] not in ("flee", "back") and not self.sociable() and (x["kind"] == "stroll" or presence.mode(self.hearth()) != presence.ONLINE):
                 return
+            quiet = x["kind"] == "sniff" or x["kind"] not in ("flee", "back") and not self.sociable()  # «В сети» she only waves
             to, words = x.get("to"), None
             part = teleport.apart(call, self.stand, users[to["id"]]["rootSlot"]["$ref"]) if to and to.get("part") else ""
             near = [f["name"] for f in folk if f["part"] is None and f["here"] and not f["cruel"] and roam.far(me, f["pos"]) <= roam.NEAR]
-            if x["kind"] != "flee":
+            if x["kind"] != "flee" and not quiet:
                 try:
                     words = isk.roam(x, part, bool(to and to.get("id") and isk.people.key(as_who(users[to["id"]])) in isk.people.keys()), near)
                 except mind.MindError as e:
@@ -2480,17 +2485,174 @@ class Life:
             u = to and to.get("id") and next((u for u in call("users")["users"] if u["id"] == to["id"] and u.get("headPosition")), None)
             if not to or to.get("id") and not u:
                 return  # they are gone
-            print("свобода:", {"meet": "встречаю", "join": "иду к людям", "back": "возвращаюсь", "stroll": "гуляю", "flee": "ухожу от того, кто обижает,"}[x["kind"]], to.get("name") or to.get("place"), f"({part})" if part else "", flush=True)
+            print("свобода:", {"meet": "встречаю", "join": "иду к людям", "back": "возвращаюсь", "stroll": "гуляю", "visit": "подхожу посмотреть, кто это:", "sniff": "обнюхиваю, пока не видит,", "flee": "ухожу от того, кто обижает,"}[x["kind"]], to.get("name") or to.get("place"), f"({part})" if part else "", flush=True)
             home = {"place": "на прежнем месте", "phrase": "на прежнем месте", **{k: me[k] for k in "xyz"}}
-            if u:
+            if u and x["kind"] != "flee":
+                if not self.joins(x.get("blob") or next(b for b in crowd.blobs(folk) if any(p["id"] == u["id"] for p in b)), folk, u, as_who(u), busy, sniffs=x["kind"] == "sniff"):
+                    r.last[x["kind"]] = time.time()
+                    return  # somebody has spoken on the way
+            elif u:
                 self.leap(teleport.HERE, as_who(u), u, [], ahead=roam.AHEAD)
             else:
                 self.leap(to["place"], as_who(next(iter(users.values()))) if users else Who("", None, True), None, [], at=to)
-            r.went(x["kind"], x.get("id"), home)
+            r.went(x["kind"], x.get("id"), home, blob=x.get("blob") or ([to] if x["kind"] in ("join", "meet") else ()))
+            if x["kind"] in ("meet", "join", "visit"):
+                self.wave()
             if words and words["there"] and not busy():
                 self.tell(words["there"], page=True)
         except (Gone, OSError, KeyError, TypeError, ValueError, StopIteration) as e:
             trouble("свобода:", e, 300)
+
+    def faces(self):
+        """Which way she looks, in degrees of the world."""
+        if self.real:
+            return self.looks(self.w.myself())[1]
+        turn = lambda q: math.degrees(2 * math.atan2(q["y"], q["w"]))
+        now = self.body and self.body.shown.get("turn")
+        return turn(self.w.call("get_slot_transform", id=self.stand)["global"]["rotation"]) + (turn(now) if now else 0)
+
+    def folk(self, users=None):
+        """Everybody who is there, as crowd.py and roam.py want it. users: {id: user}, or nobody has asked for them yet."""
+        call, isk = self.w.call, self.isk
+        if users is None:
+            users = {u["id"]: u for u in call("users")["users"] if self.person(u) and u.get("id") and u.get("rootSlot") and u.get("headPosition")}
+        as_who, moods = lambda u: Who(u["name"], u["id"], u["isLocal"]), self.moods(users)
+        return [{"id": i, "name": isk.people.called("host" if u["isLocal"] else isk.people.key(as_who(u)), as_who(u).name, None), "pos": u["headPosition"], "yaw": self.looks(u)[1], "part": teleport.hidden(call, u["rootSlot"]["$ref"]), "host": u["isLocal"],
+                 "here": u.get("present", True), "mood": moods.get(i, ""), "friend": i in moods, "came": self.came.get(i, (0, 0))[1], "cruel": bool(isk.limits.left(as_who(u)))} for i, u in users.items()]
+
+    moody = lame = False  # this mod knows nothing of the statuses; of walking
+
+    def moods(self, ids):
+        """The status in Resonite of those who are contacts of this account; strangers do not show it. {id: "busy"}"""
+        if self.moody or not ids:
+            return {}
+        try:
+            return self.w.call("contact_shown", world=None, users=list(ids))["shown"]
+        except Exception as e:
+            if getattr(self.w, "lost", None):
+                raise
+            self.moody = True
+            trouble("статусы людей этот мод ещё не показывает:", e)
+            return {}
+
+    pawed = None  # the paw she waved with last
+
+    def wave(self, side=steps.BOTH):
+        """She waves a paw: this one, or the one she is used to. Returns which, or None if this body cannot."""
+        if not self.body:
+            return None
+        side = side if side != steps.BOTH else steps.paw(steps.handed(self.flesh.home), self.pawed)
+        try:
+            if not self.body.wave(side, steps.WAVE):
+                return None
+        except Exception as e:
+            trouble("лапка:", e)
+            return None
+        self.pawed = side
+        print("лапка: машу", "левой" if side == steps.LEFT else "правой", flush=True)
+        return side
+
+    def feet(self):
+        """Where she stands, on the ground."""
+        return self.w.call("get_slot_transform", id=self.stand)["global"]["position"]
+
+    def clear(self, spot, blob, folk):
+        """This place on the ground, or None: a wall, no floor, or somebody stands there."""
+        near = min(blob, key=lambda p: crowd.flat(p["pos"], spot))
+        on, low = teleport.ground(self.w.call, {**spot, "y": near["pos"]["y"]}), teleport.ground(self.w.call, near["pos"])["y"]
+        if on["y"] is None or low is not None and abs(on["y"] - low) > .7 or any(p not in blob and p["part"] is None and crowd.flat(p["pos"], spot) < crowd.ROOM * .8 for p in folk):
+            return None
+        return {**on, "yaw": spot["yaw"]} if steps.free(self.w.call, {**near["pos"], "y": on["y"]}, on, thin=True) else None
+
+    def joins(self, blob, folk, u, who, stop=lambda: False, sniffs=False):
+        """She goes to these people and takes a free place among them: on foot if there is a way, else with a flash. u: the user she comes to, who. Returns whether she is there."""
+        with self.walks:
+            me, call = self.feet(), self.w.call
+            head = {**me, "y": me["y"] + 1}
+            spot = None
+            if self.body and all(p["part"] is None for p in blob):
+                spots = [crowd.sniffing(blob[0], head)] if sniffs else crowd.spots(blob, head)
+                spot = next((s for s in (self.clear(s, blob, folk) for s in spots[:10]) if s), None)
+            if not spot:
+                if sniffs:
+                    return False
+                self.leap(teleport.HERE, who, u, [], ahead=roam.AHEAD)
+                return True
+            if not self.comes(me, spot, folk, u, who, stop):
+                return False
+            there = blob[0]["pos"] if len(blob) == 1 else crowd.middle(blob)
+            self.gazes(there)
+            if sniffs:
+                self.body.sniff(there)
+                self.bubble("*нюх-нюх*", polite=True)
+                time.sleep(4)
+                back = self.clear({**crowd.sniffing(blob[0], head), **{k: there[k] + (self.feet()[k] - there[k]) * 2.4 for k in "xz"}}, blob, folk)
+                if back and not stop():
+                    self.comes(self.feet(), back, folk, None, who, stop)
+                    self.gazes(there)
+            return True
+
+    def gazes(self, there):
+        try:
+            here = self.w.call("get_slot_transform", id=self.stand)["global"]
+            self.body.face(here["position"], {**there, "y": there["y"]}, here["rotation"], 0)
+        except Exception as e:
+            trouble("тело:", e)
+
+    def comes(self, me, spot, folk, u, who, stop=lambda: False):
+        """To a place on the ground, on foot or, where there is no way, with a flash. u: beside whom that is; None: only on foot. Returns whether she is there."""
+        held = self.growth and self.growth.held() or self.real and self.body.carried()
+        if held or stop():
+            return False
+        if math.hypot(spot["x"] - me["x"], spot["z"] - me["z"]) < .35:
+            return True
+        way = steps.way(self.w.call, me, spot, [p["pos"] for p in folk if p["part"] is None]) if not self.lame else None
+        how = way and steps.go(self.w, self.body, self.stand, me, way, stop)
+        if way and how is None:
+            self.lame = True
+        if how:
+            print("шаги:", {"there": "дошла", "stopped": "остановилась", "stuck": "застряла"}.get(how, how), f"({len(way) * steps.SAMPLE:.0f} м)", flush=True)
+        if how in ("there", "stopped") or not u:
+            return how == "there"
+        self.leap("рядом с людьми", who, u, [], at={"place": "рядом с людьми", "phrase": "рядом с людьми", **{k: spot[k] for k in "xz"}, "y": spot["y"] + 1.2})
+        return True
+
+    def strolls(self, u, who):
+        """«Подойди ко мне»: on her own feet, in a thread, while she answers. Returns what she should know, or None: there is no way on foot."""
+        folk = self.folk()
+        one = next((p for p in folk if p["id"] == u["id"]), None)
+        if not one or one["part"] is not None or not self.body or self.lame:
+            return None
+        me = self.feet()
+        head = {**me, "y": me["y"] + 1}
+        if crowd.flat(me, one["pos"]) < crowd.BEFORE + .3:
+            self.gazes(one["pos"])
+            return "Тебя зовут подойти, но ты и так уже стоишь рядом. Скажи это коротко.\n"
+        blob = next(b for b in crowd.blobs(folk) if one in b)
+        spots = crowd.spots([one], head) if len(blob) < 3 else crowd.spots(blob, head)
+        spot = next((s for s in (self.clear(s, blob, folk) for s in spots[:8]) if s), None)
+        way = spot and steps.way(self.w.call, me, spot, [p["pos"] for p in folk if p["part"] is None])
+        if not way:
+            return None
+        self.touring += 1
+        turn = self.touring
+        def job():
+            with self.walks:
+                try:
+                    if self.touring == turn and self.comes(me, spot, folk, u, who, lambda: self.asleep or self.touring != turn):
+                        self.turn_to(who, exactly=True)
+                except Exception as e:
+                    trouble("шаги:", e, 300)
+        threading.Thread(target=job, daemon=True).start()
+        return "Тебя зовут подойти, и ты уже идёшь туда своими лапками, через несколько секунд будешь рядом. Скажи об этом одной короткой живой фразой.\n"
+
+    def crowds(self):
+        """/группы in the console: who stands with whom."""
+        try:
+            folk = self.folk()
+            print("группы:\n" + crowd.listed(folk, {**(me := self.feet()), "y": me["y"] + 1}), flush=True)
+        except (Gone, OSError, KeyError, TypeError, ValueError) as e:
+            trouble("группы:", e, 300)
 
     def overhear(self, now, who, text, voice=None):
         """Their words join the conversation, and she says nothing."""
@@ -2609,7 +2771,7 @@ class Life:
             asked_for = None
         self.isk.aside = ("" if not wish or not key else "Тебя просят остановить музыку, и шкатулка уже замолчала.\n" if wish == "stop" else
                           f"Тебя просят сыграть. Сразу после твоего ответа шкатулка сама заиграет «{self.box.tunes[key]['name']}». Ответь одним коротким предложением, без нот и пения.\n")
-        self.isk.aside += "" if text == chat.NOW else presence.card(self.hearth(), self.lang)
+        self.isk.aside += "" if text == chat.NOW else presence.card(self.hearth(), self.lang) + (steps.card(steps.handed(self.hearth()), self.lang) if self.body and steps.NEAR_HAND.search(text) else "")
         self.isk.aside += (metrics.feeling(self.vitals) * (not self.isk.stories.inside(self.isk.people.key(who), text)) + metrics.note(text, self.isk.cfg) if not aside and self.isk.can("metrics") else "") + ("" if aside or text == chat.NOW else self.version(text)) + (board.status(self.hands.job, len(self.hands.line)) if self.hands else "") + self.company(who) + self.hour(who) + ("" if aside or text == chat.NOW else (homeworld.about(text, self.lang) if self.isk.cfg.get("world_notes", True) else "") + (self.lesson(who, text) or (self.isk.radio.note(self.isk.people.key(who), text, self.lang) if self.isk.can("radio") else ""))) + noted + placed + aside + (asked_for[2] if asked_for else "") + ("" if aside or not here or not self.gallery or not self.isk.can("showing") else self.gallery.note(text, who))
         lies, self.lying, self.isk.dish = self.lying, None, None
         if lies and not shot and (not lies["before"] or not self.isk.stories.inside(self.isk.people.key(who), text)):
@@ -2806,7 +2968,16 @@ class Life:
             tour = errand.tour(text, names_)
             goal = tour[0]["go"] if tour else teleport.HERE if errand.returns(text, names_) else teleport.asked(text)
             stays = self.rover.heard(text, who.host) if self.rover and goal is None else None
-            if goal is not None:
+            foot = goal is None and u and steps.ON_FOOT.search(text) and len(text) < 120
+            if foot and (out := character.me.gender(self.strolls(u, who) or "")):
+                if self.rover:
+                    self.rover.put()
+                stays = None
+            elif foot:
+                goal = teleport.HERE
+            if out:
+                pass
+            elif goal is not None:
                 if self.rover:
                     self.rover.put()
                 self.touring += 1  # whatever trip there was is over
@@ -2824,6 +2995,10 @@ class Life:
                     print("место:", "(секрет)" if secret and not self.isk.cfg.get("console_sees_all") else out.partition("\n")[0], flush=True)
                     if fresh := [x for x in mine.load() if x not in before]:
                         self.placed = fresh[-1]["place"], world
+            if (side := steps.asked(text)) and (done := self.wave(side)):
+                out += f"Тебя просят помахать, и ты прямо сейчас машешь {'левой' if done == steps.LEFT else 'правой'} лапкой: это делает твоё тело. Скажи что-нибудь короткое к этому.\n"
+            if steps.ASKS.search(text):
+                out += crowd.card(self.folk(), {**(at := self.feet()), "y": at["y"] + 1}, text)
             asks = places.wanted(text)
             folk = ""
             if not out:
@@ -2840,6 +3015,7 @@ class Life:
             trouble("места:", e, 300)
             return ""
 
+    walks = threading.Lock()  # one way at a time
     touring, jumped = 0, 0  # the number of the present trip; how many jumps there were
 
     def tour(self, steps, who, key, alone, number):
@@ -3945,6 +4121,8 @@ class House:
             if not (one := presence.typed(rest)):
                 return print("статус:" + (" такого нет." if rest.strip() else "") + "\n" + presence.listed(home), flush=True)
             return self.give((datetime.datetime.now().astimezone(), Who(console.WHO, people.CONSOLE), "paper", lambda: self.life.mode(one)))
+        if first.casefold() in steps.COMMAND:
+            return self.give((datetime.datetime.now().astimezone(), Who(console.WHO, people.CONSOLE), "paper", lambda: self.life.crowds()))
         if first.casefold() in console.ENEMY:
             def send():  # between two answers, for a turn of the game may be going on just now
                 mine = sorted(self.selves.values(), key=lambda x: x is not self.life.isk)
