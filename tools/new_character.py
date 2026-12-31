@@ -5,7 +5,12 @@
   python3 tools/new_character.py fox Лис Fox он --blank      only a Russian one, nearly empty: no body, no voice
   python3 tools/new_character.py --check fox                 whether the files can be read and nothing important is missing
 
-id (latin letters, also the folder), name in Russian, name in Latin letters, он or она (he or she). Then edit soul.md and character.json in characters/fox_ru and characters/fox_en; with --blank in characters/fox.
+Four words, in this order:
+  fox    the name of the folder: small Latin letters, digits and -, no spaces
+  Лис    the name in Russian; if there is none, the English one again
+  Fox    the name in English
+  он     он or она, he or she
+Then edit soul.md and character.json in characters/fox_ru and characters/fox_en; with --blank in characters/fox.
 The rules at the end of soul.md (what they believe in, how they speak, limits, care) are those of the usual character; the character above them is yours to write.
 """
 import datetime, json, pathlib, re, shutil, sys
@@ -144,6 +149,7 @@ if __name__ == "__main__":
     if len(words) != 4:
         raise SystemExit(__doc__)
     if "--blank" in sys.argv:
+        words[3] = {"he": "он", "she": "она"}.get(words[3].lower(), words[3])
         print(f"Готово: {make(*words)}\nЗаполни там soul.md и character.json (в cases имя по падежам, в kinds кто это), потом: ./start.sh --who {words[0]}")
     else:
         homes = copy(*words)

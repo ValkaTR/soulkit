@@ -25,7 +25,7 @@ The first characters made with this program, filmed in Resonite:
 - **Talk** in Russian and English, typed or spoken. The microphone is heard only while somebody holds the conversation open with a button; there is no automatic listening.
 - **Remember**: a diary that condenses into months and years, a card for each person, words, memes and places people taught. «Забудь меня» / "forget me" wipes what is kept about you.
 - **See**: a camera you can pick up, photos you give, an album with a shelf of favourites.
-- **Play**: Dungeons & Dragons and a cyberpunk game with honest dice, role play, silly grudges, boops.
+- **Play**: Dungeons & Dragons (the 2024 rules, SRD 5.2.1, levels 1 to 5) and Cyberpunk RED (the edition of 2020; unofficial, with our own numbers until you put in those of your book), both with honest dice; role play, silly grudges, boops. [More about the games](games/README.md).
 - **Help**: calculator, plots, formulas on glowing holograms, maths lessons, reminders, amateur radio, Wikipedia if you allow it.
 - **Show feelings**: freckles, ear tips and tail change their light with mood and energy.
 - **Be somebody**: a mood that fades, lessons learned from experience, beliefs that move slowly, deep hurts that heal one step a night, and the right to take a break from somebody cruel. It is a model of an inner life; whether anything is felt behind it, nobody knows, and Шорох says so.
@@ -67,7 +67,17 @@ It asks a few questions first: which mind, the name of your character, she or he
 - puts ResoniteModLoader and McpLink into Resonite, if you allow it
 - checks everything at the end and says what is still missing
 
-You can stop it at any time and start it again: it goes on where it was. `./setup.sh --check` only looks. One thing you do yourself: the launch options in Steam; it tells you what to write there. The programs in the table above are only needed for the manual way.
+You can stop it at any time and start it again: it goes on where it was. `./setup.sh --check` only looks. The programs in the table above are only needed for the manual way.
+
+**One thing you do yourself: the launch options in Steam.** Right click on Resonite > Properties > General > Launch options, and put in this line:
+
+    -LoadAssembly Libraries/ResoniteModLoader.dll
+
+If Russian letters turn into `????` when you type them in Resonite on Linux, use this line instead (the locale `ru_RU.UTF-8` has to exist on your system):
+
+    HOST_LC_ALL=ru_RU.UTF-8 %command% -LoadAssembly Libraries/ResoniteModLoader.dll
+
+If you have launch options already, keep them and add `-LoadAssembly Libraries/ResoniteModLoader.dll` at the end.
 
 Then wake your character with `./start.sh --console`, or `./start.sh` for the world you have open.
 
@@ -85,9 +95,18 @@ Writing a soul from nothing is hard. The lazy way is a good way: take Шорох
 
 **1. Make a copy to begin with**, for example a fox, Лис in Russian, Fox in English, a he:
 
-    python3 tools/new_character.py fox Лис Fox он
+    python3 tools/new_character.py fox Лис Fox he
 
-Write `она` for a she. You get `characters/fox_ru` and `characters/fox_en`: a Russian and an English self, with the body and the voice of Шорох and no memories.
+The four words after the command, in this order:
+
+| | in the example | what it is |
+|---|---|---|
+| 1 | `fox` | the name of the folder: small Latin letters, digits and `-`, no spaces |
+| 2 | `Лис` | the name in Russian. No Russian name? Write the English one here too |
+| 3 | `Fox` | the name in English |
+| 4 | `he` | `he` or `she` (`он` and `она` work too) |
+
+You get `characters/fox_ru` and `characters/fox_en`: a Russian and an English self, with the body and the voice of Шорох and no memories.
 
 **2. Give your AI four files**, `soul.md` and `character.json` from both folders, and this text:
 
