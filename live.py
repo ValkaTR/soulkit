@@ -1296,6 +1296,28 @@ class Life:
         except (KeyError, TypeError, OSError) as e:
             trouble("кто несёт:", e, 300)
 
+    def to_post(self, busy):
+        """Nobody talks to her: if somebody has carried her off from where she was asked to stay, she goes back there."""
+        if self.busy() or busy() or self.asleep or time.time() - self.last < trail.WAITS or self.isk.stories.now():
+            return
+        try:
+            here = self.w.call("get_slot_transform", id=self.stand)["global"]["position"]
+            post = self.trail.post(self.w.name, here)
+            if not post or self.growth and self.growth.held() or self.real and self.body.carried():
+                return
+            self.tell(f"Мне велено стоять {post['spot'] or 'на своём месте'}. Возвращаюсь на пост!", polite=True)
+            end = time.time() + 15
+            while self.busy() and time.time() < end:
+                time.sleep(.2)
+            if busy():
+                return  # somebody has spoken meanwhile
+            was, to = self.jumped, post["pos"]
+            self.leap("", Who("", None, True), None, [], at={"place": post["spot"] or "на пост", "phrase": post["spot"], **to, "y": to["y"] + teleport.HEAD})
+            if self.jumped != was:
+                self.notes(trail.BACK)
+        except (Gone, KeyError, TypeError, OSError, ValueError) as e:
+            trouble("на пост:", e, 300)
+
     def notes(self, kind, who=None):
         """Something for her trail that has just happened where she is now."""
         try:
@@ -3169,10 +3191,13 @@ class Life:
             stays = self.rover.heard(text, who.host) if self.rover and goal is None else None
             if goal is None and roam.STAY.search(text):
                 self.notes(trail.STAY, who)
+            elif who.host and roam.FREE.search(text):
+                self.trail.free()
             foot = goal is None and u and steps.ON_FOOT.search(text) and len(text) < 120
             if foot and (out := character.me.gender(self.strolls(u, who) or "")):
                 if self.rover:
                     self.rover.put()
+                self.trail.free()
                 stays = None
             elif foot:
                 goal = teleport.HERE
@@ -3861,6 +3886,7 @@ class Life:
             self.peek()
             self.nudge(busy)
             self.chatter(busy)
+            self.to_post(busy)
             self.wander(busy)
         if self.talked and time.time() - self.talked > 30:  # a quiet moment
             more = False

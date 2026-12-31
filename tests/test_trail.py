@@ -36,6 +36,22 @@ r.add(trail.WENT, W, None, v(9), "в ангаре", T + 30); r.add(trail.SENT, W
 assert "никто тебя не уносил" in r.card("ты где был?", W, name, T + trail.KEEPS + 99)
 for i in range(60): r.add(trail.WENT, W, None, v(i), "", T + i)
 assert len(r.all) == trail.MOST and r.card("ты где был?", W, name, T + 99).count("\n- ") == trail.SHOWN
+# back to the post
+def moved(by, order=host, t=T): r = new(); r.add(trail.STAY, W, order, v(0), "у ёлки", t); r.see(by, v(0), at("у ёлки"), W, t + 10); r.see(by, v(50), at(""), W, t + 20); r.see(None, v(50), at("в ангаре"), W, t + 24); return r
+r = moved(kot); assert r.post(W, v(50), T + 30) is None and r.post(W, v(50), T + 60)["spot"] == "у ёлки", "not at once"
+assert r.post("Кафе", v(50), T + 60) is None and r.post(W, v(2), T + 60) is None
+assert moved(host).post(W, v(50), T + 60) is None and moved(kot, kot).post(W, v(50), T + 60) is None, "who has asked may put it elsewhere"
+mila = {"key": "U-2", "name": "Mila"}; r = moved(kot, mila); assert r.post(W, v(50), T + 60) and r.post(W, v(50), T + 700) is None and moved(kot).post(W, v(50), T + 700)
+r = moved(kot); r.free(); assert r.post(W, v(50), T + 60) is None
+r = moved(kot); r.add(trail.SENT, W, host, v(9), "", T + 40); assert r.post(W, v(50), T + 60) is None, "it was called elsewhere"
+r = moved(kot)
+for n in range(trail.TIMES):
+    assert r.post(W, v(50), T + 60 + n * 200), n
+    r.add(trail.BACK, W, None, v(0), "у ёлки", T + 61 + n * 200); assert r.post(W, v(50), T + 99 + n * 200) is None
+    r.see(kot, v(0), at(""), W, T + 200 + n * 200); r.see(kot, v(50), at(""), W, T + 210 + n * 200); r.see(None, v(50), at(""), W, T + 214 + n * 200)
+assert r.post(W, v(50), T + 900) is None, "somebody plays with it"
+c = r.card("ты где был?", W, name, T + 900); assert "на место, где тебя просили стоять у ёлки" in c and "это тебя унесли" in c
+
 # English
 E = tongue.family("en").trail; e = E.Trail(home); e.all = []; (home / "logs/trail.json").unlink(); e.add(trail.STAY, W, host, v(0), "by the tree", T); e.see(kot, v(0), at("by the tree"), W, T + 9); e.see(kot, v(50), at(""), W, T + 20); e.see(None, v(50), at("by the lake"), W, T + 30)
 c = e.card("where were you?", W, name, T + 99); assert "asks you to stay by the tree" in c and "who did it: Kot" in c and "by the lake" in c and not tongue.RUSSIAN.search(c), c
@@ -54,4 +70,10 @@ L.isk = type("I", (), {"people": type("P", (), {"key": staticmethod(lambda w: w.
 L.trace(); up["ME"] = "Holder"; L.trace(); assert L.trail.hold["who"] == {"key": "U-1", "name": "Kot"}
 where[0] = 40; L.trace(); up["ME"] = "Root"; L.trail.hold["last"] -= 9; L.trace(); assert L.trail.all[-1]["metres"] == 40 and L.trail.all[-1]["was"] == "у ёлки"
 L.notes(trail.STAY, live.Who("Kot", "U-1", False)); assert L.trail.all[-1]["kind"] == trail.STAY
+# and in her life
+L.trail, did = moved(kot, host, time.time() - 100), []; where[0], L.asleep, L.last, L.jumped, L.growth, L.bearer = 50, False, 0, 0, None, (None, None)
+L.isk.stories = type("S", (), {"now": staticmethod(lambda: None)}); L.busy = lambda: False; L.tell = lambda t, **k: did.append(t)
+def leap(goal, who, asker, among, at=None): did.append((at["x"], at["y"])); where[0] = at["x"]; L.jumped += 1
+L.leap = leap; L.to_post(lambda: True); assert not did, "somebody speaks"
+L.to_post(lambda: False); assert "у ёлки" in did[0] and did[1] == (0, teleport.HEAD) and L.trail.all[-1]["kind"] == trail.BACK; L.to_post(lambda: False); assert len(did) == 2
 print("TRAIL OK")
