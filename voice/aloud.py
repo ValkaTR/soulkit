@@ -161,6 +161,7 @@ DAY_CASE = {**dict.fromkeys("с со до от ото после около кр
 IS_DAY = re.compile(r"(?:\b(?:сегодня|завтра|послезавтра|вчера|позавчера)(?: уже| ещё| у нас)*(?: было| будет)?(?: \w+,)?|\bэто|\bдат[аы]|\bчисло|\bнаступ\w+|[:—–-])\s*$", re.I)  # the day itself, not something on that day
 HAPPENS = re.compile(r"\b\w+(?:л|ла|ло|ли|лся|лась|лось|лись|ю|юсь|у|усь|ем|емся|им|имся|ет|ется|ит|ится|ут|утся|ют|ются|ят|ятся|ат|ть|ться)\s*$", re.I)
 VERSION = re.compile(r"(?<![\w.,])\d+(?:\.\d+){2,}(?![\w]|\.\d)")
+OF_TWO = re.compile(r"(\bверси\w+ (?:[A-Za-z]\w* )?|\bSoulKIT (?:v ?)?|\bv ?)(\d+)\.(\d+)(?![\d,]|\.\d)", re.I)  # «версия 1.1» is no fraction
 
 
 def day(m):
@@ -181,6 +182,7 @@ def dates(text):
         return said(x[0], MONTHS[x[1] - 1], x[2], m, "n") + ("." if m[0].endswith("г.") and not text[m.end():].strip() else "") if (x := day(m)) else m[0]
     text = DATE.sub(figures, text)
     text = DAY.sub(lambda m: said(int(m["d"]), m["m"], int(m["y"] or 0), m, "gen") if 0 < int(m["d"]) < 32 else m[0], text)
+    text = OF_TWO.sub(lambda m: m[1] + number(int(m[2])) + " точка " + number(int(m[3])), text)
     return VERSION.sub(lambda m: " точка ".join(number(int(x)) for x in m[0].split(".")), text)
 
 

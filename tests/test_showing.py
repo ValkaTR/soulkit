@@ -118,7 +118,7 @@ for lang, m, S, T in (
     with (i.home / "sounds/sounds.jsonl").open("a") as f: f.write("broken\n")
     G.sounds().note({"a.ogg": {"after": "z"}}); assert (i.home / "sounds/sounds.jsonl").read_text().endswith("broken\n"); (i.home / "sounds/sounds.jsonl").write_text((i.home / "sounds/sounds.jsonl").read_text().replace("broken\n", ""))
     # one at a time, only after she has spoken, and the shell goes when it is over
-    G.after = lambda: time.sleep(.15); w.did.clear(); G.play(G.sounds().open(KOT)[0]); assert not w.slots; until(lambda: w.slots); assert "♪ " + T["song_name"] in w.seen() and G.ids()
+    G.after = lambda: time.sleep(.15); w.did.clear(); G.play(G.sounds().open(KOT)[0]); assert not w.slots; until(lambda: w.slots and G.ids()); assert "♪ " + T["song_name"] in w.seen() and G.ids()
     until(lambda: any(a.get("method") == "Play" for _, a in w.did)); assert ask(T["stop"])[0] == "quiet"; G.hush(); assert not w.slots and not G.ids()
     G.play(G.sounds().open(KOT)[0]); until(lambda: w.slots); until(lambda: not w.slots); assert G.sound is None
     G.play(G.sounds().open(KOT)[0]); G.hush(); time.sleep(.3); assert not w.slots  # stopped before it began
