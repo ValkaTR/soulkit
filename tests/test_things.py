@@ -1,5 +1,6 @@
 """things.py: what goes into her inventory, what comes out again and for whom, without Resonite."""
 import standin
+import os
 import json, pathlib, re, sys, tempfile, types
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 import live, mind, plate, things, tongue
@@ -25,10 +26,10 @@ P = types.SimpleNamespace(there=lambda: on, table=None)
 T = things.Things(w, home, lambda: P, lambda who: {"x": 0, "y": 1.2, "z": .8} if who.name != "Console" else None)
 H, K = live.Who("Host", "U-H", True), live.Who("Kot", "U-K")
 def use(do, name="", who=H, secret=False, alone=False): return T.use({"do": do, "name": name}, who, who.uid, secret, alone)
-files = lambda: sorted(f.name for f in (home / "things").glob("*.resonitepackage")) if (home / "things").exists() else []
+files = lambda: sorted(f.name for f in (home / "MyObjectBank").glob("*.resonitepackage")) if (home / "MyObjectBank").exists() else []
 
 assert "пусто" in use("list") and "пусто" in use("load", "лампа") and not files()
-assert use("save").startswith("Готово: «Лампа»") and len(files()) == 1 and (home / "things" / files()[0]).stat().st_mode & 0o77 == 0 and (home / "things/things.json").stat().st_mode & 0o77 == 0
+assert use("save").startswith("Готово: «Лампа»") and len(files()) == 1 and (home / "MyObjectBank" / files()[0]).stat().st_mode & 0o77 == 0 and (home / "MyObjectBank/things.json").stat().st_mode & 0o77 == 0
 assert use("load", "лампу").startswith("Готово: «Лампа»"); (tool, a) = w.done[-1]; assert tool == "update_slot" and a["id"] == "NEW" and a["scale"]["x"] == 2 and a["position"]["z"] == .8 and len(files()) == 1, "as big as it was, in front of whoever asks, and still kept"
 assert "«Лампа 2»" in use("save") and "«синий чайник»" in use("save", "синий чайник", K) and use("load", "чайник").startswith("Готово") and "спроси, которую" in use("load", "ламп") and use("load", "Лампа").startswith("Готово") and "Есть:" in use("load", "самолёт")
 assert "от Kot" in use("list") and "нет в мире" in use("load", "чайник", live.Who("Console", None))
@@ -46,7 +47,7 @@ assert use("save", "подарок", K, secret=True).startswith("Готово");
 # throwing away, and «Забудь меня»
 assert "только тот, кто" in use("delete", "Лампа", K) and "спроси, которую" in use("delete", "ламп") and use("delete", "Лампа 2").endswith("больше нет.") and use("delete", "синий чайник", K).startswith("Готово")
 T.forget("U-K", "U-K"); left = T.load(); assert {x["by"]["key"] for x in left} == {"U-H"} and len(files()) == len(left)
-(home / "things" / left[0]["file"]).unlink(); assert "пропал" in use("load", left[0]["name"])
+assert (home / "MyObjectBank/.gitignore").read_text() == "*\n"; os.rename(home / "MyObjectBank", home / "things"); assert "инвентаре:" in use("list") and not (home / "things").exists(); (home / "MyObjectBank" / left[0]["file"]).unlink(); assert "пропал" in use("load", left[0]["name"])
 class Shut(Exception): closed = True
 def shut(*a, **k): raise Shut
 w.call, call = shut, w.call

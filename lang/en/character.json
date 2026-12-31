@@ -97,5 +97,7 @@
 "получил": "got",
 "/он": "/he",
 "/она": "/she",
-"\n\nС {0} тебя зовут {1}, имя выбрал твой хост. Раньше тебя звали {2}: в старых записях и в чужих словах это тоже ты, но себя называй только новым именем.\n": "\n\nSince {0} your name is {1}; your host chose it. Before that you were called {2}: in old notes and in the words of others that is you, too, but call yourself only by the new name.\n"
+"\n\nС {0} тебя зовут {1}, имя выбрал твой хост. Раньше тебя звали {2}: в старых записях и в чужих словах это тоже ты, но себя называй только новым именем.\n": "\n\nSince {0} your name is {1}; your host chose it. Before that you were called {2}: in old notes and in the words of others that is you, too, but call yourself only by the new name.\n",
+"научилась": "learned",
+"научился": "learned"
 }

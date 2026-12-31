@@ -7,7 +7,7 @@
 In the chat: /mind ollama, /mind claude, /bye (writes a diary entry).
 """
 import argparse, contextlib, datetime, json, os, pathlib, re, sys, threading, time, types, urllib.error, urllib.request
-import models, album, beliefs, board, calculator, care, chance, character, chat, chronicle, claims, console, dictionary, facts, features, forget, formula, gaze, growth, guards, gulp, ham, healing, letters, limits, looks, master, memes, mistakes, newname, people, photo, places, plot, remember, reminders, roam, rows, state, stories, sulk, teacher, things, wakes, watch, web, wiki, wisdom
+import models, album, beliefs, board, calculator, care, chance, character, chat, chronicle, claims, console, dictionary, facts, features, forget, formula, gaze, growth, guards, guide, gulp, ham, healing, letters, limits, looks, master, memes, mistakes, newname, people, photo, places, plot, remember, reminders, roam, rows, state, stories, sulk, teacher, things, wakes, watch, web, wiki, wisdom
 
 HERE = pathlib.Path(__file__).resolve().parent
 MAX_TURNS = 40  # messages kept in the running conversation
@@ -220,7 +220,7 @@ class Unmarked:
         return out
 
 
-TOOLS = {calculator.NAME: "calculator", chance.NAME: "dice", rows.NAME: "dice", remember.NAME: "remember", watch.NAME: "watch", letters.NAME: "letters", growth.NAME: "size", wiki.NAME: "wikipedia", web.NAME: "web", plot.NAME: "plots", formula.NAME: "formulas", things.NAME: "inventory", stories.NAME: "stories"}  # which skill a tool belongs to
+TOOLS = {calculator.NAME: "calculator", chance.NAME: "dice", rows.NAME: "dice", remember.NAME: "remember", watch.NAME: "watch", letters.NAME: "letters", growth.NAME: "size", wiki.NAME: "wikipedia", web.NAME: "web", plot.NAME: "plots", formula.NAME: "formulas", things.NAME: "inventory", guide.NAME: "manual", stories.NAME: "stories"}  # which skill a tool belongs to
 
 
 class Soul:
@@ -258,6 +258,7 @@ class Soul:
         self.live, self.others, self.gaze, self.asked_at = False, lambda: [], None, None
         self.nearby = lambda: []  # [(key, username)] of those who are in the world now
         self.stories.near = lambda: [(k, n, self.people.load(k)["call"]) for k, n in self.nearby()]
+        self.guide, self.guiding = guide.Talk(), False  # whether somebody wants to know how SoulKIT is set up, or is being led through it
         self.things, self.keeping = None, False  # her inventory, see things.py, lent by live.py; keeping: whether the talk is about it
         self.growth = None  # changes how big she is, see growth.py
         self.apart = None  # apart(who): whether nobody else at all, not even the host, is within earshot
@@ -516,9 +517,10 @@ class Soul:
         out = [*([calculator.tool()] if self.can("calculator") and calculator.ready() and not solving else []), *([formula.tool()] if self.writing and not solving else []), *([chance.tool(), rows.tool()] if self.can("dice") else []), *([remember.tool()] if self.can("remember") else []), *([wiki.tool()] if self.wiki.on() else []), *([web.tool()] if self.can("web") and self.web.ready() else []), *([watch.tool()] if self.live and self.can("watch") else []), *([letters.tool()] if self.live and self.can("letters") else []), *([board.tool()] if self.builder else []), *([plot.tool()] if self.drafting else []), *([facts.tool()] if self.inquiring else []), *([self.dish[0]] if self.dish else [])]
         out += [growth.tool(self.growth.now)] if self.live and self.growth and self.can("size") else []
         out += [things.tool()] if self.keeping and self.things else []
+        out += [guide.tool()] if self.guiding else []
         out += [stories.Stories.tool()] if self.heard[1] == "wants" else []
         if self.cfg.get("small_mind"):
-            out = [t for t in out if guards.called_for(t[0], self.spoken) or TOOLS.get(t[0]) in self.chosen]
+            out = [t for t in out if t[0] == guide.NAME or guards.called_for(t[0], self.spoken) or TOOLS.get(t[0]) in self.chosen]
         if not self.heard[0] and (asleep := [k for k in self.asleep() if not solving or k not in ("calculator", "formulas")]):
             out.append(wakes.tool(asleep))
         return out + [gaze.tool()] if self.gaze and self.mind == "ollama" else out  # pictures never go to the cloud
@@ -576,6 +578,8 @@ class Soul:
                     return self.watch.use(given, self.people.key(who) or who and who.name, self.asked_at or time.time())
                 case stories.NAME:
                     return self.stories.use(given, who, self.people.key(who), alone and self.by_ourselves(who), lambda key, name: self.people.called(key, name, who), self.people.personas)
+                case guide.NAME:
+                    return guide.look(given.get("question"), bool(self.cfg.get("small_mind")))
                 case things.NAME:
                     return self.things.use(given, who, self.people.key(who), secret, alone)
                 case growth.NAME:
@@ -798,6 +802,7 @@ class Soul:
         self.owing = "board" if reckons else ""  # her calculator reminds her of it
         self.curving = bool(self.drafting and reckons and (formula.course(plain) or formula.course(before)))  # formulas and a plot belong together then
         pictures = self.mind == "ollama" and self.can("album")
+        self.guiding = bool(self.can("manual") and not story and not care_ and not grave and self.guide.on(self.people.key(who) or who and who.name, plain, time.time()))
         self.keeping = bool(self.things and self.can("inventory") and not story and not care_ and (things.called(plain) or any(things.called(t["message"].partition("] ")[2]) and self.same(t["who"], who) for t in self.talk[-1:])))
         self.spoken, self.inquiring = plain, bool(pictures and facts.ready() and not story and not grave and (facts.wanted(plain) or not shot and photo.wanted(plain) or any(facts.wanted(t["answer"]) for t in self.talk[-1:] if not t["private"])))
         self.shown_now = shot
@@ -861,7 +866,7 @@ class Soul:
         # in a game, an exam or a task the program judges, and her reasons would give the answer away
         judged = grave or story or self.school.solving(self.people.key(who)) or self.radio.exam.on(self.people.key(who), time.time())
         claim = 0 if judged or not self.can("claims") else claims.stage(plain, [t for t in self.talk if t["who"] is not None and self.same(t["who"], who)], sure=bool(doubted))
-        card += (self.stories.card(self.people.key(who), self.heard, lambda key, name: self.people.called(key, name, who), self.people.personas, plain) if self.can("stories") else "") + doubted + (formula.steps(plain, bool(self.drafting), before) if reckons and not judged and not secret and not claim else "") + ("" if judged else claims.card(claim, plain)) + (ALOUD if voice is not None else "") + care.card(care_, was, bool(story))
+        card += (self.stories.card(self.people.key(who), self.heard, lambda key, name: self.people.called(key, name, who), self.people.personas, plain) if self.can("stories") else "") + doubted + (formula.steps(plain, bool(self.drafting), before) if reckons and not judged and not secret and not claim else "") + ("" if judged else claims.card(claim, plain)) + (ALOUD if voice is not None else "") + care.card(care_, was, bool(story)) + (guide.note() if self.guiding else "")
         if self.cfg.get("small_mind"):
             card += guards.NAMES if grave else guards.DIGITS if any(t[0] == calculator.NAME for t in self.toolbox()) else ""
         images = ([picture] if picture else []) + [album.encoded(self.album.folder / e["file"]) for e in look]

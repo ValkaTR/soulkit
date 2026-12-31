@@ -5,9 +5,14 @@
 - Directions as a compass says them («25 m to your left, to the north»), exact coordinates when somebody asks, and where north is.
 - A small compass for whoever asks for the way.
 - «Google it»: a search on the internet, with a free Tavily key or your own SearXNG.
-- An inventory: the character keeps things from its plate and takes them out again in any world.
+- An inventory: the character keeps things from its plate and takes them out again in any world. They are files in `characters/<id>/MyObjectBank/`, in nobody's Resonite account.
 - «Teleport 5 meters north», and all other points of the compass.
-- The button «Update» for the engine on the board «Metrics», which keeps your own settings and characters.
+- Updating the engine with a button on the board «Metrics», by word («update yourself»), or by itself. It keeps your own settings and characters, and brings a new McpLink into Resonite when there is one.
+- Two branches of updates: «stable» takes finished versions only, «development» everything new. The board shows your version and the newest of both; the character mentions a new one once and says what it brings (`NEWS.md`).
+- Restart, update and shut down the engine, and for a character with an account of its own Resonite and the computer too, by voice, by text, in the console and in Contacts. It asks first.
+- Automatic updates, on or off by word, for SoulKIT and for the Resonite of a character with an account of its own.
+- A character with an account of its own closes a world it was a guest in, fifteen minutes after leaving it (`"tidy_minutes"`). Needs the McpLink that comes with this version.
+- The character explains from README, SETUP and the manual how to set up SoulKIT, one step at a time.
 - The README says what to say for each skill, and gives the launch options for Steam.
 
 ## 1.0 (2026-12-31)

@@ -211,15 +211,15 @@ index 44f2237..fe9a34f 100644
      private static void Add(ToolDef def)
 diff --git a/Source/ToolsContacts.cs b/Source/ToolsContacts.cs
 new file mode 100644
-index 0000000..5dd5219
+index 0000000..be48ada
 --- /dev/null
 +++ b/Source/ToolsContacts.cs
-@@ -0,0 +1,168 @@
+@@ -0,0 +1,188 @@
 +// ################################################################################################
 +// ##  LOCAL MODIFICATION - this whole file is new, it is not part of upstream McpLink.
 +// ##
 +// ##  What:  contact_messages / _send / _invite / _join / _leave - the chat with ONE named contact
-+// ##         of the account that is logged in here, invitations in both directions, and the way home.
++// ##         of the account that is logged in here, invitations in both directions, and the way home; world_leave (2026-12-31), one world less in the memory.
 +// ##  Why:   so that the host can write to a character from the Contacts tab: "invite me",
 +// ##         "restart". Never lists contacts; whoever asks has to know the user id already.
 +// ##  For:   SoulKIT
@@ -361,6 +361,26 @@ index 0000000..5dd5219
 +                    foreach (var w in guest)
 +                        Userspace.ExitWorld(w);
 +                    return new JsonObject { ["left"] = guest.Count };
++                });
++            }));
++
++        add(new ToolDef("world_leave",
++            "Leave ONE session that is hosted elsewhere and is open in the background; the world in front stays as it is. " +
++            "Refuses the world in front, and every world that is hosted here.",
++            $"{{\"type\":\"object\",\"properties\":{{{WorldProp}}},\"required\":[\"world\"]}}",
++            args =>
++            {
++                RequireWrites();
++                RequireString(args, "world");
++                var old = GetWorld(args);
++                return WorldRunner.Run(Userspace.UserspaceWorld, () =>
++                {
++                    if (old.IsAuthority)
++                        throw new InvalidOperationException("This world is hosted here");
++                    if (old == Engine.Current.WorldManager.FocusedWorld)
++                        throw new InvalidOperationException("This world is the one in front");
++                    Userspace.ExitWorld(old);
++                    return new JsonObject { ["left"] = 1 };
 +                });
 +            }));
 +    }

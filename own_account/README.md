@@ -17,6 +17,8 @@ Read Resonite's rules about bots and accounts before you make one, and say in it
        systemctl --user enable --now soulkit
        loginctl enable-linger
 
-`keeper.py` looks after that Resonite: starts it, starts it anew when it hangs or grows too big, and as the last means restarts the computer.
+`keeper.py` looks after that Resonite: starts it, starts it anew when it hangs or grows too big, and as the last means restarts the computer. It also closes worlds the character was a guest in, fifteen minutes after leaving them, in case you go back there; `"tidy_minutes"` under `resonite` in the config changes that, 0 keeps them open.
+
+In the Contacts tab you can write: *any updates?*, *update the engine*, *update Resonite*, *switch to stable*, *enable auto updates*, *restart Resonite*, *shut down the computer*, and *help* shows the rest.
 
 **From your own computer:** copy `console.env.example` to `console.env`, write in where the character lives, and run `console.sh`. The real console opens; Ctrl+C closes only the window. `console.sh help` lists the rest (sleep, wake, restart, update). It needs ssh with a key.

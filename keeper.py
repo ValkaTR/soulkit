@@ -6,18 +6,19 @@
   every_hours  Resonite leaks memory: after so long it is started anew, once nobody has been with him for a while. Twice as long: with a warning, whoever is there
   most_gb      the same as soon as it holds so much memory
   update       a program that gets new versions: "fetch" loads one beside the old one and says "ready", "switch" and "back" change between them while Resonite is closed
+  tidy_minutes a world he was a guest in stays open in the background for so long after he has gone on to another, 15 if nothing is said here; 0: until he goes home
   leave        user services that must not be interrupted: while one of them runs, the computer is restarted only by hand
 
 What it mends by itself: Resonite is not there, does not answer, does not open his Home, has lost his sound device. When that fails again and again, or the graphics driver does not answer (after an upgrade, for example), it restarts the computer, but at most once in six hours.
 The host can also write to him in the Contacts tab of Resonite, see contact.py.
 "autostart" in config.json names the user service that wakes the character with the computer.
 
-  keeper.py CHARACTER status | respawn | restart | update | reboot | poweroff | on | off | autostart on | autostart off | sleep | wake     by hand, also while the character sleeps"""
+  keeper.py CHARACTER status | respawn | restart | update | "update all" | "auto on" | "auto off" | reboot | poweroff | on | off | autostart on | autostart off | sleep | wake     by hand, also while the character sleeps"""
 import datetime, json, math, os, pathlib, re, subprocess, sys, threading, time
 
-import bedside, caretaker, contact, places, teleport, tongue
+import bedside, caretaker, contact, orders, places, teleport, tongue
 
-ORDERS = "restart", "on", "off", "reboot", "poweroff", "update", "respawn", "wake"
+ORDERS = "restart", "on", "off", "reboot", "poweroff", "update", "update all", "auto on", "auto off", "respawn", "wake"  # update all: SoulKIT too; auto: whether Resonite takes a new version by itself
 LEAP, PATIENCE = "keeper_leap", 15  # a wish for his mind, see lend(); so many fifths of a second it may lie there
 AHEAD = 1.7          # metres in front of the host: there he appears
 STEP = 2             # seconds between two looks at the orders; the rest is looked after every fifth time
@@ -49,6 +50,24 @@ def asked(text):
     if len(text) <= 120 and NEWER.search(text) and THIS.search(text):
         return "update"
     return None if not ASKS.search(text) or len(text) > 120 else "reboot" if THAT.search(text) else "restart" if THIS.search(text) else None
+
+
+def names(home):
+    """What he is called, so that it may stand in an order."""
+    try:
+        d = json.loads((pathlib.Path(home) / "character.json").read_text(encoding="utf-8"))
+        cases = d.get("cases") or ()
+        return (d.get("name", ""), d.get("latin", ""), *([cases] if isinstance(cases, str) else cases))
+    except (OSError, ValueError):
+        return ()
+
+
+def wanted(text, names=()):
+    """The same as asked() with all that orders.py knows, for the chat, where every message is for him. There «перезапустись» means his Resonite, for that is what gets stuck."""
+    what = orders.asked(text, names)
+    if what == "engine" and "engine" not in (orders.kinds(text, names) or ()):
+        return "restart"
+    return what or asked(text) or len(text) <= 60 and ASKS.search(text) and "restart" or None
 
 
 def run(*command, limit=60):
@@ -137,11 +156,14 @@ class Keeper(threading.Thread):
         self.hurry = False  # somebody waits for the new version
         self.wants_nap = None  # why; the character sleeps while Resonite changes to the new version
         self.wants_reboot = None  # why; caretaker.py lets the character say good night first
+        self.wants_engine = None  # the same for SoulKIT itself, a word of POWER in live.py: asked for in the chat
+        self.both = False  # after the new Resonite, a new SoulKIT too
+        self.left = {}  # {a world he was a guest in: since when he is somewhere else}
         self.for_good = False  # the computer shall not start again after it
         self.pen = threading.Lock()
         self.asleep, self.woken = False, threading.Event()  # after good night, see dream()
         self.over = threading.Event()
-        self.chat = contact.Chat(self, cfg.get("host_id"), lambda t: asked(t) or len(t) <= 60 and ("update" if NEWER.search(t) else "restart" if ASKS.search(t) else None) or None, YES, self.numbers) if cfg.get("host_id") else None
+        self.chat = contact.Chat(self, cfg.get("host_id"), lambda t: wanted(t, names(home)), YES, self.numbers) if cfg.get("host_id") else None
 
     clock = staticmethod(time.time)
     ask = staticmethod(caretaker.ask)
@@ -153,12 +175,12 @@ class Keeper(threading.Thread):
         while not self.over.wait(STEP):
             try:
                 self.obey()
-                if self.chat and not (self.wants_reboot or self.wants_nap):
+                if self.chat and not (self.wants_reboot or self.wants_nap or self.wants_engine):
                     self.chat.look()
                     if self.outcome:
                         self.outcome, what = None, self.outcome
                         self.chat.result(what)
-                if n % 5 == 0 and not (self.wants_reboot or self.wants_nap):
+                if n % 5 == 0 and not (self.wants_reboot or self.wants_nap or self.wants_engine):
                     self.look()
             except Exception as e:  # whoever looks after the others must not fall over
                 self.once(f"не вышло: {e!r}"[:300])
@@ -198,7 +220,13 @@ class Keeper(threading.Thread):
             self.respawn()
         elif what == "wake":
             self.woken.set()
-        elif what == "update":
+        elif what in ("auto on", "auto off"):
+            self.keep(auto=what == "auto on", **({} if what == "auto on" else {"new": 0}))
+            self.say("Resonite обновляется сам, когда рядом никого нет" if what == "auto on" else "Resonite сам больше не обновляется")
+        elif what in ("engine", "engine new", "engine off"):
+            self.wants_engine = what
+        elif what in ("update", "update all"):
+            self.both = what == "update all"
             self.hurry, self.asked_at = True, -ASKING
             self.say("смотрю, есть ли новая версия Resonite")
             self.renewed(self.clock())
@@ -373,7 +401,7 @@ class Keeper(threading.Thread):
 
     def renewed(self, now):
         """Every hour, in a thread of its own: is there a new Resonite? People with another version cannot meet him."""
-        if not self.how.get("update") or now - self.asked_at < ASKING or self.loading and self.loading.is_alive():
+        if not self.how.get("update") or not (self.hurry or self.state.get("auto", True)) or now - self.asked_at < ASKING or self.loading and self.loading.is_alive():
             return
         self.asked_at = now
 
@@ -389,6 +417,9 @@ class Keeper(threading.Thread):
                 if words == "ready":
                     self.keep(off=False)
                     self.wants_nap = "новая версия"
+                elif self.both:  # then at least the other one
+                    self.both, self.wants_engine = False, "engine new"
+                    self.say("Resonite обновлять нечего, смотрю движок" if ok else f"обновить Resonite не вышло: {words}. Смотрю движок")
                 else:  # live.py tells whoever asked
                     self.say("новее моей версии Resonite пока нет" if ok else f"обновить не вышло: {words}")
                     self.outcome = "fresh" if ok else "login" if words.startswith("login") else "failed"
@@ -468,6 +499,7 @@ class Keeper(threading.Thread):
         if self.state["trying"]:
             self.keep(trying=False, update="fresh")
         self.visit(now, info)
+        self.tidy(now, info)
         self.rejoin(now)
         self.renewed(now)
         own = [w["name"] for w in info.get("worlds") or () if w.get("isAuthority") and w["name"] not in caretaker.NOT_HIS]
@@ -500,6 +532,20 @@ class Keeper(threading.Thread):
             self.say("хост ушёл из этого мира, иду домой")
             self.keep(back=0)
             self.ask("contact_leave", world=home)
+
+    def tidy(self, now, info):
+        """He went on from a world where he was a guest, home or to another: it stays open for a quarter of an hour, in case the host goes back there, and then it is closed, so that it costs no memory. His own worlds stay."""
+        front, minutes = info.get("focusedWorld"), self.how.get("tidy_minutes", 15)
+        behind = [w["name"] for w in info.get("worlds") or () if not w.get("isAuthority") and w["name"] not in caretaker.NOT_HIS and w["name"] != front]
+        self.left = {n: self.left.get(n, now) for n in behind}
+        for n, since_ in self.left.items():
+            if minutes and now - since_ >= 60 * minutes:
+                self.left[n] = now  # if it does not work: again after the same time
+                name = re.sub(r"<[^>]*>", "", n)
+                if (self.ask("world_leave", world=n) or {}).get("left"):
+                    self.say(f"мир «{name}» закрыт: я ушёл оттуда {minutes} мин назад")
+                else:
+                    self.once(f"мир «{name}» закрыть не вышло. Для этого нужен McpLink из новой версии SoulKIT")
 
     def arrive(self, now, world):
         """In the world of somebody else: his body has to load, and if it does not, a respawn brings it. Then to the host, if they have asked him to come."""
@@ -576,13 +622,21 @@ class Keeper(threading.Thread):
         try:
             while not over.is_set() and not self.wants_reboot:
                 caretaker.beat()
+                if self.wants_engine:
+                    self.wish, self.wants_engine = self.wants_engine, None
+                    return False
                 if self.wants_nap:  # a new version: he sleeps on in it
                     bed.away()
                     self.nap()
+                    if self.both:
+                        self.both, self.wish = False, "engine new"
+                        return False
                 if self.woken.is_set() or bed.look():
                     awake = True
                     return True
                 if wish := board.look():
+                    if caretaker.switched(wish):
+                        continue
                     if wish.startswith("engine"):
                         self.wish = wish
                         return False

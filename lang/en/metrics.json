@@ -37,5 +37,6 @@
 "Мой диск перегрелся: {0} °C. Посмотришь, что с охлаждением?": "My disk has overheated: {0} °C. Could you look at the cooling?",
 "Мне тесно: память занята на {0}%. Может, закрыть что-нибудь лишнее?": "It is crowded in here: my memory is {0}% full. Could something be closed?",
 "У меня почти кончилось место на диске, осталось {0} ГБ. Скоро мне некуда будет записывать дневник.": "My disk is almost full, {0} GB are left. Soon there will be no room for my diary.",
-"нажать и держать 3 секунды": "press and hold for 3 seconds"
+"нажать и держать 3 секунды": "press and hold for 3 seconds",
+"смотрю на GitHub...": "asking GitHub..."
 }

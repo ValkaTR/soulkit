@@ -89,13 +89,13 @@ assert "нет" in keeper.autostart({})
 
 # the words of the host in the world: asked first, then done; a guest and a character without a Resonite of their own do not get that far
 import live
-L = object.__new__(live.Life); L.isk = types.SimpleNamespace(cfg={"resonite": {"command": "x"}}); L.flesh = types.SimpleNamespace(home=k.home); L.mouth = None; said, L.tell = [], lambda t, polite=False: said.append(t)
+L = object.__new__(live.Life); L.isk = types.SimpleNamespace(cfg={"resonite": {"command": "x"}}, stories=types.SimpleNamespace(inside=lambda *a: False), people=types.SimpleNamespace(key=lambda who: who.uid)); L.flesh = types.SimpleNamespace(home=k.home); L.mouth = None; said, L.tell = [], lambda t, polite=False: said.append(t)
 host, guest = live.Who("H", "U-H", True), live.Who("G", "U-G")
-assert not L.wants(guest, "перезагрузи компьютер") and not said and not L.wants(host, "да")
+assert L.wants(guest, "перезагрузи компьютер") and "только мой хост" in said.pop() and not L.asked_for[0] and not L.wants(host, "да")
 assert L.wants(host, "перезагрузи компьютер") and "весь компьютер" in said[-1] and not (k.home / "keeper_order").exists()
 assert not L.wants(guest, "да") and not L.wants(host, "нет, не надо") and not L.wants(host, "да") and not (k.home / "keeper_order").exists()
 L.wants(host, "перезапусти Resonite"); assert L.wants(host, "Да") and (k.home / "keeper_order").read_text() == "restart"
-L.isk.cfg = {}; assert not L.wants(host, "перезагрузи компьютер")
+L.isk.cfg = {}; assert L.wants(host, "перезагрузи компьютер") and "Этого я не могу" in said[-1] and not L.asked_for[0]
 # «респавнись»: done at once, for the host alone. A user leaves it to the keeper; Soul comes to the host by herself, in front of them and looking at them
 L.body = types.SimpleNamespace(user=True); said.clear(); assert not L.wants(guest, "респавнись") and not said and L.wants(host, "респавнись") and len(said) == 1 and (k.home / "keeper_order").read_text() == "respawn"
 (k.home / "keeper_order").unlink(); moved = []

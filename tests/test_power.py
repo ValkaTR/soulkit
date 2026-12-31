@@ -4,7 +4,7 @@ import contextlib, io, pathlib, queue, subprocess, sys, tempfile, time, types, u
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 import bedside, board, caretaker, keeper, live, metrics
 quiet = lambda: contextlib.redirect_stdout(io.StringIO())
-assert not set(live.POWER) & {*board.BUTTONS, *live.PANEL, live.METRICS, live.MINI} and set(live.POWER.values()) - {"engine", "engine off", "engine new"} <= set(keeper.ORDERS)
+assert not set(live.POWER) & {*board.BUTTONS, *live.PANEL, live.METRICS, live.MINI} and set(live.POWER.values()) - {"engine", "engine off", "engine new", "engine branch", "engine auto"} <= set(keeper.ORDERS)
 
 # --- the button
 bedside.HOLD, bedside.STEP = .5, .05
@@ -26,6 +26,7 @@ L = life(); hold(L, live.REBOOT_OFF, .9, GUEST); assert not L.w.seen; L.events.g
 done = []
 with unittest.mock.patch.object(keeper, "order", lambda home, what: done.append(what)):
     for k, what in live.POWER.items():
+        if what in ("engine branch", "engine auto"): continue  # switches: see test_updates.py
         L = life(); hold(L, k, .75); parts = [p for _, p in L.w.seen]; assert parts == sorted(parts) and parts[-1] == 1 and L.w.power == 0, L.w.seen
         now, who, kind, job = L.events.get(); assert who.host and kind == "paper"
         if what == "engine new": L.renewal = lambda who: done.append(who.host)  # it looks first: see test_renew.py

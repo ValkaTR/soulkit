@@ -7,17 +7,18 @@ Without Resonite (with the McpLink mod), or with --console, she lives in the ter
 She can only chat: nothing said to her is ever run as a command.
 """
 import argparse, contextlib, datetime, json, math, os, pathlib, queue, random, re, signal, subprocess, sys, threading, time, traceback, types, urllib.error, urllib.request
-import album, around, avatar, bedside, blank, board, body, calculator, care, caretaker, character, chat, compass, console, epic, eyes, facts, flash, font, forget, formula, gaze, grim, growth, hands, hologram, homeworld, keeper, letters, lids, listen, master, metrics, mind, mini, models, mouth, musicbox, names, pages, places, roam, papers, people, plate, plot, reminders, renew, showing, sulk, teacher, teleport, things, together, tongue, turntable, wakes, wiki, junk
+import album, around, avatar, bedside, blank, board, body, calculator, care, caretaker, character, chat, compass, console, epic, eyes, facts, flash, font, forget, formula, gaze, grim, growth, hands, hologram, homeworld, keeper, letters, lids, listen, master, metrics, mind, mini, models, mouth, musicbox, names, orders, pages, places, roam, papers, people, plate, plot, reminders, renew, showing, sulk, teacher, teleport, things, together, tongue, turntable, wakes, wiki, junk
 from trouble import trouble
 
 HERE = pathlib.Path(__file__).resolve().parent
 URL = "http://localhost:7357/mcp"
 NAME = "Soul Spirit"  # see dress()
-WORKS = {"calculate": "Считаю на калькуляторе...", "roll": "Бросаю кости...", "row": "Составляю ряд...", "remember": "Вспоминаю...", "picture_info": "Изучаю картинку...", "formula": "Пишу формулы на доске...", "plot": "Рисую график...", "ask_claude": "Зову Claude на помощь...", "wikipedia": "Ищу в Википедии...", "web_search": "Гуглю...", "watch": "Завожу секундомер...", "story": "Открываю книгу историй...", "change_size": "Меняю размер...", "pass_on": "Записываю, что передать...", "look_around": "Оглядываюсь...", "wake_skill": "Вспоминаю, что я умею...", "look_at_plate": "Смотрю на тарелку...", "inventory": "Роюсь в инвентаре..."}  # what the bubble says while she uses a tool: see waits()
-SEND, SHOW, CAMERA, SWITCH, SLEEP, FORGET, BACK, FORTH, CLOSE, TALK, TOUCH, PLATE, CHAT, ADD, REPLY, AROUND, LANG, TELL, GAZE, SNAP_VOICE, HOLD, TIMER, FLASH, MIRROR, MINI, METRICS, RESTART, REBOOT, UPDATE, ENGINE, ENGINE_OFF, RESTART_OFF, REBOOT_OFF, ENGINE_NEW = 100, 101, 4, 1, 2, 3, 5, 6, 7, 8, 9, 10, 12, 103, 104, 13, 14, 15, 16, 105, 17, 106, 107, 108, 109, 18, 30, 31, 32, 33, 34, 35, 36, 37  # 20 to 26 belong to board.py
-POWER = {ENGINE: "engine", ENGINE_NEW: "engine new", ENGINE_OFF: "engine off", RESTART: "restart", RESTART_OFF: "off", UPDATE: "update", REBOOT: "reboot", REBOOT_OFF: "poweroff"}  # the buttons on the board of metrics.py that one has to hold, and what each asks for
+WORKS = {"calculate": "Считаю на калькуляторе...", "roll": "Бросаю кости...", "row": "Составляю ряд...", "remember": "Вспоминаю...", "picture_info": "Изучаю картинку...", "formula": "Пишу формулы на доске...", "plot": "Рисую график...", "ask_claude": "Зову Claude на помощь...", "wikipedia": "Ищу в Википедии...", "web_search": "Гуглю...", "watch": "Завожу секундомер...", "story": "Открываю книгу историй...", "change_size": "Меняю размер...", "pass_on": "Записываю, что передать...", "look_around": "Оглядываюсь...", "wake_skill": "Вспоминаю, что я умею...", "look_at_plate": "Смотрю на тарелку...", "inventory": "Роюсь в инвентаре...", "read_manual": "Листаю инструкцию..."}  # what the bubble says while she uses a tool: see waits()
+SEND, SHOW, CAMERA, SWITCH, SLEEP, FORGET, BACK, FORTH, CLOSE, TALK, TOUCH, PLATE, CHAT, ADD, REPLY, AROUND, LANG, TELL, GAZE, SNAP_VOICE, HOLD, TIMER, FLASH, MIRROR, MINI, METRICS, RESTART, REBOOT, UPDATE, ENGINE, ENGINE_OFF, RESTART_OFF, REBOOT_OFF, ENGINE_NEW, ENGINE_BRANCH, ENGINE_AUTO = 100, 101, 4, 1, 2, 3, 5, 6, 7, 8, 9, 10, 12, 103, 104, 13, 14, 15, 16, 105, 17, 106, 107, 108, 109, 18, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39  # 20 to 26 belong to board.py
+POWER = {ENGINE: "engine", ENGINE_NEW: "engine new", ENGINE_BRANCH: "engine branch", ENGINE_AUTO: "engine auto", ENGINE_OFF: "engine off", RESTART: "restart", RESTART_OFF: "off", UPDATE: "update", REBOOT: "reboot", REBOOT_OFF: "poweroff"}  # the buttons on the board of metrics.py that one has to hold, and what each asks for
+LOOKS, QUIET = 6 * 3600, 1800  # seconds between two looks for a new version of SoulKIT; so long nobody has spoken to her: a good moment to take it
 LABELS = {SEND: "Отправить", TALK: "Говорить", TELL: "Говорить\nбез ответа", ADD: "Отправить без ответа", REPLY: "Ответь сейчас", CHAT: "Беседа\nавто", CAMERA: "Камера", PLATE: "Тарелка",
-          AROUND: around.LISTEN, GAZE: "Сама смотрю\nвыкл", METRICS: metrics.BUTTON, ENGINE: "Перезапустить", ENGINE_OFF: "Выключить", ENGINE_NEW: "Обновить", RESTART: "Перезапустить", RESTART_OFF: "Выключить", UPDATE: "Обновить", REBOOT: "Перезагрузить", REBOOT_OFF: "Выключить", SLEEP: "Спокойной ночи", SWITCH: "Сменить ум", FORGET: "Забудь это"}  # as they stand on the panel at first
+          AROUND: around.LISTEN, GAZE: "Сама смотрю\nвыкл", METRICS: metrics.BUTTON, ENGINE: "Перезапустить", ENGINE_OFF: "Выключить", ENGINE_NEW: "Обновить", ENGINE_BRANCH: "Ветка", ENGINE_AUTO: "Автообновление", RESTART: "Перезапустить", RESTART_OFF: "Выключить", UPDATE: "Обновить", REBOOT: "Перезагрузить", REBOOT_OFF: "Выключить", SLEEP: "Спокойной ночи", SWITCH: "Сменить ум", FORGET: "Забудь это"}  # as they stand on the panel at first
 REPLY_ON = "a4582c"
 AHEAD = 1.7  # metres in front of the host: there she appears
 SENDS = SEND, ADD, REPLY, TALK, TELL, SHOW, AROUND  # (SHOW is only on the camera) all that gives her something to answer: shut while she answers, and SEND is «Стоп» then
@@ -800,7 +801,7 @@ class Life:
         self.both = together.Together(lambda: self.ears, lambda *a: self.send(*a))
         self.chat = chat.Chat(isk.cfg.get("chat", "авто") if isk.can("chat") else chat.MODES[-1], lambda: self.setting("chat_minutes", chat.MINUTES), isk.same)
         real = avatar.Avatar(w) if getattr(w, "host", None) is not None else None
-        (self.ids, self.body), self.mouth, self.quiet_at, self.asleep = build(w, ears=self.can_hear(), dish=self.can_taste(), lang=self.lang if len(self.selves) > 1 else None, chatty=isk.can("chat"), sees="vision" in isk.senses() or isk.mind != "ollama", user=real, gauges=(("Движок", (ENGINE, ENGINE_NEW, ENGINE_OFF)), *((("Resonite", (RESTART, RESTART_OFF, *((UPDATE,) if isk.cfg["resonite"].get("update") else ()))), ("Система", (REBOOT, REBOOT_OFF))) if real and isk.cfg.get("resonite") else ())) if isk.has("metrics") else ()), None, 0, False  # quiet_at: without a voice, when her hands stop
+        (self.ids, self.body), self.mouth, self.quiet_at, self.asleep = build(w, ears=self.can_hear(), dish=self.can_taste(), lang=self.lang if len(self.selves) > 1 else None, chatty=isk.can("chat"), sees="vision" in isk.senses() or isk.mind != "ollama", user=real, gauges=(("Движок", (ENGINE, ENGINE_OFF)), ("Версия", (ENGINE_NEW, ENGINE_BRANCH, ENGINE_AUTO)), *((("Resonite", (RESTART, RESTART_OFF, *((UPDATE,) if isk.cfg["resonite"].get("update") else ()))), ("Система", (REBOOT, REBOOT_OFF))) if real and isk.cfg.get("resonite") else ())) if isk.has("metrics") else ()), None, 0, False  # quiet_at: without a voice, when her hands stop
         w.home = self.ids["root"], NAME
         self.rover = roam.Roam() if isk.cfg.get("roam") is True else None
         self.felt = self.body.slots.get("CenteredRoot") if real else None  # the body whose touches are felt, see together()
@@ -1056,7 +1057,7 @@ class Life:
     def redraw(self):
         """Everything written on the panel and the camera, in her present language."""
         try:
-            words = {**LABELS, LANG: tongues(self.lang), **({GAZE: "Сама смотрю\nвкл"} if self.gazing else {})}
+            words = {**LABELS, **{k: self.label(k) for k in POWER}, LANG: tongues(self.lang), **({GAZE: "Сама смотрю\nвкл"} if self.gazing else {})}
             self.w.call("run_batch", ops=[{"tool": "update_component", "args": {"id": self.ids[f"k{k}_t"], "members": {"Content": t}}} for k, t in words.items() if f"k{k}_t" in self.ids]
                         + [{"tool": "update_component", "args": {"id": self.ids["msg"], "members": {"NullContent": plate.HINT}}}])
             self.followed, self.chat_shown, self.barred, self.held = {}, None, None, 0  # these change by themselves, so they are drawn anew
@@ -1409,6 +1410,8 @@ class Life:
         try:
             if k == METRICS:
                 on = self.metrics.toggle()
+                if on:
+                    threading.Thread(target=self.relabel, daemon=True).start()
                 return self.w.set(self.ids[f"k{k}_i"], Tint=plate.tint(VOICE_IS_ON if on else VOICE_OFF))
             if not who.host:
                 return self.events.put((datetime.datetime.now().astimezone(), who, "paper", lambda: self.tell("Это может только мой хост.", polite=True)))
@@ -1421,15 +1424,36 @@ class Life:
     def press(self, who, k):
         """A button of POWER does something only when it is held, see bedside.press()."""
         try:
-            bedside.press(self.w, self.ids, k, LABELS[k], lambda: self.events.put((datetime.datetime.now().astimezone(), who, "paper", lambda: self.renew(POWER[k], who))), words=("Держи: {}", "Держи 3 секунды", "Делаю..."))
+            bedside.press(self.w, self.ids, k, lambda: self.label(k), lambda: self.events.put((datetime.datetime.now().astimezone(), who, "paper", lambda: self.renew(POWER[k], who))), words=("Держи: {}", "Держи 3 секунды", "Делаю..."))
         except Exception as e:  # the world may be gone by then: that is what some of these buttons are for
             if not self.asleep and not self.w.lost:
                 trouble("метрики:", e, 300)
         finally:
             self.pressing = None
 
+    def label(self, k, other=False):
+        """What stands on this button of the board now. other: what would stand there in its other position."""
+        if k == ENGINE_BRANCH:
+            return "Ветка:\nстабильная" if (renew.follows() == renew.STABLE) != other else "Ветка:\nразработка"
+        if k == ENGINE_AUTO:
+            return "Автообновление:\nвключено" if renew.auto() != other else "Автообновление:\nвыключено"
+        return LABELS[k]
+
+    def relabel(self):
+        """The two switches on the board show how things are. The first look at GitHub takes a moment."""
+        try:
+            renew.versions(wait=30)
+            self.w.call("run_batch", ops=[{"tool": "update_component", "args": {"id": self.ids[f"k{k}_t"], "members": {"Content": self.label(k)}}} for k in (ENGINE_BRANCH, ENGINE_AUTO) if f"k{k}_t" in self.ids])
+        except Exception as e:
+            if not self.asleep and not self.w.lost:
+                trouble("метрики:", e, 300)
+
     def renew(self, what, who=None):
         """The host wants this program, Resonite or the whole computer started anew or switched off, or a new version of Resonite. She says so, and keeper.py does it; with her own program it is a good night after which caretaker.py begins anew, or ends."""
+        if what == "engine branch":  # the switch on the board
+            return self.take_branch(renew.LATEST if renew.follows() == renew.STABLE else renew.STABLE, who)
+        if what == "engine auto":
+            return self.by_itself("engine", not renew.auto())
         if what == "engine new":
             return threading.Thread(target=self.renewal, args=(who,), daemon=True).start()
         if what in ("engine", "engine off"):
@@ -1438,7 +1462,7 @@ class Life:
                 self.mouth.finish(12, patient=False)
             self.ends = ANEW if what == "engine" else OVER
             return self.events.put((datetime.datetime.now().astimezone(), who, "good night", None))
-        self.tell("Закрываю Resonite, и он останется закрытым. Я не сплю и жду в консоли, оттуда его можно снова включить." if what == "off" else "Выключаю компьютер. Сначала запишу дневник. Включить его снова можно будет только кнопкой на нём самом." if what == "poweroff" else "Посмотрю, есть ли новая версия Resonite. Если есть, скачаю её, немного посплю и сам вернусь уже в новой." if what == "update" else "Перезапускаю Resonite. Вернусь минуты через две." if what == "restart" else "Перезагружаю компьютер. Сначала запишу дневник, вернусь через несколько минут.", polite=True)
+        self.tell("Закрываю Resonite, и он останется закрытым. Я не сплю и жду в консоли, оттуда его можно снова включить." if what == "off" else "Выключаю компьютер. Сначала запишу дневник. Включить его снова можно будет только кнопкой на нём самом." if what == "poweroff" else "Посмотрю, есть ли новая версия Resonite. Если есть, скачаю её, немного посплю и сам вернусь уже в новой." if what == "update" else "Обновляю и Resonite, и свой движок. Сначала запишу дневник, потом немного посплю и вернусь." if what == "update all" else "Включаю Resonite, это около минуты." if what == "on" else "Перезапускаю Resonite. Вернусь минуты через две." if what == "restart" else "Перезагружаю компьютер. Сначала запишу дневник, вернусь через несколько минут.", polite=True)
         if self.mouth:
             self.mouth.finish(12, patient=False)
         keeper.order(self.flesh.home, what)
@@ -1455,7 +1479,7 @@ class Life:
             trouble("обновление:", e, 300)
             return self.tell("Обновиться не получилось, подробности в консоли. Всё осталось как было.", polite=True)
         if not new and not there:
-            return self.tell("Обновлять нечего: у меня уже самая новая версия движка.", polite=True)
+            return self.tell("Обновлять нечего: у меня движок даже новее последней стабильной версии. Хочешь самое свежее, скажи «перейди на ветку разработки»." if (renew.versions() or {}).get("ahead") else "Обновлять нечего: у меня уже самая новая версия движка.", polite=True)
         self.tell("Есть новая версия моего движка. Запишу дневник, обновлюсь и вернусь через пару минут." if new else "Новая версия движка уже лежит здесь. Запишу дневник и вернусь с ней через пару минут.", polite=True)
         if self.mouth:
             self.mouth.finish(12, patient=False)
@@ -1472,21 +1496,150 @@ class Life:
         self.w.call("update_slot", id=self.ids["root"], parentId="Root", position=dict(zip("xyz", at)), rotation={"x": 0, "y": math.sin(a), "z": 0, "w": math.cos(a)})
         self.tell("Я снова рядом с тобой.", polite=True)
 
+    def take_branch(self, branch, who=None):
+        """From now on this branch of SoulKIT. If it has something newer, she offers it."""
+        renew.choose(branch)
+
+        def look():
+            v = renew.versions(wait=30) or {}
+            self.relabel()
+            out = "Хорошо, теперь я на стабильной ветке: беру только готовые версии." if branch == renew.STABLE else "Хорошо, теперь я на ветке разработки: беру всё самое новое, как только оно написано. Там бывают и ошибки."
+            if v.get("newer"):
+                self.asked_for = "engine new", time.time()
+                out += f" Новая версия уже есть, {renew.spoken(v['newer'])}. Обновиться? Скажи «да»."
+            elif v.get("ahead"):
+                out += " Сейчас у меня новее последней стабильной, назад я не возвращаюсь и просто подожду следующей."
+            self.tell(out, polite=True)
+        threading.Thread(target=look, daemon=True).start()
+
+    def by_itself(self, what, on):
+        """Updates without being asked, on or off. what: engine, resonite or both."""
+        if what in ("engine", "both"):
+            renew.auto(on)
+            threading.Thread(target=self.relabel, daemon=True).start()
+        if what in ("resonite", "both"):
+            keeper.order(self.flesh.home, "auto on" if on else "auto off")
+        self.tell(character.me.gender({("engine", True): "Хорошо, движок SoulKIT я теперь обновляю сама: при запуске, на ночь или когда со мной давно никто не говорит.", ("engine", False): "Хорошо, движок SoulKIT сам больше не обновляется. О новых версиях я расскажу, а решаешь ты.",
+                   ("resonite", True): "Хорошо, Resonite я теперь обновляю сама, когда рядом никого нет.", ("resonite", False): "Хорошо, Resonite сам больше не обновляется. Только помни: у кого версия другая, с тем мы не встретимся в одном мире.",
+                   ("both", True): "Хорошо, теперь и Resonite, и движок SoulKIT обновляются сами, когда я никому не мешаю.", ("both", False): "Хорошо, ни Resonite, ни движок SoulKIT сами больше не обновляются. О новых версиях движка я расскажу."}[what, on]), polite=True)
+
+    def resonite(self):
+        """How she updates her own Resonite: {} if it is not hers to update."""
+        own = self.isk.cfg.get("resonite") or {}
+        return own if own.get("update") else {}
+
+    def itself(self):
+        """What is updated without being asked, in words."""
+        out = "Движок SoulKIT обновляется сам." if renew.auto() else "Движок SoulKIT сам не обновляется, только когда хост попросит."
+        if self.resonite():
+            out += " Resonite обновляется сам." if keeper.state(self.flesh.home).get("auto", True) else " Resonite сам не обновляется."
+        return out
+
+    def offer(self, only=None):
+        """«Обновись»: she looks what there is to update, says what it brings, and asks. only: "engine"."""
+        renew.SEEN["at"] = 0
+        v, own = renew.versions(wait=30), self.resonite() if not only else {}
+        there, new = renew.waits(), bool(own and keeper.state(self.flesh.home).get("new"))
+        brings = self.brings(v["news"][renew.LANG]) if v else ""
+        if v and v["newer"] and new:
+            self.asked_for = "which", time.time()
+            return self.tell("Есть обновление и для Resonite, и для моего движка SoulKIT." + brings + " Обновить и то и то, или что-то одно?", polite=True)
+        if v and v["newer"] or there:
+            self.asked_for = "engine new", time.time()
+            return self.tell((f"Есть новая версия моего движка SoulKIT, {renew.spoken(v['newer'])}." if v and v["newer"] else "Новая версия моего движка SoulKIT уже лежит здесь.") + brings + (" Для Resonite ничего нового нет." if own else "") + " Обновиться? Скажи «да».", polite=True)
+        if new:
+            self.asked_for = "update", time.time()
+            return self.tell("Есть новая версия Resonite, а движок у меня самый новый. Обновить Resonite? Скажи «да».", polite=True)
+        if not v:
+            return self.tell("GitHub не отвечает, так что про движок я сейчас не знаю." + (" Для Resonite ничего нового нет." if own else ""), polite=True)
+        self.tell(("Обновлять нечего: у меня движок даже новее последней стабильной версии. Хочешь самое свежее, скажи «перейди на ветку разработки»." if v["ahead"] else "Обновлять нечего: движок SoulKIT у меня самый новый.") + (" И для Resonite ничего нового нет." if own else ""), polite=True)
+
+    @staticmethod
+    def brings(news, most=3):
+        """What is new, in one breath."""
+        return (" Что нового: " + "; ".join(x.rstrip(".") for x in news[:most]) + (f"; и ещё {len(news) - most}" if len(news) > most else "") + ".") if news else ""
+
+    def announce(self, what):
+        """By herself, once: what the update has brought, or that there is one."""
+        if what == "brought":
+            news = renew.brought()
+            return news and self.tell("У меня обновился движок!" + self.brings(news) + " Хочешь подробнее, спроси.", polite=True)
+        v = renew.versions(wait=30)
+        if v and v["newer"] and renew.note("told") != v["newer"]:
+            renew.note("told", v["newer"])
+            self.tell(f"Кстати, вышла новая версия моего движка SoulKIT, {renew.spoken(v['newer'])}." + self.brings(v["news"][renew.LANG]) + " Захочешь, скажи «обнови движок».", polite=True)
+
+    def version(self, text):
+        """For her answer, when somebody speaks of versions and updates."""
+        if not orders.VERSIONS.search(text):
+            return ""
+        v = renew.versions(wait=4)
+        out = "Сведения о твоём движке, на случай, если речь о нём (если нет, молчи об этом): твой движок это программа SoulKIT. "
+        out += f"Сейчас у тебя версия {v['used'] or 'своя, не с GitHub'}; последняя стабильная {v['stable'] or 'ещё не вышла'}; самая новая из разработки {v['latest']}. Ты на ветке: {'стабильная' if v['branch'] == renew.STABLE else 'разработка'}. " + (f"Можно обновиться до {v['newer']}." + self.brings(v["news"][renew.LANG], 8) + " " if v["newer"] else "Обновлять сейчас нечего. ") if v else "Какие версии есть на GitHub, сейчас узнать не вышло. "
+        if have := renew.here()[:8]:
+            out += "Чему ты научилась с последними обновлениями, сначала самое новое: " + "; ".join(x.rstrip(".") for x in have) + ". "
+        return character.me.gender(out + self.itself()) + " Хосту достаточно сказать «обнови движок», «перейди на стабильную ветку», «перейди на ветку разработки», «включи автообновление» или «выключи автообновление», и программа это сделает; сама ты этого в ответе не обещай.\n"
+
     def wants(self, who, text):
-        """The host asks for a respawn or a restart in words, and says yes when a restart needs it. Returns whether that was it."""
+        """The host orders in words what the buttons on the board do, see orders.py, and says yes when it needs that. Returns whether that was it."""
         if who.host and keeper.asked(text) == "respawn":
             self.respawn()
             return True
-        if not (who.host and self.isk.cfg.get("resonite")):
+        may, own, me = who.host or people.is_console(who), self.isk.cfg.get("resonite"), character.me
+        sure, self.asked_for = (self.asked_for, (None, 0)) if may else ((None, 0), self.asked_for)
+        if sure[0] and time.time() - sure[1] < 120:
+            if sure[0] in ("which", "auto on?", "auto off?"):
+                if (one := orders.picks(text)) == "no":
+                    self.tell("Хорошо, ничего не меняю.", polite=True)
+                    return True
+                if one:
+                    if sure[0] == "which":
+                        self.renew({"both": "update all", "engine": "engine new", "resonite": "update"}[one], who)
+                    else:
+                        self.by_itself(one, sure[0] == "auto on?")
+                    return True
+            elif keeper.YES.search(text):
+                self.renew(sure[0], who)
+                return True
+        what = None if self.isk.stories.inside(self.isk.people.key(who), text) else orders.asked(text, (*me.cases, me.latin))
+        what = what or own and keeper.asked(text) or None
+        if not what or not may:
+            if what and what not in ("which", "auto status", "update", "both"):
+                self.tell("Это может только мой хост.", polite=True)
+                return True
             return False
-        sure, self.asked_for = self.asked_for, (None, 0)
-        if sure[0] and time.time() - sure[1] < 90 and keeper.YES.search(text):
-            self.renew(sure[0])
-            return True
-        if not (what := keeper.asked(text)) or what == "update" and not self.isk.cfg["resonite"].get("update"):
-            return False
-        self.asked_for = what, time.time()
-        self.tell("Обновить мой Resonite? Если есть новая версия, я ненадолго усну. Скажи «да»." if what == "update" else "Перезапустить мой Resonite? Скажи «да»." if what == "restart" else "Перезагрузить весь компьютер, на котором я живу? Скажи «да».", polite=True)
+        if what == "auto status":
+            self.tell(self.itself(), polite=True)
+        elif what.startswith("auto"):
+            _, which, on = what.split()
+            if which == "?":
+                which = "?" if self.resonite() else "engine"
+            if which in ("resonite", "both") and not self.resonite():
+                if which == "resonite":
+                    self.tell("Мой Resonite это твой Resonite, его обновляет Steam. Обновлять я умею только свой движок SoulKIT.", polite=True)
+                    return True
+                which = "engine"
+            if which == "?":
+                self.asked_for = f"auto {on}?", time.time()
+                self.tell("Для чего: для движка SoulKIT, для Resonite, или и то и то?", polite=True)
+            else:
+                self.by_itself(which, on == "on")
+        elif what.startswith("branch"):
+            self.take_branch(what.split()[1], who)
+        elif what in ("which", "engine new") or what == "both" and not self.resonite():
+            threading.Thread(target=self.offer, args=("engine" if what == "engine new" else None,), daemon=True).start()
+        elif what in ("engine", "engine off"):
+            self.asked_for = what, time.time()
+            self.tell("Перезапустить мой движок? Я запишу дневник и вернусь через пару минут. Скажи «да»." if what == "engine" else "Выключить меня совсем? Включить снова можно будет только на компьютере, где я живу. Скажи «да».", polite=True)
+        elif not own or what == "update" and not self.resonite():
+            self.tell("Этого я не могу: я живу в твоём Resonite, на твоём компьютере, и управляю только своим движком. Его я умею перезапустить, обновить и выключить.", polite=True)
+        elif what == "on":
+            self.renew(what, who)
+        else:
+            what = "update all" if what == "both" else what
+            self.asked_for = what, time.time()
+            self.tell({"update": "Обновить мой Resonite? Если есть новая версия, я ненадолго усну. Скажи «да».", "update all": "Обновить и мой Resonite, и мой движок? Я ненадолго усну и вернусь. Скажи «да».", "restart": "Перезапустить мой Resonite? Скажи «да».", "off": "Закрыть мой Resonite? Из этого мира я тогда исчезну и буду ждать в консоли. Скажи «да».",
+                       "reboot": "Перезагрузить весь компьютер, на котором я живу? Скажи «да».", "poweroff": "Выключить весь компьютер, на котором я живу? Включить его потом можно только кнопкой на нём самом. Скажи «да»."}[what], polite=True)
         return True
 
     def ail(self, what, much):
@@ -2326,7 +2479,7 @@ class Life:
             asked_for = None
         self.isk.aside = ("" if not wish or not key else "Тебя просят остановить музыку, и шкатулка уже замолчала.\n" if wish == "stop" else
                           f"Тебя просят сыграть. Сразу после твоего ответа шкатулка сама заиграет «{self.box.tunes[key]['name']}». Ответь одним коротким предложением, без нот и пения.\n")
-        self.isk.aside += (metrics.feeling(self.vitals) * (not self.isk.stories.inside(self.isk.people.key(who), text)) + metrics.note(text, self.isk.cfg) if not aside and self.isk.can("metrics") else "") + (board.status(self.hands.job, len(self.hands.line)) if self.hands else "") + self.company(who) + self.hour(who) + ("" if aside or text == chat.NOW else (homeworld.about(text, self.lang) if self.isk.cfg.get("world_notes", True) else "") + (self.lesson(who, text) or (self.isk.radio.note(self.isk.people.key(who), text, self.lang) if self.isk.can("radio") else ""))) + noted + placed + aside + (asked_for[2] if asked_for else "") + ("" if aside or not here or not self.gallery or not self.isk.can("showing") else self.gallery.note(text, who))
+        self.isk.aside += (metrics.feeling(self.vitals) * (not self.isk.stories.inside(self.isk.people.key(who), text)) + metrics.note(text, self.isk.cfg) if not aside and self.isk.can("metrics") else "") + ("" if aside or text == chat.NOW else self.version(text)) + (board.status(self.hands.job, len(self.hands.line)) if self.hands else "") + self.company(who) + self.hour(who) + ("" if aside or text == chat.NOW else (homeworld.about(text, self.lang) if self.isk.cfg.get("world_notes", True) else "") + (self.lesson(who, text) or (self.isk.radio.note(self.isk.people.key(who), text, self.lang) if self.isk.can("radio") else ""))) + noted + placed + aside + (asked_for[2] if asked_for else "") + ("" if aside or not here or not self.gallery or not self.isk.can("showing") else self.gallery.note(text, who))
         lies, self.lying, self.isk.dish = self.lying, None, None
         if lies and not shot and (not lies["before"] or not self.isk.stories.inside(self.isk.people.key(who), text)):
             self.isk.aside += plate.note(lies)
@@ -3372,7 +3525,7 @@ class Life:
                 self.w.call("run_batch", ops=[{"tool": "update_slot", "args": {"id": self.ids[k], "active": False}} for k in ("metrics", "plate_at", *(("tag",) if self.real else ())) if k in self.ids])
             else:
                 board_ = {}
-            bedside.lies(self.w.name, self.ids["root"], NAME, round(y("tag") - y("root") + .55, 2), board_, {k: (what, LABELS[k]) for k, what in POWER.items() if f"k{k}_t" in board_})
+            bedside.lies(self.w.name, self.ids["root"], NAME, round(y("tag") - y("root") + .55, 2), board_, {k: (what, self.label(k), *([self.label(k, True)] if k in (ENGINE_BRANCH, ENGINE_AUTO) else [])) for k, what in POWER.items() if f"k{k}_t" in board_})
         except (Gone, OSError, KeyError, TypeError) as e:
             trouble("сон в мире, не вышло:", e)
             return self.vanish()
@@ -3621,8 +3774,9 @@ class House:
         if first.casefold() in metrics.SWITCH:
             r = metrics.Reader(self.selves["ru"].cfg)
             r.read()
+            renew.versions(wait=30)
             time.sleep(.5)
-            return print("метрики:", "\n".join(f"{n}: {v}{' (много!)' if bad else ''}" for n, v, _, bad in r.read()), flush=True)
+            return print("метрики:", "\n".join(f"{n}: {v}{' (много!)' if bad else ''}" for n, v, _, bad in metrics.board(r)), flush=True)
         if words.casefold() in grim.SWITCH:  # only here: nothing that is said to her in the world comes this way
             now = self.grim.switch()
             where = f"в мире «{self.life.w.name}»" if self.outside else "в консоли"
@@ -3686,6 +3840,7 @@ class House:
             if self.outside:
                 before = None
                 self.ails()
+                self.renews()
                 if self.real and not self.moving and self.life and not self.life.w.lost and (front := caretaker.world(own=True, host=self.selves["ru"].cfg.get("host_id"))) and front != self.life.w.name:
                     away = away + 1 if front == elsewhere else 1  # another world came to the front: seen twice, for it may only have been renamed
                     elsewhere = front
@@ -3703,6 +3858,7 @@ class House:
                     self.warned = at
                     self.give((datetime.datetime.now().astimezone(), Who(console.WHO, people.CONSOLE), "paper", lambda: self.life.tell("Мне скоро нужно перезапустить Resonite, иначе ему не хватит памяти. Через пару минут этот мир закроется, а минуты через две после этого я вернусь.", polite=True)))
             else:
+                self.renews()
                 now = caretaker.world(own=True, host=self.selves["ru"].cfg.get("host_id")) if self.real else caretaker.world()
                 if self.real and now and now != self.ready and not caretaker.dressed(now):  # his body is still on its way, or the keeper gets him a new one
                     bare = bare or time.time()
@@ -3757,6 +3913,36 @@ class House:
         self.vitals.said = time.time()
         print(f"метрики: плохо, {bad[0]} {bad[1]:.0f}", flush=True)
         self.give((datetime.datetime.now().astimezone(), Who(console.WHO, people.CONSOLE), "paper", lambda: self.life.ail(*bad)))
+
+    looks = 0  # when she looks next for a new version of SoulKIT
+
+    def renews(self):
+        """What a new version of her engine brings, or that there is one: she says it to the host once. With the automatic updates on she takes it, when nobody has spoken to her for a while. "update_news": false in config.json: none of this, and no look at GitHub that nobody asked for."""
+        life, now = self.life, time.time()
+        if not life or os.environ.get("SOULKIT_OFFLINE") or self.selves["ru"].cfg.get("update_news") is False:
+            return
+        if now >= self.looks:
+            self.looks = now + LOOKS
+            renew.SEEN["at"] = 0
+            renew.versions()
+        if life.asleep or life.busy() or life.isk.grave or self.moving or not (what := renew.unsaid()):
+            return
+        me = datetime.datetime.now().astimezone(), Who(console.WHO, people.CONSOLE), "paper"
+        if what == "newer" and renew.auto():
+            if now - life.last > QUIET and renew.note("tried") != (new := renew.SEEN["what"]["newer"]):
+                renew.note("tried", new)  # once: if it does not work, a person has to look
+                self.give((*me, lambda: self.life.renew("engine new")))
+            return
+        if not self.outside:
+            if now - life.rested.timestamp() < 120:  # she may be on her way into the world
+                return
+        else:
+            try:
+                if now - life.entered < 20 or not any(u.get("id") == life.w.host if self.real else u["isLocal"] and u.get("present", True) for u in life.w.call("users")["users"]):
+                    return
+            except Gone:
+                return
+        self.give((*me, lambda: self.life.announce(what)))
 
     # the main thread
 

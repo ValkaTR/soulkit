@@ -160,7 +160,7 @@ WAKES = "Просыпаюсь...\nWaking up..."
 
 
 def lies(world, root, name, high, ids=None, power=None):
-    """live.py: the body stays in the world, asleep, or what stood beside a real user. name: of its slot; high: metres from its feet to the middle of the sign; ids, power: see Board."""
+    """live.py: the body stays in the world, asleep, or what stood beside a real user. name: of its slot; high: metres from its feet to the middle of the sign; ids: see Board; power: {button: (what it asks for, what stands on it, and for a switch what stands on it in its other position)}."""
     FILE.write_text(json.dumps({"world": world, "root": root, "name": name, "high": high, "ids": ids or {}, "power": power or {}}))
 
 
@@ -187,7 +187,7 @@ def press(w, ids, k, label, done, rest=6, words=HELD):
     else:
         paint(0, words[1])
         time.sleep(1.5)
-    paint(0, label)
+    paint(0, label() if callable(label) else label)
 
 
 class Board:
@@ -259,9 +259,14 @@ class Board:
         who = (self.members(self.ids["chooser"])["Reference"].get("target") or {}).get("$ref")
         if not who or who != self.host():
             return None
-        what, label = self.power[k]
+        what, *labels = self.power[k]
         wish = []
-        press(self, self.ids, k, label, lambda: wish.append(what), rest=0)
+
+        def done():
+            wish.append(what)
+            labels.reverse()  # a switch shows its other side now
+            self.power[k] = [what, *labels]
+        press(self, self.ids, k, lambda: labels[0], done, rest=0)
         return wish[0] if wish else None
 
     def host(self):

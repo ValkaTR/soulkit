@@ -58,13 +58,27 @@ def beat():
         pass
 
 
-def renewed():
-    """The newest code, see renew.py. Whatever happens there, she wakes up again."""
+def renewed(itself=False):
+    """The newest code, see renew.py. Whatever happens there, she wakes up again. itself: only if she is to take updates without being asked. Returns whether something has changed."""
     try:
         import renew
-        renew.now(say)
+        return (not itself or renew.auto() and not os.environ.get("SOULKIT_OFFLINE")) and renew.now(say)
     except Exception as e:
         say(f"не обновилась: {e!r}"[:300])
+        return False
+
+
+def switched(wish):
+    """A switch on the board, while she sleeps: the other branch, or updates by herself. Returns whether it was one."""
+    if wish not in ("engine branch", "engine auto"):
+        return False
+    import renew
+    if wish == "engine auto":
+        say("автообновление движка " + ("включено" if renew.auto(not renew.auto()) else "выключено"))
+    else:
+        b = renew.choose(renew.LATEST if renew.follows() == renew.STABLE else renew.STABLE)
+        say("ветка обновлений: " + ("стабильная" if b == renew.STABLE else "разработка"))
+    return True
 
 
 class Caretaker:
@@ -79,7 +93,7 @@ class Caretaker:
         beat()
         while (code := self.child.poll()) is None:
             time.sleep(1)
-            if self.keeper and (self.keeper.wants_reboot or self.keeper.wants_nap) and not asked:
+            if self.keeper and (self.keeper.wants_reboot or self.keeper.wants_nap or getattr(self.keeper, "wants_engine", None)) and not asked:
                 asked = time.time()
                 self.child.terminate()
             try:
@@ -112,7 +126,16 @@ class Caretaker:
                 continue  # it did not work: awake again
             if self.keeper and self.keeper.wants_nap and not self.end.is_set():
                 self.keeper.nap()
+                if getattr(self.keeper, "both", False):  # Resonite and SoulKIT
+                    self.keeper.both = False
+                    renewed()
+                    return ANEW
                 continue
+            if (wish := getattr(self.keeper, "wants_engine", None)) and not self.end.is_set():  # asked for in the Contacts tab
+                self.keeper.wants_engine = None
+                if wish == "engine new":
+                    renewed()
+                return ANEW if wish != "engine off" else 0
             if code == NEWER and not self.end.is_set():
                 renewed()
                 return ANEW
@@ -120,9 +143,12 @@ class Caretaker:
                 return code
             if code == OVER:  # not even asleep: this program ends too
                 return 0
+            fresh = code == 0 and not self.end.is_set() and renewed(itself=True)
             if code == 0 and self.keeper and not self.end.is_set():
                 if self.keeper.dream(self.end):
                     say("просыпается")
+                    if fresh:
+                        return ANEW
                     continue
                 if getattr(self.keeper, "wish", None) and not self.end.is_set():  # a button on his board
                     if self.keeper.wish == "engine new":
@@ -134,6 +160,8 @@ class Caretaker:
             if (code == 0 or code == 1 and slept) and not self.keeper and not self.end.is_set():  # 1: somebody else is awake now, she has said so
                 slept = self.slumber()
                 if slept == ANEW:
+                    return ANEW
+                if slept and fresh:
                     return ANEW
                 if slept:
                     continue
@@ -172,7 +200,7 @@ class Caretaker:
                         keys = False
                         if not nest.root:
                             return False
-                if wish := board.look():
+                if (wish := board.look()) and not switched(wish):
                     say({"engine": "начинаю заново", "engine new": "смотрю, есть ли новая версия", "engine off": "выключаюсь"}.get(wish, wish))
                     if wish == "engine new":
                         renewed()
@@ -235,6 +263,8 @@ def welcome(options):
 
 if __name__ == "__main__":
     console.start()
+    if renewed(itself=True):
+        os.execv(sys.executable, [sys.executable, "-u", str(HERE / "caretaker.py"), *sys.argv[1:]])
     c = Caretaker(sys.argv[1:])
     if (known := whose(sys.argv[1:])) and (known[1].get("resonite") or {}).get("command"):
         import keeper

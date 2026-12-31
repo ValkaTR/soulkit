@@ -129,6 +129,15 @@ There are no commands to learn. Talk as you would to somebody, in your own words
 | *Where is the locator JO62QM?* | Country, nearest town, distance |
 | *What does QTH mean?* | Q-codes, spelling, PMR channels |
 
+### About itself
+
+| You say or do | What happens |
+|---|---|
+| *How do I install a friend like you?* | Leads you through it, one step at a time, from the real manual |
+| *Any updates?* · *Update yourself* | For the host: looks, says what is new and asks. [More](#versions-and-updating) |
+| *Restart yourself* · *Shut down* | For the host, after a *yes*. With an account of its own also *restart Resonite* and *shut down the computer* |
+| *What version are you?* · *What's new?* | Its version, the newest one, and what it has learned |
+
 ### Big questions and boundaries
 
 | You say or do | What happens |
@@ -206,9 +215,34 @@ There is no web browser in VR, so let your character look things up. Pick one of
 
 Then say "google it". Everybody calls it that, but it is not Google, and if you ask, the character will tell you so. Only the words of the search leave your computer: nothing from secret talks and no names of people it knows.
 
-### Updating
+### Versions and updating
 
-The host opens **Metrics** and holds **Update** next to **Engine** for three seconds. If there is a new version on GitHub, the character writes the diary, updates and comes back in a few minutes. Your settings, your characters and everything they remember stay as they are; the files that were replaced are kept in `.update/`. Without Resonite: `.venv/bin/python renew.py now` while nobody is awake.
+**Version 1.0 is already an older one.** The commands above bring the newest development version: everything that is new, now and then with a bug. If you would rather have the finished version, take it like this:
+
+    git clone -b v1.0 https://github.com/ValkaTR/soulkit.git
+
+New since 1.0, in short ([all of it](NEWS.md)):
+
+- directions and coordinates, a small compass, "teleport 5 meters north"
+- googling, with a free key or your own search server
+- an inventory of its own for things from the plate
+- updates with a button, by word or by themselves; two branches to choose from
+- restarting, updating and shutting down by voice or text
+- the character explains how to set up SoulKIT, step by step
+
+From now on you need no commands for an update. Say it to the character, or open **Metrics** and hold a button for three seconds:
+
+| You say | Button | What happens |
+|---|---|---|
+| *Any updates?* · *Update yourself* | **Update** | Looks on GitHub, says what is new, asks, writes the diary, updates and comes back in a few minutes |
+| *Switch to stable* | **Branch** | Only finished versions |
+| *Switch to the development branch* | **Branch** | Everything new at once |
+| *Enable auto updates* · *Disable auto updates* | **Auto update** | By itself: at the start, for the night, or when nobody has talked for half an hour. Off until you want it |
+| *What version are you?* · *What's new?* | | Tells you |
+
+The board shows your version, the last stable one and the newest from development. If there is something new, the character mentions it once (`"update_news": false` in `config.json` stops that, and the look at GitHub every six hours). Your settings, your characters and everything they remember stay as they are; the files that were replaced are kept in `.update/`.
+
+Version 1.0 itself has no such button yet. Bring it to the newest version once by hand, while nobody is awake: `git clone https://github.com/ValkaTR/soulkit.git newer`, then `python3 newer/renew.py branch latest soulkit` and `python3 newer/renew.py now soulkit`, where `soulkit` is your folder.
 
 ## A character of your own
 

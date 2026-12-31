@@ -12,5 +12,14 @@
 "не обновилась, всё осталось как было: {0}": "not updated, everything is as it was: {0}",
 "новая версия на месте, файлов: {0}": "the new version is in place, files: {0}",
 ", старые лежат в .update": ", the old ones are in .update",
-"  {0}: оставлен твой, новый от него слишком отличается": "  {0}: yours is kept, the new one differs too much from it"
+"  {0}: оставлен твой, новый от него слишком отличается": "  {0}: yours is kept, the new one differs too much from it",
+"русская": "english",
+"от {0}": "of {0}",
+"McpLink.dll повреждён, мод остался прежним": "McpLink.dll is damaged, the mod stays as it was",
+"новый мод McpLink на месте, он заработает, когда Resonite запустится заново": "the new mod McpLink is in place, it works once Resonite has been started anew",
+"мод McpLink не обновился: {0}": "the mod McpLink was not updated: {0}",
+"своя сборка": "own build",
+"Стабильная": "Stable",
+"ещё нет": "none yet",
+"Разработка": "Development"
 }

@@ -130,7 +130,7 @@ assert k.write("перезагрузи компьютер") == [RU["sure"]] and 
 k.write("reboot your PC"); assert k.sent == [EN["sure"]] and k.write("yes") == [EN["reboot"]] and k.wants_reboot; k.wants_reboot = None
 
 # the update
-assert k.write("обновись") == [RU["update"], RU["fresh"]] and k.did == ["fetch"] and not k.wants_nap
+assert k.write("обнови Resonite") == [RU["update"], RU["fresh"]] and k.did == ["fetch"] and not k.wants_nap
 k.words = "login needed"; assert k.write("обнови Resonite")[-1] == RU["login"]
 k.words = "ready"; k.write("обнови Resonite"); assert k.wants_nap and k.state["new"]
 

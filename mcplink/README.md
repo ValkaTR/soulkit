@@ -15,7 +15,7 @@ Do not replace it with the original one: the program needs the tools below, and 
 `soulkit.patch` adds:
 
 - a voice recorder for one named person, started by a button and 60 seconds long at most, and a "virtual ear" for the sounds of the world, without people
-- tools for the Contacts tab
+- tools for the Contacts tab, and one that closes a world the character has left
 - a user picked up by a laser stays upright in the hand
 - **requests from web pages are refused.** Without this, any page open in your browser could call the tools of the mod
 - built for .NET 11, and without hot reload

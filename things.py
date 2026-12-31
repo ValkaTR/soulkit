@@ -1,6 +1,6 @@
 """Her own inventory: «сохрани это себе» for whatever lies on her plate, «достань лампу» later, in any world.
 
-A thing is kept as a file of Resonite's own kind (.resonitepackage, with its pictures and sounds inside), in things/ of her folder, never in anybody's cloud. The inventory of the host is neither read nor written.
+A thing is kept as a file of Resonite's own kind (.resonitepackage, with its pictures and sounds inside), in MyObjectBank/ of her folder, never in anybody's cloud. The inventory of the host is neither read nor written.
 Not kept: what its maker does not let out of Resonite (License), protected avatars, and what is too heavy. What was given to her in secret is only shown to whoever gave it, when they are alone.
 Both her selves share it, as they share the body. Whoever put a thing there, and the host, may have it thrown away; «Забудь меня» does so too.
 The tool is only offered when the words sound like it, for it costs room in her mind, see called()."""
@@ -8,7 +8,7 @@ import datetime, json, os, pathlib, re, threading, time
 import character
 from trouble import trouble
 
-NAME = "inventory"
+NAME, FOLDER = "inventory", "MyObjectBank"
 MOST, HEAVY, ALL = 200, 100_000_000, 4_000_000_000  # things; bytes of one; bytes of all
 REACH, DOWN, PATIENCE = .8, .35, 50_000  # metres before whoever asked, and below their eyes; milliseconds for packing
 CALLED = re.compile(r"инвентар|\bсохрани|\bсохранить|\bсохранишь|\bоставь (?:это |её |его )?себе|\bзабери\b|возьми (?:это |её |его )?себе|\bприбереги|\bположи\b.{0,20}\bсебе|\bполк[аеиу]\b|\bдостань|\bдостать|\bдостанешь|\bвытащи|\bверни мо|\bзагрузи|\bзаспавни|\bотдай|\bвыложи|\bвыброси|\bчто у тебя (?:есть|там|лежит)|\binventor|\bsave\b|\bkeep (?:it|this|that)\b|\bstore\b|\btake (?:it |this |that )?out\b|\bbring back|\bgive .{0,20}back|\bload\b|\bspawn (?:me |us )?(?:a|an|the|my)\b|\bput .{0,20}away\b|\bthrow .{0,20}away\b|\bwhat do you have", re.I)
@@ -43,7 +43,16 @@ class Things:
 
     @property
     def folder(self):
-        return self.home / "things"
+        new, old = self.home / FOLDER, self.home / "things"  # its name until 2026-12-31
+        if (old / "things.json").exists() and not new.exists():
+            os.rename(old, new)
+        return new
+
+    def begin(self):
+        """The folder, which git is not to look into."""
+        self.folder.mkdir(mode=0o700, parents=True, exist_ok=True)
+        if not (self.folder / ".gitignore").exists():
+            (self.folder / ".gitignore").write_text("*\n")
 
     def load(self):
         try:
@@ -119,7 +128,7 @@ class Things:
             name = next(f"{name} {n}" for n in range(2, MOST + 3) if plain(f"{name} {n}") not in taken)
         on = plate.table.on if plate.table else None  # a picture is made small there: its own size is the one from before
         t = on["was"]["global"] if on and on["id"] == thing else self.w.call("get_slot_transform", id=thing)["global"]
-        self.folder.mkdir(mode=0o700, exist_ok=True)
+        self.begin()
         file = self.folder / f"{time.strftime('%Y-%m-%d_%H-%M-%S')}-{time.time_ns() // 1000 % 10**6:06}.resonitepackage"
         try:
             self.w.call("export_package", id=thing, path=str(file), timeoutMs=PATIENCE)

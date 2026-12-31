@@ -1,11 +1,15 @@
 """«Обновить» beside «Движок» on the board of metrics.py: the newest code from GitHub, without losing anything that is yours.
 
 look() fetches and works out what would change; apply() does it, called by caretaker.py while nobody is awake. Two kinds of folders:
-- a clone (git clone …): it follows the branch it was cloned from. What you changed yourself is merged: your settings and characters keep your values and get what is new.
+- a clone (git clone …): it follows the repository it was cloned from. What you changed yourself is merged: your settings and characters keep your values and get what is new.
 - a plain folder without that (a ZIP, or a copy that somebody sends): the published history lies in ~/.cache/soulkit/engine.git. Only code is renewed there; settings, characters, worlds and papers stay as they are.
+Two branches, switched on the board or in words, see choose(): "stable" takes only finished versions (v1.0, v1.1 …), "latest" everything as it is written. Until somebody chooses, whoever has a finished version stays with those, and whoever has newer code follows it.
+versions() is what the board shows. With auto() she renews herself: at the start, at good night, or when nobody has spoken for a while.
 Nothing unknown is ever overwritten: code that was never published, so somebody's own or newer, stops the whole update before the first file. What is replaced goes to .update/, the last three times.
-New parts for Python (requirements.txt) are installed first. Nothing of yours leaves this PC: it only downloads."""
-import hashlib, json, os, pathlib, re, shutil, subprocess, sys, tempfile, time
+New parts for Python (requirements.txt) are installed first. A new McpLink goes into Resonite too, if there is one of ours. Nothing of yours leaves this PC: it only downloads.
+
+  python renew.py [now | branch stable | branch latest | auto on | auto off] [FOLDER]      FOLDER: another SoulKIT on this PC; without a word before it only looks"""
+import datetime, hashlib, json, os, pathlib, re, shutil, subprocess, sys, tempfile, threading, time
 
 HERE = pathlib.Path(__file__).resolve().parent
 URL, BRANCH = "https://github.com/ValkaTR/soulkit.git", "main"
@@ -14,6 +18,13 @@ PATIENCE, KEEP, BEGUN = 90, 3, time.time()  # seconds for the download; how many
 OURS = re.compile(r"^(?:config\.json|\.gitignore|README[^/]*|claude_rules\.md|radio/README\.md|tests/test_homeworld\.py|(?:characters|world|docs)/.*)$")  # not touched in a plain folder
 CODE = re.compile(r"\.(?:py|sh)$")
 UPSTREAM = "@{upstream}"
+CORE = re.compile(r"^(?:[^/]+\.py|lang/[^/]+/[^/]+\.json)$")  # what makes a version, in a plain folder
+VERSION = re.compile(r"^v\d+(?:\.\d+)+$")
+STABLE, LATEST = "stable", "latest"
+FRESH = 600  # seconds for which versions() believes what it knows
+LANG = {"русская": "ru", "english": "en"}["русская"]
+NEWS = {"ru": "NEWS.ru.md", "en": "NEWS.md"}  # what is new, in short words for people: one line starting with "- " each, the newest first; lines are only ever added
+MODS = "9f2abb7b9a9b", "2481a2b73608"  # older builds of our McpLink, by the beginning of their sum: the one of before the first release, and v1.0
 
 
 class Stuck(Exception):
@@ -52,11 +63,160 @@ def fetch(mine):
                 git("clone", "-q", "--bare", "--single-branch", "-b", BRANCH, URL, f"{d}/engine.git", at=CACHE.parent)
                 os.replace(f"{d}/engine.git", CACHE)
         else:
-            git("fetch", "-q", URL, f"+refs/heads/{BRANCH}:refs/heads/{BRANCH}", at=CACHE)
+            git("fetch", "-q", URL, f"+refs/heads/{BRANCH}:refs/heads/{BRANCH}", "+refs/tags/*:refs/tags/*", at=CACHE)
         return CACHE, git("rev-parse", f"refs/heads/{BRANCH}", at=CACHE).strip()
     except subprocess.CalledProcessError as e:
         print("обновление:", e.stderr, flush=True)
         raise Stuck("GitHub не отвечает") from None
+
+
+def note(name, new=None):
+    """A small file of its own in .update/: which branch, whether by herself, and what she has told already."""
+    f = HERE / ".update" / name
+    if new is not None:
+        f.parent.mkdir(mode=0o700, exist_ok=True)
+        f.write_text(new + "\n")
+        return new
+    try:
+        return f.read_text().strip()
+    except OSError:
+        return ""
+
+
+def auto(on=None):
+    """Whether she renews herself without being asked; on: from now on."""
+    return note("auto", None if on is None else "on" if on else "off") == "on"
+
+
+def older(a, b, at):
+    """Whether a is an ancestor of b, or b itself."""
+    return bool(a and b) and git("merge-base", a, b, at=at, fine=(0, 1)).strip() == a
+
+
+def stable(at, latest):
+    """The newest finished version in this history, or None."""
+    tag = next((t for t in git("tag", "-l", "v*", "--merged", latest, "--sort=-v:refname", at=at).split() if VERSION.match(t)), None)
+    return git("rev-parse", tag + "^{commit}", at=at).strip() if tag else None
+
+
+def standing(at, latest, mine):
+    """Which published version lies here, or None: somebody's own."""
+    if mine:
+        return git("rev-parse", "HEAD").strip()
+    have = {}
+    for f in (*HERE.glob("*.py"), *HERE.glob("lang/*/*.json")):
+        have[f.relative_to(HERE).as_posix()] = sha(f.read_bytes())
+    for c in git("rev-list", latest, at=at).split():
+        core = {n: b for b, n in (re.match(r"\d+ \w+ (\w+)\t(.*)", x).groups() for x in git("ls-tree", "-r", c, at=at).splitlines()) if CORE.match(n)}
+        if core and all(have.get(n) == b for n, b in core.items()):
+            return c
+    return None
+
+
+def branch(used, first, at):
+    """The one somebody has chosen, or the one that fits what lies here."""
+    if (b := note("branch")) in (STABLE, LATEST):
+        return b
+    return STABLE if first and older(used, first, at) else LATEST
+
+
+def named(commit, at):
+    """«v1.0 + 7 · 31.12.2026», for people."""
+    if not commit:
+        return ""
+    m = re.match(r"(v[\d.]+)(?:-(\d+)-g\w+)?$", git("describe", "--tags", "--match", "v*", commit, at=at, fine=(0, 128)).strip())
+    day = datetime.date.fromisoformat(git("log", "-1", "--format=%cs", commit, at=at).strip())
+    return (m[1] + (f" + {m[2]}" if m[2] else "") if m else commit[:7]) + f" · {day:%d.%m.%Y}"
+
+
+def lines(text):
+    return [x[2:].strip() for x in text.splitlines() if x.startswith("- ")]
+
+
+def here():
+    """What is new in the versions that lie here, the newest first."""
+    try:
+        return lines((HERE / NEWS[LANG]).read_text(encoding="utf-8"))
+    except OSError:
+        return []
+
+
+def brought():
+    """After an update, once: what it has brought, or []. Whoever has just installed her gets none, for them everything is new."""
+    all_, was = here(), note("news")
+    if was != str(len(all_)):
+        note("news", str(len(all_)))
+    return all_[:max(0, len(all_) - int(was))] if was.isdecimal() else []
+
+
+def compared():
+    """{"used", "stable", "latest": names or "", "branch", "newer": the name of the version an update would bring, or "", "ahead": newer than the newest finished one, and follows only those, "news": {language: what is new in it, in short lines}}"""
+    mine = clone()
+    at, latest = fetch(mine)
+    first, used = stable(at, latest), standing(at, latest, mine)
+    b = branch(used, first, at)
+    to = first if b == STABLE and first else latest
+    there = {k: lines(git("show", f"{to}:{f}", at=at, fine=(0, 128))) for k, f in NEWS.items()}
+    return {"news": {k: x[:max(0, len(x) - len(here()))] for k, x in there.items()}, "used": named(used, at), "stable": named(first, at), "latest": named(latest, at), "branch": b,
+            "newer": "" if (HERE / ".git").is_file() or older(to, used, at) else named(to, at), "ahead": to != used and older(to, used, at)}
+
+
+SEEN = {"at": 0, "what": None}  # what versions() knows, and since when
+ONCE = threading.Lock()
+
+
+def versions(wait=0):
+    """compared(), or None as long as nothing is known. It looks in the background; wait: whoever asks has so many seconds for it."""
+    def find():
+        with ONCE:
+            if time.time() - SEEN["at"] < FRESH:
+                return
+            try:
+                what = compared()
+            except Exception as e:  # no internet, no git: what was known stays
+                print("версии:", str(e)[:200] or repr(e)[:200], flush=True)
+                what = SEEN["what"]
+            SEEN.update(at=time.time(), what=what)
+    if time.time() - SEEN["at"] >= FRESH and not os.environ.get("SOULKIT_OFFLINE"):
+        t = threading.Thread(target=find, daemon=True)
+        if wait or not ONCE.locked():
+            t.start()
+            t.join(wait)
+    return SEEN["what"]
+
+
+def follows():
+    """The branch, as far as it is known without looking anywhere."""
+    return b if (b := note("branch")) in (STABLE, LATEST) else (SEEN["what"] or {}).get("branch", LATEST)
+
+
+def spoken(name):
+    """The name of a version as one says it: «v1.1», or for one in between its day."""
+    v, _, day = name.partition(" · ")
+    return v if VERSION.match(v) else f"от {day}"
+
+
+def unsaid():
+    """What people should hear of by themselves: "brought", an update has come in; "newer", there is one to have; or None."""
+    was = note("news")
+    if not was:
+        note("news", str(len(here())))
+    elif was != str(len(here())):
+        return "brought"
+    new = (SEEN["what"] or {}).get("newer")
+    if not new or note("told") == new:
+        return None
+    try:
+        lately = time.time() - (HERE / ".update/told").stat().st_mtime < 86400
+    except OSError:
+        lately = False
+    return None if lately and " + " in new else "newer"  # what is still being written changes every day
+
+
+def choose(b):
+    """From now on this branch."""
+    SEEN["at"] = 0
+    return note("branch", b)
 
 
 def sha(data):
@@ -99,12 +259,14 @@ def merged(name, base, mine, new):
 def look():
     """What an update would do: {"new": version, "write": {name: (bytes, whether it is a program)}, "gone": [names], "kept": [names], "news": [what is new]}, or None if there is nothing. Changes nothing here."""
     mine = clone()
-    own = (HERE / ".git").exists() and not mine  # where the code is written: it is newer here than anywhere
+    own = (HERE / ".git").is_file()  # a second working folder of somebody's git, where the code is written: it is newer here than anywhere
     at, new = fetch(mine)
+    latest, first, used = new, stable(at, new), standing(at, new, mine)
+    new = first if first and branch(used, first, at) == STABLE else latest
     if mine and git("rev-list", "--count", f"{UPSTREAM}..HEAD").strip() != "0":
         raise Stuck("в этой папке есть свои изменения, записанные в git, их нужно соединить вручную")
-    if mine and git("rev-parse", "HEAD").strip() == new:
-        return None
+    if new != used and older(new, used, at) or mine and new == used:
+        return None  # never back to something older
     known = {}  # {name: every version of it that was ever published}
     for line in git("log", "--format=", "--raw", "--no-abbrev", "--no-renames", new, at=at).splitlines():
         if m := re.match(r":\d+ \d+ (\w+) (\w+) \w\t(.*)", line):
@@ -148,7 +310,7 @@ def look():
                 compile(data, n, "exec")
             except (SyntaxError, ValueError):
                 raise Stuck(f"в новой версии сломан файл {n}") from None
-    news = git("log", "--format=%s", f"HEAD..{new}").splitlines() if mine else []
+    news = git("log", "--format=%s", f"{used}..{new}", at=at).splitlines() if used else []
     return {"new": new, "mine": mine, "write": write, "gone": gone, "kept": kept, "news": news}
 
 
@@ -175,6 +337,8 @@ def apply(plan):
         parts(plan["write"]["requirements.txt"][0])
     store = HERE / ".update"
     store.mkdir(mode=0o700, exist_ok=True)
+    if not note("news"):
+        note("news", str(len(here())))  # the first words after waking are about what has come now
     old = store / f"{time.strftime('%Y-%m-%d_%H-%M-%S')}-{time.time_ns() // 1000 % 10**6:06}"
     old.mkdir()
     done = []
@@ -205,6 +369,53 @@ def apply(plan):
         shutil.rmtree(d)
 
 
+def places():
+    """The mods folders of every Resonite this SoulKIT may have to do with: Steam's, and those of characters with an account of their own."""
+    sys.path.insert(0, str(HERE / "tools"))
+    try:
+        import install_mcplink
+        out = [r] if (r := install_mcplink.found()) else []
+    except ImportError:
+        out = []
+    finally:
+        sys.path.pop(0)
+    for f in (HERE / "characters").glob("*/config.json"):
+        try:
+            words = str(((json.loads(f.read_text(encoding="utf-8")) or {}).get("resonite") or {}).get("command") or "").split()
+        except (OSError, ValueError, AttributeError):
+            continue
+        for w in words:
+            start = pathlib.Path(re.sub(r"^\$HOME|^~", str(pathlib.Path.home()), w.strip("\"'")))
+            if start.is_absolute() and start.is_file():
+                out += [d for d in (start.parent, *start.parent.glob("app/*"), *start.parent.glob("resonite/app/*")) if d.is_dir()]
+    out += (pathlib.Path.home() / "soulkit-own/resonite/app").glob("*")  # see own_account/
+    return [x for x in dict.fromkeys(pathlib.Path(os.path.realpath(r)) / "rml_mods/McpLink.dll" for r in out) if x.is_file()]
+
+
+def mods(before, say):
+    """A new McpLink in place of an older one of ours. before: the sum of the one that came with the old version. A running Resonite keeps the old one until it starts anew."""
+    new = HERE / "mcplink/McpLink.dll"
+    try:
+        data = new.read_bytes()
+        want = (new.parent / "McpLink.dll.sha256").read_text().split()[0]
+    except (OSError, IndexError):
+        return
+    full = lambda d: hashlib.sha256(d).hexdigest()
+    if full(data) != want:
+        return say("McpLink.dll повреждён, мод остался прежним")
+    for f in places():
+        have = full(f.read_bytes())
+        if have == want or have != before and have[:12] not in MODS:
+            continue
+        keep = HERE / ".update/McpLink.before.dll"
+        keep.parent.mkdir(mode=0o700, exist_ok=True)
+        shutil.copy2(f, keep)
+        tmp = f.with_name(f.name + ".tmp")
+        tmp.write_bytes(data)
+        os.replace(tmp, f)
+        say("новый мод McpLink на месте, он заработает, когда Resonite запустится заново")
+
+
 def now(say=print):
     """For caretaker.py: everything at once. Returns whether something has changed."""
     try:
@@ -212,7 +423,10 @@ def now(say=print):
         if not plan:
             say("обновлять нечего: здесь самая новая версия")
             return False
+        old = HERE / "mcplink/McpLink.dll"
+        before = hashlib.sha256(old.read_bytes()).hexdigest() if old.exists() else None
         apply(plan)
+        SEEN["at"] = 0
     except Stuck as e:
         say(f"не обновилась: {e}")
         return False
@@ -224,15 +438,40 @@ def now(say=print):
         say("  · " + x)
     for n in plan["kept"]:
         say(f"  {n}: оставлен твой, новый от него слишком отличается")
+    try:
+        mods(before, say)
+    except OSError as e:
+        say(f"мод McpLink не обновился: {e!r}"[:200])
     return True
 
 
-if __name__ == "__main__":  # python renew.py: look; python renew.py now: do it, while nobody is awake
-    if sys.argv[1:] == ["now"]:
-        now()
-    else:
-        try:
-            plan = look()
-            print("\n".join([f"новых или изменённых файлов: {len(plan['write'])}, лишних: {len(plan['gone'])}", *plan["news"]]) if plan else "здесь самая новая версия")
-        except Stuck as e:
-            print(e)
+def main(*words):
+    global HERE
+    if words and pathlib.Path(words[-1]).is_dir():
+        HERE, words = pathlib.Path(words[-1]).resolve(), words[:-1]
+        if not (HERE / "live.py").exists():
+            return print(f"{HERE}: здесь нет SoulKIT")
+    if words == ("now",):  # while nobody is awake there
+        return now()
+    if len(words) == 2 and words[0] == "branch" and words[1] in (STABLE, LATEST):
+        choose(words[1])
+    elif len(words) == 2 and words[0] == "auto" and words[1] in ("on", "off"):
+        auto(words[1] == "on")
+    elif words:
+        return print(__doc__)
+    try:
+        v, plan = compared(), look()
+        print("\n".join(f"{n}: {x}" for n, x in rows(v)))
+        print("\n".join([f"новых или изменённых файлов: {len(plan['write'])}, лишних: {len(plan['gone'])}", *plan["news"]]) if plan else "обновлять нечего")
+    except Stuck as e:
+        print(e)
+
+
+def rows(v):
+    """The versions for the board: [(name, value)]."""
+    own = "своя сборка"
+    return [("SoulKIT", v["used"] or own), ("Стабильная", (v["stable"] or "ещё нет") + (" ←" if v["branch"] == STABLE else "")), ("Разработка", v["latest"] + (" ←" if v["branch"] == LATEST else ""))]
+
+
+if __name__ == "__main__":
+    main(*sys.argv[1:])
