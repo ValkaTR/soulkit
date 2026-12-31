@@ -16,8 +16,8 @@ ASKS = re.compile(r"\b(?:групп(?:а|ы|ок|ах|у)|кучк\w*|компа
 LEFT, RIGHT, BOTH = HANDS = "left", "right", "both"
 WAVE = 2.6            # seconds
 # «помаши лапкой», "wave your left paw"; not «не маши»
-WAVES = re.compile(r"\b(?:по|за)?маш(?:и|ите|ешь)\b(?! (?:вентилятор|молот)\w*)|^\W*(?:\w+\W+)?(?:please )?wave\b|\bwave (?:your|a|the|to|at|with|me|us|him|her|them|hi|hello)\b", re.I)
-NOT = re.compile(r"\bне (?:по|за)?маши|\b(?:don'?t|do not|stop|never) wav", re.I)
+WAVES = re.compile(r"\b(?:(?:по|за)?ма(?:ши|шите|шешь|хай|хайте)|(?:по|за)махать|(?:по|вз)?махни(?:те)?)\b(?! (?:вентилятор|молот|на (?:это|вс[её]|него|не[её]|них))\w*)|^\W*(?:(?:ok|okay|now|hey|hi|well|good|fine|so|and|then|please)\W+)*(?:\w+\W+)?(?:please )?wave\b|\b(?:can|could|will|would) you (?:please )?wave\b|\bwave (?:your|a|the|to|at|with|me|us|him|her|them|hi|hello)\b", re.I)
+NOT = re.compile(r"\bне (?:надо |нужно )?(?:по|за)?ма(?:ши|хай|хать)|\b(?:don'?t|do not|stop|never) wav", re.I)
 SIDE = {LEFT: re.compile(r"\bлев(?:ой|ую|ая|ою)\b|\bleft\b", re.I), RIGHT: re.compile(r"\bправ(?:ой|ую|ая|ою)\b|\bright\b", re.I)}
 ACT = re.compile(r"\*[^*\n]{0,60}\b(?:маш(?:у|ет|ем|ут)|помах\w+|замах\w+|wav(?:es?|ing))\b[^*\n]{0,60}\*", re.I)  # her own words between two stars
 ON_FOOT = re.compile(r"\b(?:пешком|ножками|на лапках|своими (?:ногами|лапками)|on foot|walk(?:ing)?)\b|\b(?:подойди(?:те)?|иди|пройди(?:сь)?|come|step) (?:пешком )?(?:(?:over|up) )?(?:сюда|ко? (?:мне|нам)|here|(?:to )?(?:me|us))\b", re.I)
@@ -66,11 +66,21 @@ def paw(hand, last=None, chance=random.random):
     return LEFT if chance() < .5 else RIGHT
 
 
+def deed(text):
+    """What she writes between two stars when she waves, or ""."""
+    return found[0] if (found := ACT.search(text or "")) else ""
+
+
+def side(text):
+    """The paw that is named here; without one, whichever she likes."""
+    return next((s for s, r in SIDE.items() if r.search(text)), BOTH)
+
+
 def asked(text):
     """Whether these words ask for a wave: "left", "right", "both" (whichever she likes), or None."""
     if len(text or "") > 120 or not WAVES.search(text) or NOT.search(text) or re.search(r"\b(?:как|почему|зачем|умеешь|можешь ли|how|why)\b", text, re.I):
         return None
-    return next((s for s, r in SIDE.items() if r.search(text)), BOTH)
+    return side(text)
 
 
 def _hits(call, rays):

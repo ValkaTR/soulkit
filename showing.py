@@ -7,7 +7,7 @@ All of it is only there while she is awake, and nothing of it is saved with the 
 Never shown: what was told as a secret or touched one, not even to the person it came from, for a thing that stands in the world can be seen by whoever comes in. A recording in which somebody speaks is played only for the one who gave it.
 What people say to her with «Говорить» is another matter altogether (recordings/) and cannot be reached from here."""
 import json, math, os, pathlib, re, struct, subprocess, tempfile, threading, time
-import album, character, facts, hologram, memes, people
+import album, avatar, character, facts, hologram, memes, people
 from trouble import trouble
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -337,6 +337,7 @@ class Gallery:
             self.w.call("destroy", id=r["ids"]["top"], undoable=False)
             raise RuntimeError(f"{r['memberErrors']}")
         ids = r["ids"]
+        avatar.tie(self.w, ids["top"])
         self.w.call("run_batch", ops=[{"tool": "edit_list", "args": {"id": ids[c], "member": "Materials", "values": [{"$ref": ids[m]}], "undoable": False}} for c, m in (*([("board_r", "frame_m")] if board else []), ("shut_r", "red"), *paint)])
         return ids
 

@@ -21,6 +21,16 @@ STEP = 4  # degrees his head turns at a time
 ALWAYS = "U-Resonite",  # a contact of everybody, and no person
 
 
+def tie(w, *things):
+    """These objects leave the world together with the user of this computer, also when Resonite is closed or breaks off and nobody can tidy up any more: whoever hosts the world removes them."""
+    try:
+        me = w.call("reflect_get", target="Root", path="World.LocalUser")["value"]["$ref"]
+        for thing in filter(None, things):
+            w.call("attach_component", slotId=thing, type="DestroyOnUserLeave", members={"TargetUser": me})
+    except Exception as e:  # then it is as it was: a lonely panel after a crash
+        trouble("не привязать к себе:", e, 300)
+
+
 def way(here, there):
     """(degrees around, degrees down) from one place in the world to another, or None if they are too near to say."""
     dx, dy, dz = (there[k] - here[k] for k in "xyz")

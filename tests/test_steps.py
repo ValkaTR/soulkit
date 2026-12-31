@@ -46,10 +46,12 @@ w = steps.way(world([(3, -1, 1)]), g(0), g(6)); assert w and max(abs(p["z"]) for
 assert steps.way(world([(3, -99, 99)]), g(0), g(6)) is None and steps.way(world(holes=[3]), g(0), g(6)) is None and steps.way(world(), g(0), g(60)) is None
 w = steps.way(world(), g(0), g(6), [v(3)]); assert w and max(abs(p["z"]) for p in w) > 1 and len(steps.way(world(), g(0), g(6), [v(6.9), v(-.3)])) == 10
 # words
-for t, a in (("помаши лапкой", "both"), ("Мила, помаши всем левой лапой", "left"), ("wave your right paw", "right"), ("не маши", None), ("а как ты машешь?", None), ("привет", None)): assert steps.asked(t) == a, t
+for t, a in (("помаши лапкой", "both"), ("Мила, помаши всем левой лапой", "left"), ("wave your right paw", "right"), ("не маши", None), ("а как ты машешь?", None), ("привет", None), ("Хорошо, помахай лапой.", "both"), ("Помахай лапой.", "both"), ("помахай правой", "right"), ("можешь помахать?", "both"), ("махни лапкой", "both"), ("wave paw", "both"), ("ok, now wave paw", "both"), ("can you wave?", "both"),
+             ("не махай", None), ("махни на это лапой", None), ("a sound wave is long", None)): assert steps.asked(t) == a, t
 for t in ("подойди ко мне", "иди сюда", "come here", "иди к нам пешком"): assert steps.ON_FOOT.search(t), t
 for t in ("не подходи ко мне", "телепортируйся ко мне", "мне идти?"): assert not steps.ON_FOOT.search(t), t
 assert steps.ACT.search("*машет лапкой* Привет!") and not steps.ACT.search("я машу рукой")
+assert steps.deed("Привет! *машет левой лапкой*") == "*машет левой лапкой*" and steps.deed("привет") == "" and steps.side("*машет левой лапкой*") == "left"
 # which paw
 assert steps.paw("left") == "left" and steps.paw("both", "left", lambda: .1) == "right" and steps.paw("both", "left", lambda: .9) == "left" and {steps.paw("both") for _ in range(60)} == {"left", "right"}
 with tempfile.TemporaryDirectory() as d:

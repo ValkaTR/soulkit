@@ -46,6 +46,9 @@
 - Walking: «come here». A character with an account of its own walks with its own legs, around walls and people; the body in the world of the host glides and moves its legs. Where there is no way it teleports. Needs the McpLink that comes with this version.
 - Waving with the left or the right paw. `"hand"` in `character.json` (left, right, both), also in F4. When the character writes *waves*, it waves.
 - Each photo taken with the camera remembers where the camera was and which way it looked, where the character stood, and where everybody else in the world was.
+- Interpreter: «translate for us» and the character translates between two people, Russian and English by voice, other languages in writing, until «stop translating». Also `/translator` in the console.
+- «Wave a paw» is understood in many more ways, and an answer that is nothing but *waves a paw* now moves the paw.
+- The panel, the camera and shown pictures leave the world together with the character, also when its Resonite is restarted or crashes.
 
 ## 1.0 (2026-12-31)
 

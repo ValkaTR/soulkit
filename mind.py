@@ -7,7 +7,7 @@
 In the chat: /mind ollama, /mind claude, /bye (writes a diary entry).
 """
 import argparse, contextlib, datetime, json, os, pathlib, re, sys, threading, time, types, urllib.error, urllib.request
-import models, afk, album, beliefs, board, calculator, care, chance, character, chat, chronicle, circle, claims, console, dictionary, facts, features, forget, formula, friends, gaze, growth, guards, guide, gulp, ham, healing, letters, limits, looks, master, memes, mistakes, newname, owner, people, photo, places, plot, remember, reminders, roam, rows, state, stories, sulk, teacher, things, wakes, watch, web, wiki, wisdom, renew, slips
+import models, afk, album, beliefs, board, calculator, care, chance, character, chat, chronicle, circle, claims, console, dictionary, facts, features, forget, formula, friends, gaze, growth, guards, guide, gulp, ham, healing, letters, limits, looks, master, memes, mistakes, newname, owner, people, photo, places, plot, remember, reminders, roam, rows, state, stories, sulk, teacher, things, wakes, watch, web, wiki, wisdom, renew, slips, steps
 
 HERE = pathlib.Path(__file__).resolve().parent
 MAX_TURNS = 40  # messages kept in the running conversation
@@ -641,6 +641,10 @@ class Soul:
         self.keep()
         return words
 
+    def translate(self, system, messages, key=None):
+        """The words of one person in the language of another, see translator.py. It stands in no memory, for they talk to each other and not to her."""
+        yield from self._ask("translate", guards.Whole(system), messages, quick=True, of=[key])
+
     def sleeper(self, name, minutes, company):
         """Somebody near sleeps in the headset, see Life.nudge(). Returns the joke, or ""."""
         quiet = chat.Quiet()
@@ -1030,7 +1034,8 @@ class Soul:
                         said = yield from whole(nudged, True)
                     except MindError as e:  # the first answer was one, too
                         print("mind: при проверке ответа:", e, flush=True)
-            said = guards.tidy(guards.unechoed(said, plain))
+            deed, said = steps.deed(said), guards.tidy(guards.unechoed(said, plain))
+            said = f"{deed} {said}".strip()  # her body does it, see Life.gesture(), and it may be the whole answer
             if not (why := guards.wrong(said, self.sums, level, self.me.he) or ("script" if slips.odd(said, plain, *slips.lately(self.talk)) else None)):
                 if not old or self.sums or guards.HURT.search(said) or (rest := guards.fresh(said, old)) == said:
                     break

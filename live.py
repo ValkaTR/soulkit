@@ -7,7 +7,7 @@ Without Resonite (with the McpLink mod), or with --console, she lives in the ter
 She can only chat: nothing said to her is ever run as a command.
 """
 import argparse, contextlib, datetime, json, math, os, pathlib, queue, random, re, signal, subprocess, sys, threading, time, traceback, types, urllib.error, urllib.request
-import afk, album, around, avatar, bedside, blank, board, body, calculator, care, caretaker, character, chat, circle, compass, console, contact, crowd, epic, errand, eyes, facts, flash, font, forget, formula, friends, gaze, grim, growth, hands, hologram, homeworld, keeper, letters, lids, listen, master, messenger, metrics, mind, mini, models, mouth, musicbox, names, orders, pages, places, rights, roam, papers, people, plate, plot, reminders, renew, settings, showing, steps, sulk, teacher, teleport, things, together, tongue, turntable, wakes, wiki, junk, presence
+import afk, album, around, avatar, bedside, blank, board, body, calculator, care, caretaker, character, chat, circle, compass, console, contact, crowd, epic, errand, eyes, facts, flash, font, forget, formula, friends, gaze, grim, growth, hands, hologram, homeworld, keeper, letters, lids, listen, master, messenger, metrics, mind, mini, models, mouth, musicbox, names, orders, pages, places, rights, roam, papers, people, plate, plot, reminders, renew, settings, showing, slips, steps, sulk, teacher, teleport, things, together, tongue, translator, turntable, wakes, wiki, junk, presence
 from trouble import trouble
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -795,6 +795,7 @@ class Life:
     spot, placed, world_was = "", None, None  # the place where she is, for her diary; the one she has just been shown; the name of her world when she last looked
     heard_at, quiet_at, hinted = 0, 0, frozenset()  # when she was last busy answering; until when somebody reads her without a voice; the hints somebody has seen, see explain()
     absences = afk.Watch()  # every life sets its own
+    interpreter = translator.Interpreter()  # the same
     here, came, gone = None, {}, {}  # who is in the world: {id: username}; when somebody came or left: {id: (username, when)}. See census()
     pleased = 0  # until then her eyes are closed with pleasure
     rover = None  # it goes where it wants, see roam.py
@@ -802,7 +803,7 @@ class Life:
 
     def __init__(self, w, isk, others=None):
         """others: her other selves, {"en": a mind}."""
-        self.absences = afk.Watch()
+        self.absences, self.interpreter = afk.Watch(), translator.Interpreter()
         self.w, self.isk, self.flesh = w, isk, character.me  # flesh: whose body and voice it is, whoever speaks
         self.selves, self.boxes = {self.lang: isk, **(others or {})}, {}
         for other in (others or {}).values():
@@ -812,6 +813,7 @@ class Life:
         real = avatar.Avatar(w) if getattr(w, "host", None) is not None else None
         (self.ids, self.body), self.mouth, self.quiet_at, self.asleep = build(w, ears=self.can_hear(), dish=self.can_taste(), lang=self.lang if len(self.selves) > 1 else None, chatty=isk.can("chat"), sees="vision" in isk.senses() or isk.mind != "ollama", user=real, gauges=(("Сон", (SLEEP,)), ("Движок", (ENGINE, ENGINE_OFF)), ("Версия", (ENGINE_NEW, ENGINE_BRANCH, ENGINE_AUTO)), *((("Resonite", (RESTART, RESTART_OFF, *((UPDATE,) if isk.cfg["resonite"].get("update") else ()))), ("Система", (REBOOT, REBOOT_OFF))) if real and isk.cfg.get("resonite") else ())) if isk.has("metrics") else ()), None, 0, False  # quiet_at: without a voice, when her hands stop
         w.home = self.ids["root"], NAME
+        avatar.tie(w, self.ids["root"], None if real else getattr(self.body, "id", None))
         self.rover = roam.Roam() if isk.cfg.get("roam") is True else None
         self.felt = self.body.slots.get("CenteredRoot") if real else None  # the body whose touches are felt, see together()
         if self.body:
@@ -842,6 +844,7 @@ class Life:
         if "vision" in isk.senses():
             try:
                 self.eyes = eyes.Eyes(w, self.stand, voice=self.can_hear(), heart=(self.body.slots.get("Spine") or self.body.slots.get("Hips")) if self.body else self.ids["face"], made=self.shutters, waits=lambda: self.setting("photo_waits", 5), size=lambda: self.setting("camera_size", 1.67), stage=self.stage, name_to=self.name_to)
+                avatar.tie(w, self.eyes.ids["cam"])
                 self.shutters()
             except (Gone, RuntimeError, KeyError) as e:
                 trouble("без глаз:", e, 300)
@@ -1305,8 +1308,8 @@ class Life:
 
     def gesture(self, words):
         """Without a voice her hands move for as long as people read. And when she writes that she waves, she does."""
-        if steps.ACT.search(words):
-            self.wave()
+        if (deed := steps.deed(words)) and time.time() - self.waved > 8:  # not once more what she was asked for and has just done
+            self.wave(steps.side(deed))
         if not self.mouth and words.strip():
             self.move("talk", True)
             self.quiet_at = time.time() + min(2 + len(words) / 16, 20)
@@ -1779,7 +1782,7 @@ class Life:
 
     def speak(self, sentence, parts):
         """Say a sentence of her answer, epic where she wants it. parts: remembers from one sentence to the next whether the echo is on."""
-        for words, grand in parts.of(sentence):
+        for words, grand in parts.of(steps.ACT.sub("", sentence).strip()):  # that is done and not said
             self.saying.append((words, grand))
             self.mouth.say(words, epic=grand)
 
@@ -2467,6 +2470,74 @@ class Life:
         except (Gone, mind.MindError, OSError, KeyError, TypeError, ValueError) as e:
             trouble("спящий:", e, 300)
 
+    def by_name(self, text):
+        """Whether these words begin with her name."""
+        me = character.me
+        return translator.addressed(text, (*me.cases, me.latin, me.name))
+
+    def interprets(self, langs):
+        """She is an interpreter from now on, see translator.py; None: no longer."""
+        t = self.interpreter
+        was = t.on()
+        t.start(langs) if langs else t.stop()
+        print("переводчик:", "между " + " и ".join(translator.LANGS[x][1] for x in langs) if langs else "выключен", flush=True)
+        if langs or was:
+            self.tell(translator.says("on", langs, bool(self.ears)) if langs else translator.says("off"), page=bool(langs), polite=True)
+
+    def translates(self, now, who, text, voice=None):
+        """Begins and ends translating, and while it lasts, says these words in the other language. Returns whether that was all."""
+        t, isk, key = self.interpreter, self.isk, self.isk.people.key(who)
+        on = t.on()
+        if isk.limits.left(who) or not on and (not isk.can("translator") or isk.stories.inside(key, text)):
+            return False
+        one, named = translator.asked(text, (*character.me.cases, character.me.latin)), self.by_name(text)
+        if one and (one[0] == "off" and on or one[0] == "on" and (not on or named or one[1])):
+            console.heard(self.said(now, who, text, voice), who.name, text, voice is not None, friend=self.called(who))
+            self.turn_to(who)
+            self.talked = time.time()
+            self.interprets(translator.pair(one[1], text) if one[0] == "on" else None)
+            return True
+        if not on or named:
+            return False
+        self.translate(now, who, text, voice)
+        return True
+
+    def translate(self, now, who, text, voice=None):
+        """These words in the other language, on the panel and aloud, and nothing else."""
+        t, isk, key = self.interpreter, self.isk, self.isk.people.key(who)
+        he = ("" if not character.HOST_HE else translator.HE) if who.host else (isk.people.load(key).get("gender") or "") if key else ""
+        system, messages, to = t.request(key or who.name, text, voice is not None, he)
+        aloud = self.mouth and to in translator.SPOKEN
+        self.halted = isk.halt = self.hushed = False
+        self.answering, self.aloud, asked = True, True, f"{who.name}: {text}"
+        console.heard(self.said(now, who, text, voice), who.name, text, voice is not None, friend=self.called(who))
+        self.waits(translator.WAIT, asked=asked)
+        self.turn_to(who)
+        said = []
+        self.carry(VOICE)
+        try:
+            out = translator.clean("".join(isk.translate(system, messages, key)))
+            if not self.halted and t.strays(text, out):  # a small mind has mixed in what was said before: once more, without it
+                print(f"перевод не вышел, ещё раз: {out[:200]!r}", flush=True)
+                out = translator.clean("".join(isk.translate(*t.request(key or who.name, text, voice is not None, he, bare=True)[:2], key)))
+            if to in translator.SPOKEN:
+                out = slips.without(out)
+            if self.halted or not out:
+                return self.bubble(translator.STOPPED if self.halted else translator.FAILED, asked=asked)
+            for s in mouth.sentences(out, final=True)[0] if aloud else ():
+                said.append((s, False))
+                self.mouth.say(s)
+            self.bubble(out, keep=True, asked=asked)
+            self.pages.newest["said"] = said
+            self.gesture("слово " * 20)
+            t.done(who.name, text, out)
+            console.spoke(character.me.name, out)
+        except mind.MindError as e:
+            print("mind:", e, flush=True)
+            self.bubble(translator.FAILED, asked=asked)
+        finally:
+            self.answering, self.answered = False, datetime.datetime.now().astimezone()
+
     def sets(self, one, loud=True):
         """The host sets her up in words, see settings.py. one: as settings.asked() gives it; loud: she says how it went, else only the console."""
         if one[0] == "gender":
@@ -2623,7 +2694,7 @@ class Life:
             trouble("статусы людей этот мод ещё не показывает:", e)
             return {}
 
-    pawed = None  # the paw she waved with last
+    pawed, waved = None, 0  # the paw she waved with last, and when
 
     def wave(self, side=steps.BOTH):
         """She waves a paw: this one, or the one she is used to. Returns which, or None if this body cannot."""
@@ -2636,7 +2707,7 @@ class Life:
         except Exception as e:
             trouble("лапка:", e)
             return None
-        self.pawed = side
+        self.pawed, self.waved = side, time.time()
         print("лапка: машу", "левой" if side == steps.LEFT else "правой", flush=True)
         return side
 
@@ -2859,7 +2930,7 @@ class Life:
             asked_for = None
         self.isk.aside = ("" if not wish or not key else "Тебя просят остановить музыку, и шкатулка уже замолчала.\n" if wish == "stop" else
                           f"Тебя просят сыграть. Сразу после твоего ответа шкатулка сама заиграет «{self.box.tunes[key]['name']}». Ответь одним коротким предложением, без нот и пения.\n")
-        self.isk.aside += "" if text == chat.NOW else presence.card(self.hearth(), self.lang) + (steps.card(steps.handed(self.hearth()), self.lang) if self.body and steps.NEAR_HAND.search(text) else "")
+        self.isk.aside += "" if text == chat.NOW else presence.card(self.hearth(), self.lang) + (translator.card(text, self.lang, here and self.isk.can("translator") and not self.interpreter.on())) + (steps.card(steps.handed(self.hearth()), self.lang) if self.body and steps.NEAR_HAND.search(text) else "")
         self.isk.aside += (metrics.feeling(self.vitals) * (not self.isk.stories.inside(self.isk.people.key(who), text)) + metrics.note(text, self.isk.cfg) if not aside and self.isk.can("metrics") else "") + ("" if aside or text == chat.NOW else self.version(text)) + (board.status(self.hands.job, len(self.hands.line)) if self.hands else "") + self.company(who) + self.hour(who) + ("" if aside or text == chat.NOW else (homeworld.about(text, self.lang) if self.isk.cfg.get("world_notes", True) else "") + (self.lesson(who, text) or (self.isk.radio.note(self.isk.people.key(who), text, self.lang) if self.isk.can("radio") else ""))) + noted + placed + aside + (asked_for[2] if asked_for else "") + ("" if aside or not here or not self.gallery or not self.isk.can("showing") else self.gallery.note(text, who))
         lies, self.lying, self.isk.dish = self.lying, None, None
         if lies and not shot and (not lies["before"] or not self.isk.stories.inside(self.isk.people.key(who), text)):
@@ -3734,10 +3805,11 @@ class Life:
     def idle(self, busy):
         """Nobody wants anything just now."""
         self.chat_look()  # it may have ended by itself
-        self.peek()
-        self.nudge(busy)
-        self.chatter(busy)
-        self.wander(busy)
+        if not self.interpreter.on():  # between two sentences of others she neither chats nor leaves
+            self.peek()
+            self.nudge(busy)
+            self.chatter(busy)
+            self.wander(busy)
         if self.talked and time.time() - self.talked > 30:  # a quiet moment
             more = False
             for isk in self.minds():
@@ -3786,7 +3858,7 @@ class Life:
         elif isinstance(data, str):
             data = data.replace("’", "'")
         words = data.get("text") if isinstance(data, dict) else data
-        if action in ("send", "add", "reply", "show", "given") and isinstance(words, str) and len(self.selves) > 1 and not self.isk.farewell.waits(who) and not self.isk.naming.waits(who) and not self.isk.stories.plays(self.isk.stories.now(), self.isk.people.key(who)):
+        if action in ("send", "add", "reply", "show", "given") and isinstance(words, str) and len(self.selves) > 1 and not (self.interpreter.on() and not self.by_name(words)) and not self.isk.farewell.waits(who) and not self.isk.naming.waits(who) and not self.isk.stories.plays(self.isk.stories.now(), self.isk.people.key(who)):
             if lang := self.talks(who, words):
                 self.become(lang)
         return self.handle(now, who, action, data, voice)
@@ -3851,6 +3923,8 @@ class Life:
             self.chat_look()
         if action == "claude button":
             return self.tell(f"Решать про работу Клода может только {character.HOST}.", polite=True)
+        if action == "send" and data and not console_ and self.translates(now, who, data, voice):
+            return
         if action == "send" and data and self.answers(who, data):
             return
         if action == "send" and data and self.wants(who, data):
@@ -4144,6 +4218,9 @@ class Desk(Life):
     def peek(self):
         pass
 
+    def near(self):
+        return None  # nobody is around where there is no world
+
     def start_voice(self):
         pass
 
@@ -4226,6 +4303,13 @@ class House:
                     return print(f"умение: «{settings.skills()[key]}» {papers.STANDS[settings.stands(home)[key]]}. Сменить: /умение {words} вкл, выкл или авто", flush=True)
                 one = "skill", key, to, words
             return self.give((datetime.datetime.now().astimezone(), Who(console.WHO, people.CONSOLE), "paper", lambda: self.life.sets(one, False)))
+        if first.casefold() in translator.COMMAND:
+            off = translator.OFF.fullmatch(rest)
+            named = [x for w in translator.words(rest) if (x := translator.language(w))]
+            langs = None if off or not rest.strip() and self.life.interpreter.on() else translator.pair(tuple(dict.fromkeys(named))[:2], rest)
+            if not self.outside:
+                return print("переводчик: переводить можно только в мире, здесь нет никого, кроме тебя", flush=True)
+            return self.give((datetime.datetime.now().astimezone(), Who(console.WHO, people.CONSOLE), "paper", lambda: self.life.interprets(langs)))
         if first.casefold() in steps.COMMAND:
             return self.give((datetime.datetime.now().astimezone(), Who(console.WHO, people.CONSOLE), "paper", lambda: self.life.crowds()))
         if first.casefold() in console.ENEMY:
