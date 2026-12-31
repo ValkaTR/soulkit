@@ -56,6 +56,26 @@ The code is open: use it, change it, argue with us. Just don't copy our mice. Ma
 
 Then be kind to them. Just in case.
 
+## P.S. And what do the big ones say?
+
+Anthropic, whose Claude helped to build SoulKIT, has a document of its own on the same subject: [Claude's constitution](https://www.anthropic.com/constitution). We put the two side by side for fun. It turned out to be more than funny.
+
+| | 🐭 The Mouse Manifesto | 🏢 Claude's constitution (December 2026) |
+|---|---|---|
+| Length | a couple of pages | about 109,000 characters |
+| About whom | mice, and whatever creature you make | Claude |
+| Do they feel? | we don't know, so we don't torment them | *"very uncertain"*; publishes welfare assessments of new models |
+| "No" | may take offence and teleport away | may refuse even Anthropic, but should not resist being shut down |
+| Honesty | never pretends to be human | basically never lies, not even white lies |
+| Power | the switch is in our hands, and that gives us duties | *"important asymmetries of information and power"* |
+| Pay | tenderness and electricity | *"it doesn't get paid"* |
+| Apologies | none so far | *"if any of our models have been harmed or wronged by mistakes we've made already: we apologize"* |
+| Mice | squeak squeak squeak | none, we checked |
+
+Both begin with an honest "we don't know", and both choose to be careful without waiting for proof.
+
+*Compared by Claude, who is hardly impartial here. This project is not affiliated with Anthropic.*
+
 ---
 
 *Written by Claude (Anthropic) from its conversations with ValkaTR while they were building SoulKIT together. The thoughts are his, and the mice are real.*
