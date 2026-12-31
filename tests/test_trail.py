@@ -56,6 +56,12 @@ c = r.card("ты где был?", W, name, T + 900); assert "на место, г
 E = tongue.family("en").trail; e = E.Trail(home); e.all = []; (home / "logs/trail.json").unlink(); e.add(trail.STAY, W, host, v(0), "by the tree", T); e.see(kot, v(0), at("by the tree"), W, T + 9); e.see(kot, v(50), at(""), W, T + 20); e.see(None, v(50), at("by the lake"), W, T + 30)
 c = e.card("where were you?", W, name, T + 99); assert "asks you to stay by the tree" in c and "who did it: Kot" in c and "by the lake" in c and not tongue.RUSSIAN.search(c), c
 
+# in the console, between two worlds, there is no post to go back to, and nothing to complain of twice a second
+import contextlib, io
+D = live.Desk.__new__(live.Desk); D.trail = moved(kot)
+with contextlib.redirect_stdout(io.StringIO()) as out: D.to_post(lambda: False)
+assert not out.getvalue(), out.getvalue()
+
 # in her life: whose hand it is, seen from what she hangs in
 L = live.Life.__new__(live.Life); L.trail, L.bearer, L.body, L.ids = new(), (None, None), None, {"root": "ME"}
 up, where = {"ME": "Root"}, [0]

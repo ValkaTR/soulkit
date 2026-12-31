@@ -47,7 +47,7 @@ for m, yes, no in ((wiki, ("мне кажется, осьминоги глупы
     for t in yes: assert fresh(m).card(t), t
     for t in no: assert not fresh(m).card(t), t
 w = fresh(wiki); t = "говорят, что стена видна из космоса"; assert "правда ли это" in w.card(t) and w.herself and not w.card(t); w.doubted -= 200; assert w.card(t); use("Осьминоги", w=w); w.doubted = 0; assert not w.card(t); w.looked -= 601; assert w.card(t)
-assert not fresh(wiki, 0).card(t) and not fresh(wiki, wikipedia=False).card(t) and 25 < sum(bool(fresh(wiki, .4).card(t)) for _ in range(100)) < 56 and fresh(wiki, "often").chance() == .4
+assert not fresh(wiki, 0).card(t) and not fresh(wiki, wikipedia=False).card(t) and 105 < sum(bool(fresh(wiki, .4).card(t)) for _ in range(400)) < 215 and fresh(wiki, "often").chance() == .4
 
 # her mind has it, unless it is switched off
 (home / "soul.md").write_text("Ты Душа."); conf = {"mind": "ollama", "ollama": {"model": "m"}, "log_messages": False}

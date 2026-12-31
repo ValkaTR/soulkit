@@ -4332,6 +4332,9 @@ class Desk(Life):
     def ripe(self):
         return None  # reminders wait until she meets the person
 
+    def to_post(self, busy):
+        pass  # her post is in the world
+
     def company(self, who=None):
         return ""
 
