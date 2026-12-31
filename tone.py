@@ -94,6 +94,8 @@ PRAISE = re.compile(r"\b(?:молод(?:ец|цы|чина)|умни(?:ца|к|�
                     r"конечно|разумеется|ну да|ага|спасибо|как мило|очень (?:смешно|умно|полезно|интересно)|вот это да|рад\w* за тебя|лучше некуда|красавчик|мастер|"
                     r"great|awesome|wonderful|brilliant|genius|perfect|amazing|fantastic|lovely|nice|well done|good job|bravo|congratulations|thanks a lot|of course|sure|yeah right|oh really|how (?:nice|sweet|clever)|very (?:funny|clever|helpful))\b", re.I)
 NOT = re.compile(r"\bне (?:очень |так уж )?(?:молодец|отлично|прекрасно|супер|круто|здорово|классно|смешно)|\bnot (?:so |very )?(?:great|nice|funny|good|perfect)", re.I)
+# who is struck speaks quietly and draws the words out as well, and means every one of them: only the words tell it from irony
+AWE = re.compile(r"\b(?:охрен\w+|офиг\w+|обалд\w+|охуе\w+|ничего себе|вау|ух ты|с ума сойти|потряса\w+|wow|whoa|omg|holy|blown away|speechless)\b", re.I)
 IRONY = "Человек сказал похвалу или согласие, а голос у него {how}. Возможно, это ирония: человек может думать обратное тому, что говорит, или подшучивать. Это только догадка: реши по разговору. Если похоже на правду, отвечай на то, что он имел в виду, с юмором и самоиронией, и не благодари за похвалу всерьёз. Например, на такое «молодец» после промаха признай промах с шуткой."
 DULL = "Голос у человека {how}. Может быть, усталость, досада или невесёлое настроение, а может, и ничего. Не ставь диагнозов, просто учти."
 BRIGHT = "Голос у человека {how}: похоже, он оживлён или в восторге."
@@ -154,7 +156,7 @@ def guess(z, text):
     """("irony" | "dull" | "bright" | "", the words for what is unusual)"""
     if not z:
         return "", ""
-    praise, hangs = bool(PRAISE.search(text)) and not NOT.search(text), dull(z)
+    praise, hangs = bool(PRAISE.search(text)) and not NOT.search(text) and not AWE.search(text), dull(z)
     odd = sorted((k for k in z if abs(z[k]) >= (.65 if praise and hangs > IRONIC else ODD) and (k, 1 if z[k] > 0 else -1) in WORDS), key=lambda k: -abs(z[k]))
     fits = [k for k in odd if ((z[k] > 0) == (k == "drawn")) == (hangs > 0)] if abs(hangs) > ODD else odd
     how = ", ".join(WORDS[k, 1 if z[k] > 0 else -1] for k in fits[:3])
@@ -164,7 +166,7 @@ def guess(z, text):
         return "irony", how
     # who thinks while speaking is slow and draws the words out, and is not sad; and every question sings
     low = sum(z.get(k, 0) < -.8 for k in ("high", "lively", "loud"))
-    return ("dull" if hangs > 1.5 and low > 1 else "bright" if hangs < -1.7 and z.get("lively", 0) > ODD and "?" not in text else ""), how
+    return ("dull" if hangs > 1.5 and low > 1 and not AWE.search(text) else "bright" if hangs < -1.7 and z.get("lively", 0) > ODD and "?" not in text else ""), how
 
 
 def card(z, text):

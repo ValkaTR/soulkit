@@ -17,5 +17,6 @@
 "громче обычного": "louder than usual",
 "похоже на иронию": "sounds like irony",
 "невесело": "downcast",
-"оживлённо": "lively"
+"оживлённо": "lively",
+"\\b(?:охрен\\w+|офиг\\w+|обалд\\w+|охуе\\w+|ничего себе|вау|ух ты|с ума сойти|потряса\\w+|wow|whoa|omg|holy|blown away|speechless)\\b": "\\b(?:wow|whoa|omg|holy|blown away|speechless)\\b"
 }

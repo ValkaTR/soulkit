@@ -32,6 +32,7 @@ assert len(v.load()["U-A"]) == tone.KEEP and v.learn("", usual()) is None and v.
 hangs, sings = {"high": 1.5, "lively": 5, "pace": 5, "drawn": .4, "loud": -28}, {"high": 6, "lively": 15, "pace": 14, "drawn": .2, "loud": -19}
 z = v.learn("U-A", hangs); says, short = tone.card(z, "Ладно, ты постарался."); assert "ирония" in says and "догадка" in says and short.startswith("похоже на иронию") and "медленнее" in short, (z, short)
 for t in ("Ну да, конечно.", "Гениально.", "oh great, well done"): assert tone.card(z, t)[1].startswith("похоже на иронию"), t
+assert tone.card(z, "Охренеть. Это очень круто.") == ("", ""), "he was struck, and meant it"
 for t in ("Он опять у меня.", "Это было не очень смешно."): assert tone.card(z, t)[1].startswith("невесело"), t
 z = v.learn("U-A", sings); assert tone.card(z, "Гениально!")[1].startswith("оживлённо"), "real praise sings"
 assert tone.card({k: .3 for k in tone.KINDS}, "Молодец!") == ("", "") and tone.card(None, "Молодец!") == ("", "")
