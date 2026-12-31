@@ -17,7 +17,7 @@ class W:
     def call(self, tool, ops): self.seen.append((ops[0]["args"]["members"]["Content"], ops[1]["args"]["members"]["AnchorMax"]["x"]))
 def life():
     L = live.Life.__new__(live.Life); L.w, L.events, L.asleep, L.mouth, L.flesh = W(), queue.Queue(), False, None, types.SimpleNamespace(home="home"); L.said = []
-    L.isk = types.SimpleNamespace(cfg={}); L.ids = {"power": "p", **{f"k{k}_{x}": f"{k}{x}" for k in live.POWER for x in ("t", "f_rt")}}; L.tell = lambda t, **k: L.said.append(t); return L
+    L.isk = types.SimpleNamespace(cfg={}, people=types.SimpleNamespace(key=lambda who: "host" if who.host else who.uid)); L.flesh.home = pathlib.Path("/nowhere"); L.ids = {"power": "p", **{f"k{k}_{x}": f"{k}{x}" for k in live.POWER for x in ("t", "f_rt")}}; L.tell = lambda t, **k: L.said.append(t); return L
 def hold(L, k, seconds, who=HOST):
     L.w.power = k; L.gauge(who, k); time.sleep(seconds); L.w.power = 0; time.sleep(.2)
 L = life(); hold(L, live.REBOOT, .2); assert L.events.empty() and "Держи" in L.w.seen[0][0] and L.w.seen[-1][1] < .01, L.w.seen

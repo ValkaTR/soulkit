@@ -2,6 +2,7 @@
 
 In short, for whoever has just updated and wonders why. The character reads this too: ask "what's new?". The newest stands first; details are in [CHANGELOG.md](CHANGELOG.md).
 
+- You can let friends look after me: say "allow Mila to update you and restart the computer". Each right by itself, and you can take it back.
 - You can give me several things to do in one message: "update your engine, then restart the computer, then teleport to me".
 - I talk in the Contacts tab with all my friends, in writing and with voice messages, accept friend requests and come when a friend invites me. Only with an account of my own.
 - If I am with somebody when you call me from afar, I ask you first and say goodbye to them. Only with an account of my own.

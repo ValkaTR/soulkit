@@ -66,7 +66,10 @@ class Bed:
 
     def touched(self):
         """Whether the host presses on him now."""
-        return bool(self.host and self.field) and (self.asked("reflect_get", world=self.world, target=self.field, path="Target.UserID") or {}).get("value") == self.host
+        id = self.host and self.field and (self.asked("reflect_get", world=self.world, target=self.field, path="Target.UserID") or {}).get("value")
+        return bool(id) and (id == self.host or self.trusted(id, "wake"))
+
+    trusted = staticmethod(lambda id, what: False)  # whether the host has allowed this account to do that, see rights.py
 
     def held(self):
         """The host has begun to press. Returns whether they hold on to the end."""
@@ -257,9 +260,9 @@ class Board:
         if not self.view.shown or not (k := str(self.members(self.ids["power"])["Value"]["value"])) in self.power:
             return None
         who = (self.members(self.ids["chooser"])["Reference"].get("target") or {}).get("$ref")
-        if not who or who != self.host():
-            return None
         what, *labels = self.power[k]
+        if not who or who != self.host(what):
+            return None
         wish = []
 
         def done():
@@ -269,7 +272,7 @@ class Board:
         press(self, self.ids, k, lambda: labels[0], done, rest=0)
         return wish[0] if wish else None
 
-    def host(self):
+    def host(self, what=""):
         """Whoever sits at this computer. A real user sleeps at his own, see Guarded."""
         return self.call("reflect_get", target="Root", path="World.LocalUser")["value"]["$ref"]
 
@@ -285,11 +288,13 @@ class Guarded(Board):
         super().__init__(ask, cfg)
         self.known = host
 
-    def host(self):
+    trusted = Bed.trusted
+
+    def host(self, what=""):
         target = self.ids["chooser"]
         got = self.call("get_component", id=target, includeMemberIds=True)["members"]["Reference"]
         id = (self.call("reflect_get", target=got["id"], path="Target.UserID") or {}).get("value")
-        return (got.get("target") or {}).get("$ref") if self.known and id == self.known else None
+        return (got.get("target") or {}).get("$ref") if self.known and id and (id == self.known or self.trusted(id, what)) else None
 
 
 def clear(ask):

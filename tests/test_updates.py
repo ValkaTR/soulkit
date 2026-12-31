@@ -66,7 +66,7 @@ H.life.w.call = lambda t: {"users": [{"isLocal": True, "present": False}]}; asse
 with quiet():
     assert caretaker.switched("engine auto") and R.auto() and caretaker.switched("engine branch") and R.note("branch") == "stable" and not caretaker.switched("engine new"); R.auto(False)
 B = object.__new__(bedside.Board); bedside.HOLD, bedside.STEP = .1, .05; shown = []; B.ids = {"power": "p", "chooser": "c", "k38_t": "t", "k38_f_rt": "f"}; B.power = {"38": ["engine branch", "Ветка: А", "Ветка: Б"]}; B.view = types.SimpleNamespace(shown=True); held = [38]
-B.members = lambda id: {"Value": {"value": held[0]}, "Reference": {"target": {"$ref": "h"}}}; B.host = lambda: "h"; B.set = lambda id, **m: held.__setitem__(0, 0); B.call = lambda tool, ops: shown.append(ops[0]["args"]["members"]["Content"])
+B.members = lambda id: {"Value": {"value": held[0]}, "Reference": {"target": {"$ref": "h"}}}; B.host = lambda what="": "h"; B.set = lambda id, **m: held.__setitem__(0, 0); B.call = lambda tool, ops: shown.append(ops[0]["args"]["members"]["Content"])
 assert B.held() == "engine branch" and shown[-1] == "Ветка: Б"; held[0] = 38; assert B.held() == "engine branch" and shown[-1] == "Ветка: А"
 
 # --- in the Contacts tab

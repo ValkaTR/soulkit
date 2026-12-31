@@ -16,7 +16,7 @@ The host can also write to him in the Contacts tab of Resonite, see contact.py.
   keeper.py CHARACTER status | respawn | restart | update | "update all" | "auto on" | "auto off" | reboot | poweroff | on | off | autostart on | autostart off | sleep | wake     by hand, also while the character sleeps"""
 import datetime, json, math, os, pathlib, re, subprocess, sys, threading, time
 
-import bedside, caretaker, contact, errand, friends, orders, places, teleport, tongue
+import bedside, caretaker, contact, errand, friends, orders, rights, places, teleport, tongue
 
 ORDERS = "restart", "on", "off", "reboot", "poweroff", "update", "update all", "auto on", "auto off", "friends on", "friends off", "friends take", "respawn", "wake"  # update all: SoulKIT too; auto: whether Resonite takes a new version by itself
 LEAP, PATIENCE = "keeper_leap", 15  # a wish for his mind, see lend(); so many fifths of a second it may lie there
@@ -704,6 +704,7 @@ class Keeper(threading.Thread):
         self.woken.clear()
         self.wish, awake = None, False
         self.asleep, bed, board = True, bedside.Bed(self.ask, self.host), bedside.Guarded(self.ask, {"resonite": {"service": self.unit}}, self.host)
+        bed.trusted = board.trusted = lambda id, what: rights.may(self.home, rights.key(id), what)
         self.keep(asleep=True)
         self.say("спит. Разбудить: нажать на него в мире и держать 3 секунды, написать «проснись» в контактах или wake в управлении")
         try:

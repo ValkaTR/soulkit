@@ -4,7 +4,7 @@ Papers finds, reads and changes; Desk is where one stands and what the keys do. 
 Every change is made by her own main thread between two answers (see live.py), and only if she has not changed the same thing meanwhile. Ctrl+Z takes back what was done since F4 was first pressed; no copies are kept on the disk, because they would survive "forget me"."""
 import datetime, json, os, pathlib, re, shutil, subprocess, tempfile
 
-import character, console, dnd, features, ham, models, red, typed, wakes
+import character, console, dnd, features, ham, models, red, rights, typed, wakes
 
 HERE = pathlib.Path(__file__).resolve().parent
 SHELF = {  # what stands under which heading. {}: ru or en, whichever she speaks
@@ -388,6 +388,7 @@ class Desk:
     def __init__(self, homes, send, show, edit, choose=None):
         self.all, self.which = [Papers(h) for h in homes], 0
         self.send, self.show, self.edit, self.choose = send, show, edit, choose  # choose(kind, id): another model, see models.py; kind "gender": "he" or "she"
+        self.body = character.me.home if character.me.home in homes else homes[0]  # whose rights.json counts for both selves
         self.trail, self.at, self.said, self.line, self.sure, self.rows = [], 0, "", None, None, []  # trail: [(title, file, path, where one stood before)]; line: what is being typed; sure: the row to be deleted at the second press
         self.look()
 
@@ -400,7 +401,7 @@ class Desk:
         """Reads anew what is shown."""
         try:
             self.rows = self.find()
-            if not self.trail or self.skills() or self.models():  # our own words, and not those of a file
+            if not self.trail or self.skills() or self.models() or self.rights() and len(self.trail[-1][2]) > 1:  # our own words, and not those of a file
                 for r in self.rows:
                     r.text, r.label, r.note, r.group = map(console.his, (r.text, r.label, r.note, r.group))
         except (OSError, ValueError, KeyError, TypeError) as e:
@@ -412,10 +413,18 @@ class Desk:
             return [*self.table(), *(Row(title, note=hint, go=(title, f, ()), group=group) for group, f, title, hint in self.papers.shelf()),
                     Row("Умения", note="включено, авто или выключено; действует, когда она проснётся снова", go=("Умения", self.papers.home / "config.json", ("features",)), group="Настройки"),
                     *([Row("Он или она", character.me.get("gender"), "Enter меняет сразу: голос, слова и характер; память остаётся", path=("character_is",), value="she" if character.me.he else "he", group="Настройки")] if character.me.either and character.me.home == self.papers.home else []),
+                    Row("Права", note="кому, кроме хоста, можно обновлять, перезапускать и выключать; действуют сразу", go=("Права", rights.home_of(self.body), ("rights",)), group="Настройки"),
                     Row("Модели", note="text to text, image to text, голос и слух; меняются сразу, новые появляются сами", go=("Модели", self.papers.home / "config.json", ("models",)), group="Настройки")]
         _, file, path, _ = self.trail[-1]
         if self.skills():
             return [Row(STANDS[self.papers.able(k)], title, hint, path=(k,), value=self.papers.able(k), group=group) for group, those in SKILLS.items() for k, title, hint in those]
+        if self.rights():
+            has = rights.load(self.body)
+            if len(path) > 1:
+                own = bool((character.settings(self.body).get("resonite") or {}).get("command"))
+                return [Row("можно" if r in has.get(path[1], {}).get("may", ()) else "нельзя", title, path=(path[1], r), value=r in has.get(path[1], {}).get("may", ())) for r, (_, _, title, computer) in rights.ALL.items() if own or not computer]
+            those = sorted(rights.known(self.body).items(), key=lambda x: x[0] not in has)  # those who have any first, then the last one met
+            return [Row(name, note=", ".join(rights.ALL[r][2].lower() for r in has[k]["may"]) if k in has else "", go=(name, file, ("rights", k)), group="Уже можно" if k in has else "Остальные знакомые") for k, (name, _) in those]
         if self.models():
             cfg = character.settings(self.papers.home)
             return [Row(x["name"], "● выбрана" if x["now"] else "·", x["note"], path=(kind,), value=x["id"], group=title) for kind, title in models.TITLES.items() for x in models.choices(cfg, kind)]
@@ -461,6 +470,10 @@ class Desk:
     def skills(self):
         """Whether one stands before her switches."""
         return bool(self.trail) and self.trail[-1][1:3] == (self.papers.home / "config.json", ("features",))
+
+    def rights(self):
+        """Whether one stands before the people who may do something, or before what one of them may."""
+        return bool(self.trail) and self.trail[-1][2][:1] == ("rights",) and self.trail[-1][1].name == rights.FILE
 
     def models(self):
         """Whether one stands before the list of models."""
@@ -525,7 +538,7 @@ class Desk:
 
     def list_(self):
         """The list one stands in, or None."""
-        if not self.trail or self.skills() or self.models() or self.trail[-1][1].is_dir() or self.trail[-1][1].suffix in TEXTS:
+        if not self.trail or self.skills() or self.models() or self.rights() or self.trail[-1][1].is_dir() or self.trail[-1][1].suffix in TEXTS:
             return None
         _, file, path, _ = self.trail[-1]
         try:
@@ -636,6 +649,12 @@ class Desk:
         file = self.trail[-1][1]
         if file.suffix in TEXTS:
             return self.text(file, r.line)
+        if self.rights():
+            (key, right), person = r.path, self.trail[-1][0]
+            def turn():
+                rights.put(self.body, key, person, {right}, not r.value)
+                return f"{person}: {rights.ALL[right][2].lower()}: {'нельзя' if r.value else 'можно'}"
+            return self.do(turn)
         if self.skills() and r.value == "auto":
             return self.change(r, False)
         if isinstance(r.value, bool):

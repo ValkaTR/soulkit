@@ -7,7 +7,7 @@ Without Resonite (with the McpLink mod), or with --console, she lives in the ter
 She can only chat: nothing said to her is ever run as a command.
 """
 import argparse, contextlib, datetime, json, math, os, pathlib, queue, random, re, signal, subprocess, sys, threading, time, traceback, types, urllib.error, urllib.request
-import album, around, avatar, bedside, blank, board, body, calculator, care, caretaker, character, chat, compass, console, contact, epic, errand, eyes, facts, flash, font, forget, formula, friends, gaze, grim, growth, hands, hologram, homeworld, keeper, letters, lids, listen, master, metrics, mind, mini, models, mouth, musicbox, names, orders, pages, places, roam, papers, people, plate, plot, reminders, renew, showing, sulk, teacher, teleport, things, together, tongue, turntable, wakes, wiki, junk
+import album, around, avatar, bedside, blank, board, body, calculator, care, caretaker, character, chat, compass, console, contact, epic, errand, eyes, facts, flash, font, forget, formula, friends, gaze, grim, growth, hands, hologram, homeworld, keeper, letters, lids, listen, master, metrics, mind, mini, models, mouth, musicbox, names, orders, pages, places, rights, roam, papers, people, plate, plot, reminders, renew, showing, sulk, teacher, teleport, things, together, tongue, turntable, wakes, wiki, junk
 from trouble import trouble
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -769,6 +769,7 @@ class Life:
     veiled, staged, mini = mini.ALL, True, None  # how much people want to see of what is written around her; whether the timer of the camera lets it be seen; the one small button
     leaving = False  # she goes back to the console, and not to sleep
     vitals = None  # how her computer feels, see metrics.Vitals; lent by the House
+    asker = "host"  # who was asked, see whose()
     metrics, pressing, asked_for = None, None, (None, 0)  # the board of metrics.py; the button on it that is being held; the restart that was asked for in words, with its time
     ends = 0  # how the program ends after this good night: ANEW, OVER or as usual
     begun = staticmethod(lambda events: None)  # called with her queue when she can take messages, see House
@@ -1419,8 +1420,8 @@ class Life:
                 if on:
                     threading.Thread(target=self.relabel, daemon=True).start()
                 return self.w.set(self.ids[f"k{k}_i"], Tint=plate.tint(VOICE_IS_ON if on else VOICE_OFF))
-            if not who.host:
-                return self.events.put((datetime.datetime.now().astimezone(), who, "paper", lambda: self.tell("Это может только мой хост.", polite=True)))
+            if not who.host and not self.trusts(who, POWER[k]):
+                return self.events.put((datetime.datetime.now().astimezone(), who, "paper", lambda: self.tell(self.refuses(who), polite=True)))
             if not self.pressing:
                 self.pressing = k
                 threading.Thread(target=self.press, args=(who, k), daemon=True).start()  # the panel has to go on meanwhile
@@ -1454,6 +1455,18 @@ class Life:
             if not self.asleep and not self.w.lost:
                 trouble("метрики:", e, 300)
 
+    def whose(self, who):
+        """Whose «да» counts for a question: all who may do everything are one."""
+        return "host" if not who or who.host or people.is_console(who) else self.isk.people.key(who) or who.name
+
+    def trusts(self, who, what):
+        """Whether the host has allowed this person to order that."""
+        return rights.may(self.flesh.home, self.isk.people.key(who), what)
+
+    def refuses(self, who):
+        has = rights.of(self.flesh.home, self.isk.people.key(who))
+        return rights.SAYS[self.lang]["yours"].format(rights.words(has, self.lang)) if has else "Это может только мой хост."
+
     def renew(self, what, who=None):
         """The host wants this program, Resonite or the whole computer started anew or switched off, or a new version of Resonite. She says so, and keeper.py does it; with her own program it is a good night after which caretaker.py begins anew, or ends."""
         if what == "engine branch":  # the switch on the board
@@ -1463,13 +1476,13 @@ class Life:
         if what == "engine new":
             return threading.Thread(target=self.renewal, args=(who,), daemon=True).start()
         if what == "sleep":
-            return self.events.put((datetime.datetime.now().astimezone(), who, "good night", None))
+            return self.events.put((datetime.datetime.now().astimezone(), who, "good night", True))
         if what in ("engine", "engine off"):
             self.tell("Перезапускаюсь. Сначала запишу дневник, вернусь через пару минут." if what == "engine" else "Выключаю движок, только сначала запишу дневник. Тело останется здесь. Разбудить меня: нажать на меня и держать 3 секунды, или написать «проснись» в Контактах." if self.kept() else "Выключаюсь совсем, только сначала запишу дневник. Включить меня снова можно будет только на компьютере, где я живу.", polite=True)
             if self.mouth:
                 self.mouth.finish(12, patient=False)
             self.ends = ANEW if what == "engine" else 0 if self.kept() else OVER
-            return self.events.put((datetime.datetime.now().astimezone(), who, "good night", None))
+            return self.events.put((datetime.datetime.now().astimezone(), who, "good night", True))
         self.tell("Закрываю Resonite, и он останется закрытым. Я не сплю и жду в консоли, оттуда его можно снова включить." if what == "off" else "Выключаю компьютер. Сначала запишу дневник. Включить его снова можно будет только кнопкой на нём самом." if what == "poweroff" else "Посмотрю, есть ли новая версия Resonite. Если есть, скачаю её, немного посплю и сам вернусь уже в новой." if what == "update" else "Обновляю и Resonite, и свой движок. Сначала запишу дневник, потом немного посплю и вернусь." if what == "update all" else "Включаю Resonite, это около минуты." if what == "on" else "Перезапускаю Resonite. Вернусь минуты через две." if what == "restart" else "Перезагружаю компьютер. Сначала запишу дневник, вернусь через несколько минут.", polite=True)
         if self.mouth:
             self.mouth.finish(12, patient=False)
@@ -1496,7 +1509,7 @@ class Life:
         if self.mouth:
             self.mouth.finish(12, patient=False)
         self.ends = NEWER if new else ANEW
-        self.events.put((datetime.datetime.now().astimezone(), who, "good night", None))
+        self.events.put((datetime.datetime.now().astimezone(), who, "good night", True))
 
     def respawn(self):
         """She was stuck or got lost. A user gets a new body at the start of the world; one of her kind comes to the host."""
@@ -1510,6 +1523,7 @@ class Life:
 
     def take_branch(self, branch, who=None):
         """From now on this branch of SoulKIT. If it has something newer, she offers it."""
+        self.asker = self.whose(who)
         renew.choose(branch)
 
         def look():
@@ -1548,9 +1562,14 @@ class Life:
         return out
 
     def offer(self, only=None):
-        """«Обновись»: she looks what there is to update, says what it brings, and asks. only: "engine"."""
+        """«Обновись»: she looks what there is to update, says what it brings, and asks. only: "engine", or "resonite"."""
         renew.SEEN["at"] = 0
-        v, own = renew.versions(wait=30), self.resonite() if not only else {}
+        v, own = renew.versions(wait=30), self.resonite() if only != "engine" else {}
+        if only == "resonite":  # for somebody who may update nothing else
+            if keeper.state(self.flesh.home).get("new"):
+                self.asked_for = "update", time.time()
+                return self.tell("Есть новая версия Resonite. Обновить? Скажи «да».", polite=True)
+            return self.tell("Для Resonite ничего нового нет.", polite=True)
         there, new = renew.waits(), bool(own and keeper.state(self.flesh.home).get("new"))
         brings = self.brings(v["news"][renew.LANG]) if v else ""
         if v and v["newer"] and new:
@@ -1594,10 +1613,14 @@ class Life:
 
     def wants(self, who, text):
         """The host orders in words what the buttons on the board do, see orders.py, and says yes when it needs that. Returns whether that was it."""
-        if who.host and keeper.asked(text) == "respawn":
+        if keeper.asked(text) == "respawn" and (who.host or self.trusts(who, "respawn")):
             self.respawn()
             return True
         may, own, me = who.host or people.is_console(who), self.isk.cfg.get("resonite"), character.me
+        let, asker = lambda what: may or self.trusts(who, what), self.whose(who)  # others only what the host has allowed them, see rights.py
+        if may and not self.isk.stories.inside(self.isk.people.key(who), text) and (one := rights.asked(text, (*me.cases, me.latin))) and (said := rights.do(self.flesh.home, one, rights.known(self.flesh.home, self.others_known()), self.lang, bool(own))):
+            self.tell(said, polite=True)
+            return True
         if who.host and own and not self.isk.stories.inside(self.isk.people.key(who), text):
             if one := orders.friends(text):
                 if one == "friends status":
@@ -1607,14 +1630,17 @@ class Life:
                 self.tell({"friends on": "Заявки в друзья принимаю без вопросов.", "friends off": "О каждой заявке в друзья сначала спрашиваю тебя, в Контактах.", "friends take": "Принимаю всех, кто сейчас просится в друзья."}[one], polite=True)
                 return True
             if those := errand.plan(text, (*me.cases, me.latin)):
-                (self.steps, odd), self.asked_for = those, ("plan", time.time())
+                (self.steps, odd), self.asked_for, self.asker = those, ("plan", time.time()), asker
                 self.tell("Вот как понимаю задание: " + errand.told(self.steps, self.lang) + ("" if not odd else ". Остальное не понимаю и пропущу: " + ", ".join(odd)) + ". Всё верно? Скажи «да».", polite=True)
                 return True
-        sure, self.asked_for = (self.asked_for, (None, 0)) if may else ((None, 0), self.asked_for)
+        sure, self.asked_for = (self.asked_for, (None, 0)) if self.asker == asker else ((None, 0), self.asked_for)  # a «да» counts only from whoever was asked
         if sure[0] and time.time() - sure[1] < 120:
             if sure[0] in ("which", "auto on?", "auto off?"):
                 if (one := orders.picks(text)) == "no":
                     self.tell("Хорошо, ничего не меняю.", polite=True)
+                    return True
+                if one and not (let("settings") if sure[0] != "which" else let({"both": "both", "engine": "engine new", "resonite": "update"}[one])):
+                    self.tell(self.refuses(who), polite=True)
                     return True
                 if one:
                     if sure[0] == "which":
@@ -1626,16 +1652,19 @@ class Life:
                 self.tell("Приступаю! Список записан, перезагрузку он переживёт.", polite=True)
                 keeper.write(pathlib.Path(self.flesh.home) / keeper.PLAN, json.dumps(self.steps, ensure_ascii=False))
                 return True
-            elif keeper.YES.search(text):
+            elif keeper.YES.search(text) and let(sure[0]):
                 self.renew(sure[0], who)
                 return True
         what = None if self.isk.stories.inside(self.isk.people.key(who), text) else orders.asked(text, (*me.cases, me.latin))
         what = what or own and keeper.asked(text) or None
-        if not what or not may:
+        if not what or not let(what):
             if what and what not in ("which", "auto status", "update", "both"):
-                self.tell("Это может только мой хост.", polite=True)
+                self.tell(self.refuses(who), polite=True)
                 return True
             return False
+        self.asker = asker
+        if not may:
+            print(f"по праву, которое дал хост: {who.name}: {what}", flush=True)
         if what == "sleep":  # no question: to wake her is easy
             self.renew(what, who)
         elif what == "auto status":
@@ -1657,7 +1686,7 @@ class Life:
         elif what.startswith("branch"):
             self.take_branch(what.split()[1], who)
         elif what in ("which", "engine new") or what == "both" and not self.resonite():
-            threading.Thread(target=self.offer, args=("engine" if what == "engine new" else None,), daemon=True).start()
+            threading.Thread(target=self.offer, args=("engine" if what == "engine new" or not let("update") else "resonite" if not let("engine new") else None,), daemon=True).start()
         elif what in ("engine", "engine off"):
             self.asked_for = what, time.time()
             self.tell("Перезапустить мой движок? Я запишу дневник и вернусь через пару минут. Скажи «да»." if what == "engine" else "Выключить мой движок? Ум и голос выключатся, а моё тело останется здесь. Разбудить: нажать на меня и держать 3 секунды, или написать «проснись» в Контактах. Скажи «да»." if own else "Выключить меня совсем? Включить снова можно будет только на компьютере, где я живу. Скажи «да».", polite=True)
@@ -3436,7 +3465,7 @@ class Life:
                 return self.tell("Передала Клоду, он подумает ещё раз.", polite=True)
         if action != "send":
             console.pressed(now, who.label(), who.name, action)
-        if action in ("switch mind", "forget", "good night") and not who.host:
+        if action in ("switch mind", "forget", "good night") and not who.host and not (action == "good night" and (data or self.trusts(who, "sleep"))):  # data: renew() has asked already whether they may
             self.tell(character.me.gender(f"Эта кнопка слушается только {character.HOST}. Но поболтать я всегда рада!"))
         elif action == "boop":
             if self.isk.limits.left(who):

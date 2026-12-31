@@ -146,6 +146,7 @@ There are no commands to learn. Talk as you would to somebody, in your own words
 | *Any updates?* · *Update yourself* | For the host: looks, says what is new and asks. [More](#versions-and-updating) |
 | *Restart yourself* · *Shut down* | For the host, after a *yes*. With an account of its own also *restart Resonite* and *shut down the computer* |
 | *Update your engine, then restart the computer. When you're back, teleport to me* | With an account of its own: reads the list back, asks once and does it step by step, even across the restart |
+| *Allow Mila to update you and restart the computer* | Only the host can say it. Each right by itself: whoever may update may not restart. *Forbid Mila to …* takes it back, *what may Mila do?* shows it |
 | *What version are you?* · *What's new?* | Its version, the newest one, and what it has learned |
 
 ### Big questions and boundaries

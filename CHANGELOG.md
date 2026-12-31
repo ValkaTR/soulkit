@@ -17,6 +17,7 @@
 - A character with an account of its own lives more by itself: it accepts friend requests (or asks the host, as you like), may send some of its own, talks with every friend in Contacts in writing and by voice message, and visits friends who invite it. Needs the McpLink that comes with this version.
 - Called away from company, it asks first, says goodbye and only then goes.
 - «Shut down the engine» no longer leaves such a character out of reach: it sleeps and can be woken from Contacts.
+- Permissions: the host can let other people update, restart, wake or shut down the character, its Resonite and its computer, each by itself, by word, in Contacts or in the console (F4 › «Права»).
 - Several orders in one message, done one after the other, even across a restart of the computer.
 - «Go to sleep» by word; «Good night» is now on the board «Metrics» and has to be held for three seconds.
 - The board shows the models for text, eyes, voice and hearing.

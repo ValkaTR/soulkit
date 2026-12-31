@@ -55,6 +55,7 @@ diary*.md
 /characters/*/keeper_*
 /characters/*/mail/
 /characters/*/friends.json
+/characters/*/rights.json
 /tools/skin_undo.json
 __pycache__/
 .venv/
