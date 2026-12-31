@@ -135,6 +135,34 @@ def clean_names(names):
     return out[:4]
 
 
+MARKS = re.compile(r"(?:\s*\((?:секрет|secret)\))+\s*$", re.I)  # as the notes are shown to the mind, which writes it back as if it belonged to the words
+
+
+def short(name):
+    """A name to call somebody by. A small mind has taken half a sentence for one, «Валя шалит в саду у реки»: then only the name at its beginning, or nothing."""
+    words = str(name).split()
+    if len(words) <= 3:
+        return str(name)
+    first = []
+    for w in words[:3]:
+        if not w[:1].isupper():
+            break
+        first.append(w)
+    return " ".join(first)
+
+
+def once(notes):
+    """Notes without that mark in their words, and none of them twice; one that was secret stays secret."""
+    out = {}
+    for x in notes:
+        x = {**x, "text": MARKS.sub("", x["text"])}
+        if old := out.get(x["text"].casefold()):
+            old["secret"] = old["secret"] or x["secret"]
+        else:
+            out[x["text"].casefold()] = x
+    return list(out.values())
+
+
 
 def stamp():
     """The time as profiles keep it. Older entries have only the day; whoever compares days takes the first ten letters."""
@@ -210,7 +238,9 @@ class People:
             return {"callsign": "", "name": "", "other_names": [], "gender": "", "first_seen": "", "last_seen": "", "timezone": "", "days": 0, "messages": 0, "call": [], "species": [], "personas": [], "games": {}, **{k: [] for k in (*NUMBERED, "style", "feelings", "meetings")}}
         d = {"callsign": "", "call": [], "species": [], "personas": [], "games": {}, **{k: [] for k in (*NUMBERED, "style", "feelings", "meetings")}, **json.loads(p.read_text())}
         for k in NUMBERED:
-            d[k] = [{**x, "text": x["text"], "secret": bool(x.get("secret")), "since": x.get("since", "")} for x in d[k]]
+            d[k] = once([{**x, "text": x["text"], "secret": bool(x.get("secret")), "since": x.get("since", "")} for x in d[k]])
+        if isinstance(d["call"], list):
+            d["call"] = [n for x in d["call"] if (n := short(x))]
         return d
 
     @staticmethod
@@ -580,7 +610,7 @@ class People:
             return who.host or not self.poses(text)
 
         def note(kind, text, **more):
-            text = text.strip()[:MAX_LENGTH]
+            text = MARKS.sub("", text.strip())[:MAX_LENGTH]
             if text and allowed(text):
                 new[kind].append({"text": text, "secret": secret, "since": now, **more})
 
@@ -594,7 +624,7 @@ class People:
             elif m := re.fullmatch(r"род:\s*(он|она)\.?", line, re.I):
                 d["gender"] = "" if who.host else m[1].lower()
             elif m := re.fullmatch(r"звать:\s*(.+)", line, re.I):
-                call = [n for n in clean_names(m[1].split("/")) if who.host or not re.search(re.escape(self.host_name) + r"|\bхост|\bхозя", n, re.I)]
+                call = [n for n in clean_names(filter(None, (short(MARKS.sub("", n)) for n in m[1].split("/")))) if who.host or not re.search(re.escape(self.host_name) + r"|\bхост|\bхозя", n, re.I)]
                 d["call"] = call or d["call"]
             elif m := re.fullmatch(r"зверь:\s*(.+?)\.?", line, re.I):
                 if m[1].casefold() == "нет":
