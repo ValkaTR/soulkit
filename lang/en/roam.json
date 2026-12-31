@@ -37,7 +37,7 @@
 "ты уже на том месте: скажи о нём что-нибудь": "you are at that place already: say something about it",
 "[Это не сообщение, а то, что происходит] {what} Ты уже на месте. Скажи вслух одну короткую фразу по-своему, что ты снова здесь. Не выдумывай того, чего здесь не сказано.": "[This is not a message but what is happening] {what} You are there already. Say one short sentence aloud, in your own way: that you are here again. Do not make up what is not said here.",
 "[Это не сообщение, а то, что происходит] {what} Ты свободна и решаешь сама. Телепортирует тебя программа. Ответь ровно строками:\nРешение: хочу или не хочу\n{where}{here}Там: {there}\nПосле «Здесь» и «Там» пиши сами слова, которые произносишь вслух: по одному короткому предложению, по-своему. Не выдумывай того, чего здесь не сказано.": "[This is not a message but what is happening] {what} You are free and decide yourself. The program teleports you. Answer with exactly these lines:\nDecision: want to or do not want to\n{where}{here}There: {there}\nAfter \"Here\" and \"There\" write the very words you say aloud: one short sentence each, in your own way. Do not make up what is not said here.",
-"(?<!не )\\bхочу\\b|\\bид[уё]|\\bда\\b": "(?<!do not )(?<!don't )(?<!not )\\bwant\\b|\\bgo(?:ing)?\\b|\\byes\\b",
+"(?<!не )\\b(?:хочу|(?:по|подо|при|за)?йду|иду|идём|схожу|прогуляюсь|погуляю|телепортируюсь|отправляюсь|согла(?:сен|сна))\\b|^\\W*да\\b": "(?<!do not )(?<!don't )(?<!not )\\bwant\\b|\\bgo(?:ing)?\\b|\\byes\\b",
 "Здесь: попрощайся ненадолго с теми, кто остаётся ({0}): ты уходишь {1}\n": "Here: say a short goodbye to those who stay ({0}): you are leaving {1}\n",
 "встречать гостя {0}": "to welcome a guest, {0}",
 "погулять": "for a walk",

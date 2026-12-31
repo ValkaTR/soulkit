@@ -26,6 +26,7 @@ assert visit([host, soul("Kot", v(42))])[0] is None and visit([host, soul("Kot",
 assert visit([host, soul("Kot", v(42))], now=T + 300)[0]["kind"] == "back" and visit([host, soul("Kot", v(42))], talked=T + 200, now=T + 300)[0] is None
 x, r = visit([{**host, "pos": v(41)}]); assert x is None and r.trip is None, "they have come to it"
 x, _ = visit([host, soul("A", v(-90)), soul("B", v(-91)), soul("C", v(-92))]); assert x["to"]["id"] == "A" and x["with"] == 3, "where most people are"
+for w, a in (("хочу", 1), ("подойду.", 1), ("хочу подойти", 1), ("пойду", 1), ("иду", 1), ("да", 1), ("не хочу", 0), ("не пойду", 0), ("не подойду", 0), ("останусь", 0), ("нет", 0)): assert bool(roam.WANTS.search(w)) == bool(a), w
 # what it says in a talk that it will do, it does within half a minute
 find = places.Places.called
 Q = [{"about": "", "phrase": "", **p} for p in P]
