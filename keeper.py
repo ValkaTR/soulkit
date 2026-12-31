@@ -16,7 +16,7 @@ The host can also write to him in the Contacts tab of Resonite, see contact.py.
   keeper.py CHARACTER status | respawn | restart | update | "update all" | "auto on" | "auto off" | reboot | poweroff | on | off | autostart on | autostart off | sleep | wake     by hand, also while the character sleeps"""
 import datetime, json, math, os, pathlib, re, subprocess, sys, threading, time
 
-import bedside, caretaker, contact, errand, friends, orders, rights, places, teleport, tongue
+import bedside, caretaker, contact, errand, friends, messenger, orders, rights, places, teleport, tongue
 
 ORDERS = "restart", "on", "off", "reboot", "poweroff", "update", "update all", "auto on", "auto off", "friends on", "friends off", "friends take", "respawn", "wake"  # update all: SoulKIT too; auto: whether Resonite takes a new version by itself
 LEAP, PATIENCE = "keeper_leap", 15  # a wish for his mind, see lend(); so many fifths of a second it may lie there
@@ -163,6 +163,7 @@ class Keeper(threading.Thread):
         self.wants_engine = None  # the same for SoulKIT itself, a word of POWER in live.py: asked for in the chat
         self.both = False  # after the new Resonite, a new SoulKIT too
         self.goal, self.woke = None, self.clock()  # the place where he appears when he comes to the host, as teleport.asked() says it; when this program began
+        self.trip, self.report = None, ""  # on his way to call somebody, see messenger.py; what he has to tell the host about it
         self.left = {}  # {a world he was a guest in: since when he is somewhere else}
         self.for_good = False  # the computer shall not start again after it
         self.pen = threading.Lock()
@@ -188,6 +189,10 @@ class Keeper(threading.Thread):
                     if self.outcome:
                         self.outcome, what = None, self.outcome
                         self.chat.result(what)
+                    if self.trip:
+                        self.trip.step()
+                        if self.trip.done:
+                            self.trip = None
                 if n % 5 == 0 and not (self.wants_reboot or self.wants_nap or self.wants_engine):
                     self.look()
                     self.onward()
@@ -287,9 +292,14 @@ class Keeper(threading.Thread):
             return self.keep(plan=[])
         if self.hurry or self.both or self.wants_reboot or self.wants_nap or self.wants_engine or self.state["off"] or self.loading and self.loading.is_alive() or now - self.woke < CALM or not self.ok or now - self.ok > 60 or not (self.chat and self.chat.home()):
             return
+        if self.trip:
+            return
         first, rest = steps[0], steps[1:]
         self.keep(plan=rest)  # before it is done: it may end this program
         self.say("задание, дальше: " + errand.told([first], "ru"))
+        if "call" in first:
+            self.trip = messenger.Trip(self, first["call"], first["call"].get("lang") or self.chat.lang)
+            return
         if "do" in first:
             if first["do"] in ("restart", "update", "both", "off"):
                 self.ok = None  # look() says when his Resonite is there again
@@ -327,6 +337,9 @@ class Keeper(threading.Thread):
         if how in ("unknown", "where", "failed") and goal != teleport.HERE:
             how = self.jump(teleport.HERE)[0]
         self.say(f"иду прямо к хосту: {how}")
+        if self.report:
+            text, self.report = self.report, ""
+            self.lend({"world": (self.ask("session_info") or {}).get("focusedWorld"), "tell": text})
 
     def wakes_again(self):
         """Whether he comes back by himself after a restart of the computer."""

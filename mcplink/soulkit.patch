@@ -211,15 +211,16 @@ index 44f2237..fe9a34f 100644
      private static void Add(ToolDef def)
 diff --git a/Source/ToolsContacts.cs b/Source/ToolsContacts.cs
 new file mode 100644
-index 0000000..d251775
+index 0000000..2572156
 --- /dev/null
 +++ b/Source/ToolsContacts.cs
-@@ -0,0 +1,355 @@
+@@ -0,0 +1,416 @@
 +// ################################################################################################
 +// ##  LOCAL MODIFICATION - this whole file is new, it is not part of upstream McpLink.
 +// ##
 +// ##  What:  contact_messages / _send / _invite / _join / _leave - the chat with ONE named contact
 +// ##         of the account that is logged in here, invitations in both directions, and the way home; world_leave (2026-12-31), one world less in the memory.
++// ##         session_find / _join (2026-12-31): the open sessions, as in the world browser, for finding somebody to call.
 +// ##         contact_news / _state / _befriend / _hear / _say (2026-12-31): what friends write, friend requests, voice messages.
 +// ##  Why:   so that the host can write to a character from the Contacts tab: "invite me",
 +// ##         "restart". Never lists contacts: contact_news names only those who have written, or who ask to be friends.
@@ -329,6 +330,66 @@ index 0000000..d251775
 +                    return new JsonObject { ["joined"] = false, ["can"] = false };
 +                if (OptBool(args, "dry", false))
 +                    return new JsonObject { ["joined"] = false, ["can"] = true, ["name"] = info!.Name };
++                WorldRunner.Run(Userspace.UserspaceWorld, () =>
++                {
++                    Userspace.OpenWorld(new WorldStartSettings
++                    {
++                        URIs = urls, GetExisting = true, AutoFocus = true, Relation = Userspace.WorldRelation.Independent,
++                    });
++                    return true;
++                });
++                return new JsonObject { ["joined"] = true, ["name"] = info!.Name };
++            }));
++
++        add(new ToolDef("session_find",
++            "The open sessions this account can see, as in the world browser: id, name, host, and who is there. " +
++            "text: only those whose name contains it.",
++            "{\"type\":\"object\",\"properties\":{\"text\":{\"type\":\"string\"},\"limit\":{\"type\":\"integer\",\"default\":300,\"description\":\"1-500.\"}}}",
++            args =>
++            {
++                var cloud = Cloud();
++                var all = new List<SessionInfo>();
++                cloud.Sessions.GetSessions(all);
++                if (all.Count == 0)
++                {
++                    var asked = cloud.Sessions.GetSessions();
++                    if (asked.Wait(TimeSpan.FromSeconds(15)) && asked.Result.IsOK)
++                        all = asked.Result.Entity;
++                }
++                string text = OptString(args, "text") ?? "";
++                var list = new JsonArray();
++                foreach (var i in all.Where(i => !i.HasEnded && (i.Name ?? "").Contains(text, StringComparison.OrdinalIgnoreCase))
++                             .OrderByDescending(i => i.ActiveUsers).Take(Math.Clamp(OptInt(args, "limit", 300), 1, 500)))
++                {
++                    var users = new JsonArray();
++                    foreach (var u in i.SessionUsers ?? new List<SessionUser>())
++                        users.Add(new JsonObject { ["name"] = u.Username, ["id"] = u.UserID, ["present"] = u.IsPresent });
++                    list.Add(new JsonObject
++                    {
++                        ["id"] = i.SessionId, ["name"] = i.Name, ["host"] = i.HostUsername, ["count"] = i.JoinedUsers,
++                        ["most"] = i.MaximumUsers, ["users"] = users,
++                    });
++                }
++                return new JsonObject { ["sessions"] = list };
++            }));
++
++        add(new ToolDef("session_join",
++            "Go into one open session by the id session_find gives. The worlds that are open here stay open.",
++            "{\"type\":\"object\",\"properties\":{\"id\":{\"type\":\"string\"}},\"required\":[\"id\"]}",
++            args =>
++            {
++                RequireWrites();
++                var cloud = Cloud();
++                string id = RequireString(args, "id");
++                var info = cloud.Sessions.TryGetInfo(id);
++                if (info == null)
++                {
++                    var asked = cloud.Sessions.GetSession(id);
++                    info = asked.Wait(TimeSpan.FromSeconds(15)) && asked.Result.IsOK ? asked.Result.Entity : null;
++                }
++                var urls = info?.GetSessionURLs().ToList();
++                if (urls == null || urls.Count == 0)
++                    return new JsonObject { ["joined"] = false };
 +                WorldRunner.Run(Userspace.UserspaceWorld, () =>
 +                {
 +                    Userspace.OpenWorld(new WorldStartSettings

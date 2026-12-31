@@ -7,7 +7,7 @@ Without Resonite (with the McpLink mod), or with --console, she lives in the ter
 She can only chat: nothing said to her is ever run as a command.
 """
 import argparse, contextlib, datetime, json, math, os, pathlib, queue, random, re, signal, subprocess, sys, threading, time, traceback, types, urllib.error, urllib.request
-import album, around, avatar, bedside, blank, board, body, calculator, care, caretaker, character, chat, compass, console, contact, epic, errand, eyes, facts, flash, font, forget, formula, friends, gaze, grim, growth, hands, hologram, homeworld, keeper, letters, lids, listen, master, metrics, mind, mini, models, mouth, musicbox, names, orders, pages, places, rights, roam, papers, people, plate, plot, reminders, renew, showing, sulk, teacher, teleport, things, together, tongue, turntable, wakes, wiki, junk
+import album, around, avatar, bedside, blank, board, body, calculator, care, caretaker, character, chat, compass, console, contact, epic, errand, eyes, facts, flash, font, forget, formula, friends, gaze, grim, growth, hands, hologram, homeworld, keeper, letters, lids, listen, master, messenger, metrics, mind, mini, models, mouth, musicbox, names, orders, pages, places, rights, roam, papers, people, plate, plot, reminders, renew, showing, sulk, teacher, teleport, things, together, tongue, turntable, wakes, wiki, junk
 from trouble import trouble
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -1455,6 +1455,18 @@ class Life:
             if not self.asleep and not self.w.lost:
                 trouble("метрики:", e, 300)
 
+    sent_to = None, 0  # the account she has been sent to call, and since when; see messenger.py
+
+    def answers(self, who, text):
+        """The first words of somebody she has just called for the host: they go back with her. Returns whether it was that."""
+        (uid, since), key = self.sent_to, self.isk.people.key(who)
+        if not uid or key != rights.key(uid) or time.time() - since > messenger.WAIT + 15:
+            return False
+        self.sent_to = None, 0
+        keeper.write(pathlib.Path(self.flesh.home) / messenger.ANSWER, text)
+        self.tell(messenger.SAYS[self.lang]["thanks"], polite=True)
+        return True
+
     def whose(self, who):
         """Whose «да» counts for a question: all who may do everything are one."""
         return "host" if not who or who.host or people.is_console(who) else self.isk.people.key(who) or who.name
@@ -1628,6 +1640,11 @@ class Life:
                 else:
                     keeper.order(self.flesh.home, one)
                 self.tell({"friends on": "Заявки в друзья принимаю без вопросов.", "friends off": "О каждой заявке в друзья сначала спрашиваю тебя, в Контактах.", "friends take": "Принимаю всех, кто сейчас просится в друзья."}[one], polite=True)
+                return True
+            if one := messenger.asked(text, (*me.cases, me.latin)):
+                s = messenger.SAYS[self.lang]
+                self.tell(s["go"].format(who=one["who"], world=s["in"].format(one["world"]) if one["world"] else ""), polite=True)
+                keeper.write(pathlib.Path(self.flesh.home) / keeper.PLAN, json.dumps([{"call": {**one, "lang": self.lang}}], ensure_ascii=False))
                 return True
             if those := errand.plan(text, (*me.cases, me.latin)):
                 (self.steps, odd), self.asked_for, self.asker = those, ("plan", time.time()), asker
@@ -3456,6 +3473,8 @@ class Life:
             self.chat_look()
         if action == "claude button":
             return self.tell(f"Решать про работу Клода может только {character.HOST}.", polite=True)
+        if action == "send" and data and self.answers(who, data):
+            return
         if action == "send" and data and self.wants(who, data):
             return
         if action == "send" and data and who.host and self.board and self.board.changing:  # after «Изменить» his next words are for Claude
@@ -4020,8 +4039,17 @@ class House:
             file.unlink()
             if wish.get("bye"):
                 return self.farewell(life)
+            if wish.get("tell"):
+                return life.tell(wish["tell"], polite=True)
             if life.rover:
                 life.rover.put()
+            if wish.get("to"):  # sent to call somebody
+                if u := next((u for u in life.w.call("users")["users"] if u["id"] == wish["to"]), None):
+                    who = Who(u["name"], u["id"])
+                    life.leap(teleport.HERE, who, u, [])
+                    life.tell(wish["say"][life.lang].replace("{host}", character.HOST).replace("{who}", who.name), polite=True)
+                    life.sent_to = wish["to"], time.time()
+                return
             host = next((u for u in life.w.call("users")["users"] if u["id"] and u["id"] == life.w.host), None)
             life.leap(wish["goal"], Who((host or {}).get("name"), life.w.host, True), host, wish["among"])
         except Exception as e:

@@ -7,7 +7,7 @@ Every message counts once, also after a restart: «перезапусти Resoni
 A message from Resonite's own account usually announces a new version: then keeper.py looks at once. What it says is not read."""
 import datetime, re, types
 
-import caretaker, errand, friends, limits, orders, renew, rights, teleport
+import caretaker, errand, friends, limits, messenger, orders, renew, rights, teleport
 
 NEWS = "U-Resonite"
 LATER, HOURLY = 1800, 40  # so long he remembers an invitation he could not follow; so many letters of one friend in an hour are answered: two characters would never stop
@@ -54,7 +54,7 @@ SAYS = {
 def is_order(text, names=()):
     """Whether these words of the host are something this chat does by itself: for a voice message."""
     import keeper
-    return bool(errand.plan(text, names) or rights.asked(text, names) or orders.friends(text) or teleport.asked(text) is not None or keeper.wanted(text, names) or len(text) <= 60 and any(x.search(text) for x in (INVITE, COME, HOME, WHERE)))
+    return bool(messenger.asked(text, names) or errand.plan(text, names) or rights.asked(text, names) or orders.friends(text) or teleport.asked(text) is not None or keeper.wanted(text, names) or len(text) <= 60 and any(x.search(text) for x in (INVITE, COME, HOME, WHERE)))
 
 
 def stamp(t):
@@ -292,6 +292,12 @@ class Chat:
             if self.yes.search(text) or ANYWAY.search(text) or COME.search(text):
                 self.sure = None, 0
                 return self.come(True, **self.which)
+        if kind == "Text" and (one := messenger.asked(text, self.names)):
+            self.sure = None, 0
+            if self.keeper.asleep:
+                return self.tell("asleep")
+            self.tell(messenger.SAYS[self.lang]["go"].format(who=one["who"], world=messenger.SAYS[self.lang]["in"].format(one["world"]) if one["world"] else ""))
+            return self.keeper.begin([{"call": {**one, "lang": self.lang}}])
         if kind == "Text" and self.sure[0] != "plan" and (those := errand.plan(text, self.names)):
             (self.steps, odd), self.sure = those, ("plan", now)
             wakes = not any(x.get("do") == "reboot" for x in self.steps) or self.keeper.wakes_again()

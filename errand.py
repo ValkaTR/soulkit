@@ -14,9 +14,9 @@ HOME = re.compile(r"^\W*(?:иди|возвращайся|отправляйся|
 LONGEST = 600
 LAST = "off", "poweroff", "engine off", "sleep"  # after these he cannot go on
 WORDS = {"ru": {"engine": "перезапустить движок", "engine new": "обновить движок", "restart": "перезапустить Resonite", "update": "обновить Resonite", "both": "обновить Resonite и движок", "reboot": "перезагрузить компьютер", "off": "закрыть Resonite", "poweroff": "выключить компьютер", "engine off": "выключить движок", "sleep": "уснуть",
-                "home": "вернуться домой", "here": "телепортироваться к тебе", "to": "телепортироваться к тебе, место: ", "spawn": "на спавн"},
+                "home": "вернуться домой", "call": "позвать: ", "here": "телепортироваться к тебе", "to": "телепортироваться к тебе, место: ", "spawn": "на спавн"},
          "en": {"engine": "restart my engine", "engine new": "update my engine", "restart": "restart Resonite", "update": "update Resonite", "both": "update Resonite and my engine", "reboot": "reboot the computer", "off": "close Resonite", "poweroff": "shut down the computer", "engine off": "switch my engine off", "sleep": "fall asleep",
-                "home": "go home", "here": "teleport to you", "to": "teleport to you, the place: ", "spawn": "the spawn"}}
+                "home": "go home", "call": "call: ", "here": "teleport to you", "to": "teleport to you, the place: ", "spawn": "the spawn"}}
 
 
 def step(text, names=()):
@@ -60,4 +60,4 @@ def plan(text, names=()):
 def told(steps, lang):
     """The steps in words, numbered."""
     w = WORDS[lang]
-    return "; ".join(f"{i}) " + (w[x["do"]] if "do" in x else w["home"] if x["go"] == "home" else w["here"] if x["go"] == teleport.HERE else w["to"] + (w["spawn"] if x["go"] in teleport.begins() else f"«{x['go']}»")) for i, x in enumerate(steps, 1))
+    return "; ".join(f"{i}) " + (w["call"] + x["call"]["who"]) if "call" in x else f"{i}) " + (w[x["do"]] if "do" in x else w["home"] if x["go"] == "home" else w["here"] if x["go"] == teleport.HERE else w["to"] + (w["spawn"] if x["go"] in teleport.begins() else f"«{x['go']}»")) for i, x in enumerate(steps, 1))
