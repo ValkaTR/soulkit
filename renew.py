@@ -167,11 +167,11 @@ SEEN = {"at": 0, "what": None}  # what versions() knows, and since when
 ONCE = threading.Lock()
 
 
-def versions(wait=0):
-    """compared(), or None as long as nothing is known. It looks in the background; wait: whoever asks has so many seconds for it."""
+def versions(wait=0, fresh=FRESH):
+    """compared(), or None as long as nothing is known. It looks in the background; wait: whoever asks has so many seconds for it; fresh: so old may the answer be, in seconds."""
     def find():
         with ONCE:
-            if time.time() - SEEN["at"] < FRESH:
+            if time.time() - SEEN["at"] < fresh:
                 return
             try:
                 what = compared()
@@ -179,7 +179,7 @@ def versions(wait=0):
                 print("версии:", str(e)[:200] or repr(e)[:200], flush=True)
                 what = SEEN["what"]
             SEEN.update(at=time.time(), what=what)
-    if time.time() - SEEN["at"] >= FRESH and not os.environ.get("SOULKIT_OFFLINE"):
+    if time.time() - SEEN["at"] >= fresh and not os.environ.get("SOULKIT_OFFLINE"):
         t = threading.Thread(target=find, daemon=True)
         if wait or not ONCE.locked():
             t.start()

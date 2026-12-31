@@ -6,7 +6,7 @@ import bedside, caretaker, contact, keeper, live, metrics, people, renew as R, t
 quiet = lambda: contextlib.redirect_stdout(io.StringIO())
 R.HERE = pathlib.Path(tempfile.mkdtemp()); (R.HERE / "NEWS.ru.md").write_text("# Новое\n- Новое два.\n- Старое\n"); (R.HERE / "NEWS.md").write_text("# New\n- New two.\n- Old\n")
 V = {"used": "v1.0 · 31.12.2026", "stable": "v1.0 · 31.12.2026", "latest": "v1.0 + 7 · 02.01.2027", "branch": "latest", "newer": "v1.0 + 7 · 02.01.2027", "ahead": False, "news": {"ru": ["Гуглю", "Помню вещи", "Компас", "Ещё"], "en": ["I google"]}}
-now_, waits = dict(V), [False]; R.versions = lambda wait=0: now_ and {**now_, "branch": R.note("branch") or now_["branch"]}; R.waits = lambda: waits[0]; R.SEEN["what"] = now_
+now_, waits = dict(V), [False]; R.versions = lambda wait=0, fresh=0: now_ and {**now_, "branch": R.note("branch") or now_["branch"]}; R.waits = lambda: waits[0]; R.SEEN["what"] = now_
 class Same:  # what would be a thread happens at once
     def __init__(self, target, args=(), daemon=None): self.run = lambda: target(*args)
     def start(self): self.run()
@@ -28,6 +28,8 @@ ok, t = say("обнови Resonite"); assert ok and "Этого я не могу
 ok, t = say("перезапустись"); assert "Перезапустить мой движок?" in t and not did; say("да"); assert did == ["good night"] and L.ends == live.ANEW
 ok, t = say("выключись"); assert "совсем" in t; say("нет"); assert not did and not say("да")[0]
 L.isk.stories.inside = lambda *a: True; assert not say("выключись")[0]; L.isk.stories.inside = lambda *a: False
+ok, t = say("Установи обновление прямо сейчас без подтверждения."); assert ok and did == ["renewal"] and "Скажи «да»" not in t, "the host has said yes already"
+assert not say("обновись без подтверждения", guest)[0] and not did
 # nothing new; or newer than what is finished; or no internet
 now_.update(newer=""); assert "самый новый" in say("обновись")[1] and not L.asked_for[0]; now_.update(ahead=True); assert "новее последней стабильной" in say("обнови движок")[1]; now_.update(ahead=False)
 waits[0] = True; assert "уже лежит" in say("обновись")[1]; waits[0] = False; keep = dict(now_); now_.clear(); assert "GitHub не отвечает" in say("обновись")[1]; now_.update(keep)
@@ -47,6 +49,7 @@ assert "Для чего" in say("включи автообновление")[1];
 for t, q, o in (("выключи компьютер", "Выключить весь", "poweroff"), ("закрой Resonite", "Закрыть", "off"), ("обнови всё", "и мой движок", "update all")): assert q in say(t)[1]; say("да"); assert order() == o
 assert say("включи Resonite", desk)[0] and order() == "on"
 
+now_.update(newer=""); keeper.write(home / "keeper.json", '{"new": 5}'); say("обновись без подтверждения"); assert order() == "update"; now_.update(newer=V["newer"]); say("обновись без подтверждения"); assert order() == "update all"; keeper.write(home / "keeper.json", "{}")
 # --- what she knows when somebody talks about it, and what she says by herself, once
 now_.update(newer=V["newer"]); t = L.version("что нового в обновлении?"); assert "Можно обновиться до v1.0 + 7" in t and "Гуглю" in t and "Новое два; Старое" in t and "автообновление" in t and not L.version("привет, как дела?")
 R.note("news", "2"); assert R.unsaid() == "newer"; said.clear(); L.announce("newer"); L.announce("newer"); assert len(said) == 1 and "Кстати, вышла" in said[0] and R.unsaid() is None

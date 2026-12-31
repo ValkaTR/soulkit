@@ -28,9 +28,10 @@ KINDS = {k: re.compile(x) for k, x in {
     "news": r"обновлени\w+|апдейт\w{0,2}|верси[юияей]\w?|updates|versions?|release",
     "go": r"перейди|переключи(?:сь)?|вернись|смени|останься|оставайся|switch|go|change|move|stay|return",
     "not": r"не|никогда|don'?t|dont|not|never|stop|перестань|хватит",
-    "filler": r"пожалуйста|плиз|пж|ка|ну|давай(?:те)?|можешь|можете|можно|ты|теперь|сейчас|прямо|скорее|быстро|быстренько|эй|слушай|окей|ок|а|и|тогда|сво[йюеё]\w?|тво[йюеё]\w?|мой|моего|мо[её]|весь|целиком|полностью|на|до|к|для|в|у|тебя|меня|с|ещё|еще|раз|заново|проверь|посмотри|поставь|установи|скачай|есть|там|хочу|нужно|надо|хорошо|будь|добра|"
-              r"please|pls|now|just|hey|ok|okay|can|could|would|will|you|your|the|my|a|an|to|for|of|and|check|if|there|is|are|any|install|get|download|do|it|let'?s|want|i|need|again|right|quickly|whole|of|in|completely"}.items()}
-TOGETHER = [(re.compile(a), b) for a, b in ((r"\bshut (?:yourself )?down\b", "shutdown"), (r"\b(?:turn|power|switch) (yourself |)off\b", r"\1 turnoff"), (r"\b(?:turn|power|switch) on\b", "turnon"), (r"\bturn\b(.{0,30})\boff\b", r"turnoff \1"), (r"\bturn\b(.{0,30})\bon\b", r"turnon \1"), (r"\bshut\b(.{0,30})\bdown\b", r"turnoff \1"),
+    "filler": r"пожалуйста|плиз|пж|ка|ну|давай(?:те)?|можешь|можете|можно|ты|теперь|сейчас|прямо|скорее|быстро|быстренько|эй|слушай|окей|ок|а|и|тогда|сво[йюеё]\w?|тво[йюеё]\w?|мой|моего|мо[её]|весь|целиком|полностью|на|до|к|для|в|у|тебя|меня|с|ещё|еще|раз|заново|проверь|посмотри|поставь|установи|скачай|есть|там|хочу|нужно|надо|хорошо|будь|добра|ли|какие|какое|нибудь|просто|немедленно|срочно|поскорее|сразу|мгновенно|новое|новые|"
+              r"please|pls|now|just|hey|ok|okay|can|could|would|will|you|your|the|my|a|an|to|for|of|and|check|if|there|is|are|any|install|get|download|do|it|let'?s|want|i|need|again|right|quickly|whole|of|in|completely|immediately|asap|atonce|straight|away"}.items()}
+AT_ONCE = re.compile(r"\bбез (?:всяких |лишних |моего |моей )?(?:подтвержден\w+|вопрос\w+|спрос\w*|разговор\w*)|\bне (?:спрашивая?|переспрашивая?|спрашивай|переспрашивай)\b|\bwithout (?:any )?(?:asking|confirmation|confirming|questions)\b|\b(?:don'?t ask|no questions(?: asked)?|no confirmation)\b", re.I)  # «обновись без подтверждения»: only updates listen to it
+TOGETHER = [(AT_ONCE, "сразу")] + [(re.compile(a), b) for a, b in ((r"\bshut (?:yourself )?down\b", "shutdown"), (r"\b(?:turn|power|switch) (yourself |)off\b", r"\1 turnoff"), (r"\b(?:turn|power|switch) on\b", "turnon"), (r"\bturn\b(.{0,30})\boff\b", r"turnoff \1"), (r"\bturn\b(.{0,30})\bon\b", r"turnon \1"), (r"\bshut\b(.{0,30})\bdown\b", r"turnoff \1"),
                                               (r"\bbleeding[- ]edge\b", "bleedingedge"), (r"\bauto[- ]?updat(?:es?|ing)\b", "autoupdate"), (r"\b(?:all )?by (?:your|it)self\b|\bon your own\b", "autoself"), (r"\bавто[- ]обновлени", "автообновлени"), (r"\bсо?у?л[- ]кит", "соулкит"), (r"\bsoul[- ]kit\b", "soulkit"),
                                               (r"\b(?:и )?то,? и (?:то|другое)\b", "оба"))]
 LONGEST = 120  # letters
@@ -128,6 +129,11 @@ def friends(text):
     if text.rstrip(" )").endswith("?"):
         return "friends status"
     return "friends take" if TAKE.search(text) and not NOT.search(text) else "friends off" if NOT.search(text) else "friends on"
+
+
+def at_once(text):
+    """Whether he has said yes already: «без подтверждения», "without asking"."""
+    return bool(AT_ONCE.search(str(text or "")))
 
 
 def picks(text):

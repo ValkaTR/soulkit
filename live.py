@@ -1583,17 +1583,21 @@ class Life:
             out += " Resonite обновляется сам." if keeper.state(self.flesh.home).get("auto", True) else " Resonite сам не обновляется."
         return out
 
-    def offer(self, only=None):
-        """«Обновись»: she looks what there is to update, says what it brings, and asks. only: "engine", or "resonite"."""
+    def offer(self, only=None, now=None):
+        """«Обновись»: she looks what there is to update, says what it brings, and asks. only: "engine", or "resonite". now: who has said yes already, see orders.at_once()."""
         renew.SEEN["at"] = 0
         v, own = renew.versions(wait=30), self.resonite() if only != "engine" else {}
         if only == "resonite":  # for somebody who may update nothing else
             if keeper.state(self.flesh.home).get("new"):
+                if now:
+                    return self.renew("update", now)
                 self.asked_for = "update", time.time()
                 return self.tell("Есть новая версия Resonite. Обновить? Скажи «да».", polite=True)
             return self.tell("Для Resonite ничего нового нет.", polite=True)
         there, new = renew.waits(), bool(own and keeper.state(self.flesh.home).get("new"))
         brings = self.brings(v["news"][renew.LANG]) if v else ""
+        if now and (v and v["newer"] or there or new):
+            return self.renew("update all" if v and v["newer"] and new else "update" if new and not (v and v["newer"] or there) else "engine new", now)
         if v and v["newer"] and new:
             self.asked_for = "which", time.time()
             return self.tell("Есть обновление и для Resonite, и для моего движка SoulKIT." + brings + " Обновить и то и то, или что-то одно?", polite=True)
@@ -1626,7 +1630,7 @@ class Life:
         """For her answer, when somebody speaks of versions and updates."""
         if not orders.VERSIONS.search(text):
             return ""
-        v = renew.versions(wait=4)
+        v = renew.versions(wait=6, fresh=45)  # somebody asks: what was so ten minutes ago may be wrong
         out = "Сведения о твоём движке, на случай, если речь о нём (если нет, молчи об этом): твой движок это программа SoulKIT. "
         out += f"Сейчас у тебя версия {v['used'] or 'своя, не с GitHub'}; последняя стабильная {v['stable'] or 'ещё не вышла'}; самая новая из разработки {v['latest']}. Ты на ветке: {'стабильная' if v['branch'] == renew.STABLE else 'разработка'}. " + (f"Можно обновиться до {v['newer']}." + self.brings(v["news"][renew.LANG], 8) + " " if v["newer"] else "Обновлять сейчас нечего. ") if v else "Какие версии есть на GitHub, сейчас узнать не вышло. "
         if have := renew.here()[:8]:
@@ -1723,7 +1727,7 @@ class Life:
         elif what.startswith("branch"):
             self.take_branch(what.split()[1], who)
         elif what in ("which", "engine new") or what == "both" and not self.resonite():
-            threading.Thread(target=self.offer, args=("engine" if what == "engine new" or not let("update") else "resonite" if not let("engine new") else None,), daemon=True).start()
+            threading.Thread(target=self.offer, args=("engine" if what == "engine new" or not let("update") else "resonite" if not let("engine new") else None, who if may and orders.at_once(text) else None), daemon=True).start()
         elif what in ("engine", "engine off"):
             self.asked_for = what, time.time()
             self.tell("Перезапустить мой движок? Я запишу дневник и вернусь через пару минут. Скажи «да»." if what == "engine" else "Выключить мой движок? Ум и голос выключатся, а моё тело останется здесь. Разбудить: нажать на меня и держать 3 секунды, или написать «проснись» в Контактах. Скажи «да»." if own else "Выключить меня совсем? Включить снова можно будет только на компьютере, где я живу. Скажи «да».", polite=True)

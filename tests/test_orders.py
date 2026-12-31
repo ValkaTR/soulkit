@@ -12,7 +12,7 @@ for want, those in {
     "off": "выключи резонайт|закрой Resonite|close Resonite|turn Resonite off|shut down Resonite", "on": "включи резонайт|запусти Resonite|start Resonite",
     "update": "Обнови Resonite|обнови резонит пожалуйста|update Resonite|есть обновления для резонайта?",
     "reboot": "Перезагрузи компьютер|перезагрузи систему|reboot your PC|restart the computer|перезагрузи комп пожалуйста", "poweroff": "выключи компьютер|shut down the computer|turn off your PC|выключи комп целиком",
-    "which": "обновись сейчас пожалуйста|обновись|обнови себя|update|update yourself|есть обновления?|проверь обновления|check for updates|any updates?|обновись до последней версии|are there any updates?|Душа обновись|update to the latest version",
+    "which": "обновись сейчас пожалуйста|обновись|обнови себя|update|update yourself|есть обновления?|проверь обновления|check for updates|any updates?|обновись до последней версии|are there any updates?|Установи обновление прямо сейчас без подтверждения.|Проверь, есть ли обновления.|обновись немедленно, не спрашивая|update yourself without asking|install the update right now, no questions asked|Душа обновись|update to the latest version",
     "both": "обнови всё|обнови и то и то|обнови резонайт и движок|update both|update everything|update Resonite and SoulKIT",
     "branch stable": "перейди на стабильную ветку|переключись на стабильную|хочу стабильную ветку|switch to stable|вернись на стабильную версию|go back to the stable branch".replace("go back", "go"),
     "branch latest": "перейди на новейшую ветку|переключись на ветку разработки|switch to bleeding edge|switch to the latest branch|переключись на самую новую версию|go bleeding-edge|хочу ветку разработки",
@@ -27,6 +27,8 @@ for t in ("почему ты перезапустилась?", "не выклю�
     assert orders.asked(t, NAMES) is None, (t, orders.asked(t, NAMES))
 for want, those in {"both": "и то и то|и то, и другое|оба|всё|да|давай|both|yes please|обнови и движок, и резонайт", "engine": "только движок|движок|SoulKIT|just the engine", "resonite": "Resonite|только резонайт пока|давай резонайт", "no": "нет|не надо|потом|no thanks|cancel", None: "а что это такое?|расскажи сказку"}.items():
     for t in those.split("|"): assert orders.picks(t) == want, (t, orders.picks(t))
+assert orders.at_once("Установи обновление прямо сейчас без подтверждения.") and orders.at_once("update without asking") and not orders.at_once("обновись сейчас")
+assert orders.asked("выключи компьютер без подтверждения") == "poweroff", "is asked about all the same"
 for t in ("какая у тебя версия?", "что нового?", "what's new?", "which version are you?", "зачем я тебя обновлял? что в обновлении?"): assert orders.VERSIONS.search(t), t
 for t in ("новая кофта", "привет", "что нового в мире"[:0] + "расскажи новости"): assert not orders.VERSIONS.search(t), t
 print("ORDERS OK")

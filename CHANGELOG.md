@@ -39,6 +39,7 @@
 - Absent people are recognised by their movements and not by their status: in another world, headset off, asleep in the headset, not moved for a long time. A «sociable» character may make a quiet written joke about somebody asleep in VR. Needs the McpLink that comes with this version.
 - Somebody who talks counts as present even without moving: the mod tells one loudness number for each person, nothing is recorded.
 - The host sets the character up in words, aloud, in writing, in Contacts or in the console: the paw ("you are left-handed now", `/paw left`), he or she ("you are a girl now"), and every skill of F4 ("turn off the skill plots", `/skill plots off`, "what skills do you have?").
+- «Update right now, without asking» updates at once when the host says it, and more ways of asking for updates are understood. When asked about versions, the character looks at GitHub anew instead of believing what it knew ten minutes ago.
 - The character knows that it belongs to its host, who pays for it and controls it, who the developer is, and whether the host or a guest is speaking.
 - Fixed: the public character walked without bending the knees.
 - Walking: «come here». A character with an account of its own walks with its own legs, around walls and people; the body in the world of the host glides and moves its legs. Where there is no way it teleports. Needs the McpLink that comes with this version.
