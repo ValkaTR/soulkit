@@ -32,6 +32,107 @@ The first characters made with this program, filmed in Resonite:
 
 Everything is described in **[the manual](docs/manual.md)**. How to install it: **[SETUP.md](SETUP.md)**.
 
+## What to say
+
+There are no commands to learn. Talk as you would to somebody, in your own words; here are some to begin with. The answers are different every time. A short talk may go like this:
+
+> **You:** Teach me to play D&D<br>
+> **Шорох:** Gladly! Who do you want to be: somebody strong, somebody sly, somebody with magic?<br>
+> **You:** Sly. A fox with a dagger!<br>
+> **Шорох:** Then you are a rogue. It is evening, the inn smells of soup, and somebody has stolen the innkeeper's bell…
+
+### Talking and voice
+
+| You say or do | What happens |
+|---|---|
+| Press **Talk**, then speak | Hears only you, only until you stop. Or type on the panel and press **Send** |
+| *Say it epically: the cheese is ready!* | The voice echoes as in a cathedral |
+| *Привет! Поговорим по-русски?* | Changes to the Russian self; **RU/EN** on the panel does it too |
+| *Your new name is Cloudy* | A new name, only from the host; asks once whether you are sure |
+
+### Memory and people
+
+| You say or do | What happens |
+|---|---|
+| *My name is Kai, I love trains* | Remembers it for next time. Nothing special to say, just talk |
+| *Do you remember what we did in October?* | Searches the diary, the album and old talks |
+| *Let me tell you a secret: …* | Keeps it apart, and speaks of it only when you two are alone |
+| *Pass it on to Mila: I'll come tomorrow* | Tells Mila as soon as she is near |
+| *Remind me in half an hour about the kettle* | Reminds you, by your own clock. Also *every day at nine* |
+| *"Floof" means very fluffy fur* | Learns your word and uses it |
+| *Do you know the meme "It's over 9000"? It is said when a number is huge* | Learns the joke, and knows it when somebody quotes it |
+| *Forget me* | Asks once, then wipes what is kept about you |
+
+### Eyes, pictures and sounds
+
+| You say or do | What happens |
+|---|---|
+| Press **Camera**, take it, press **Snap** | Sees the picture, talks about it and keeps it in the album. **Selfie**, **Timer** and **Mirror** are on the camera |
+| *This is me! Remember how I look* | Knows you again in later photos |
+| Press **Plate**, put a picture or a sound on it: *what do you think of this?* | Looks at the picture itself, or listens to the sound |
+| *Who drew this picture?* | Tells the artist, if the name of the file says it |
+| *What's wrong with this photo?* | Measures it and gives a tip for the next one |
+| *Wipe the hidden data from this photo* | Hangs up a clean copy without place, name and camera |
+| *Show me the photo with the cat* | Hangs it up in a frame for everybody. *Take them down* clears it away |
+| Press **Hear the world** | Hears the things around for 15 seconds, never the people |
+
+### In the world
+
+| You say or do | What happens |
+|---|---|
+| *I'm at the tree now, remember this place* | Learns the place |
+| *Teleport to the tree* · *Teleport to me* | Flash, bang, there |
+| *Where is Mila?* | Says how far, and in which direction from you |
+| *Grow twice as big* · *Become your normal size* | From 20 to 300 percent, if in the mood |
+| *Respawn* | For the host, when the character is stuck or lost |
+| **Touch the nose** | Boop! |
+
+### Games
+
+| You say or do | What happens |
+|---|---|
+| *Teach me to play D&D* | A small first adventure with companions and hints |
+| *Let's play D&D* | You make a hero and set out. *Take my turn back* undoes a turn |
+| *Let's play Cyberpunk* | The same in Night City |
+| *Let's play a story: you are a lighthouse keeper* | Role play. What happens in a story stays in it |
+| *Let's play Gulp* | A cartoon game of predator and prey. Explains it and asks first |
+| *Stop the game* | Ends any of them |
+| *Choose who goes first: Kai or Mila* | An honest draw by the computer. Also coins and dice |
+| *Count to a thousand* | May sulk, very seriously |
+| *Peace? Here's some cheese for you* | Forgives you, solemnly |
+
+### Numbers, science and lessons
+
+| You say or do | What happens |
+|---|---|
+| *How much is 17% of 2350?* | Calculates exactly. Equations, integrals and days between dates, too |
+| *Plot y = x^2* | The plot hangs beside you as a hologram |
+| *Show the formula for wavelength on the board* | Writes it on a glowing board |
+| *How long will my tea take to cool down?* | Formulas on one side, the curve on the other |
+| *Start the stopwatch* | Counts for you. *Count down from ten* works, too |
+| *Look it up in Wikipedia: how many hearts does an octopus have?* | Reads the article and tells you |
+| *Teach me maths* | Lessons with tasks; begins with a check of your level |
+| *Hint* · *Skip this topic* · *Enough for today* | During a lesson. *Let's continue the maths lesson* goes on later |
+
+### Amateur radio
+
+| You say or do | What happens |
+|---|---|
+| *Teach me to call CQ* | A lesson with a training station. Nothing is transmitted |
+| *Where is the locator JO62QM?* | Country, nearest town, distance |
+| *What does QTH mean?* | Q-codes, spelling, PMR channels |
+
+### Big questions and boundaries
+
+| You say or do | What happens |
+|---|---|
+| *Do you have a soul?* | Answers with views of its own, which slowly change |
+| *Give me some advice: how do I make friends?* | Uses what it has learned from its own talks |
+| *I'm sorry* | Ends a break after somebody was cruel |
+| Press **Good night** | Writes the diary and sleeps. Hold a press for three seconds to wake it |
+
+Some of it needs something of its own: seeing, hearing and Wikipedia have to be switched on, pictures and places need Resonite. With “Claude builds” switched on (it costs real money) you can also say “ask Claude to put a lamp here”. All buttons, console commands and details: **[the manual](docs/manual.md)**.
+
 ## What you need
 
 | | |
