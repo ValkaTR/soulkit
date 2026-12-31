@@ -5,9 +5,9 @@ What a letter says goes to her mind as something between two people; nobody in t
 "friends" in the "features" of config.json: whether she may ask people to be friends. Whether she accepts requests by herself is a switch of its own, see orders.friends()."""
 import json, os, pathlib, re, time, wave
 
-import caretaker, epic, features, letters, limits, listen, master, mouth, musicbox, showing
+import caretaker, circle, epic, features, letters, limits, listen, master, mouth, musicbox, rights, showing
 
-NAME = "add_friend"
+NAME, HOME = "add_friend", "invite_home"
 MAIL, TALK, SAID, BACK, OWN = "mail", "keeper_talk", "keeper_said", "keeper_heard", "friends.json"  # letters; touched when somebody talks to her; when she has said goodbye; words of the host that are an order; whom she has thought of asking
 MOST = 900          # letters in one message; the longer answer comes in several
 SPOKEN = 600        # an answer longer than that is written, also to a voice message
@@ -117,7 +117,7 @@ def card(who, spoken):
     return ("Это сообщение из вкладки «Контакты» в Resonite: личная переписка двоих, как в мессенджере. Этого человека сейчас нет рядом с тобой, вы друг друга не видите, и никто вокруг этой переписки не слышит. "
             "Отвечай коротко, одним-тремя предложениями, обычными словами, без жестов и описаний того, что ты делаешь лапами. Показать картинку, сыграть музыку или повесить доску отсюда нельзя. "
             + ("Человек прислал голосовое сообщение, это его слова. Твой ответ тоже уйдёт голосом. " if spoken else "")
-            + ("" if who.host else "Если зовут в гости, скажи, что придёшь по приглашению: пусть нажмёт кнопку приглашения в Контактах. Пригласить к себе может только твой хост. ") + "\n")
+            + ("" if who.host else "Если зовут в гости, скажи, что придёшь по приглашению: пусть нажмёт кнопку приглашения в Контактах. ") + "\n")
 
 
 def answer(life, now, who, d):
@@ -202,6 +202,62 @@ def befriend(life, name, who):
     if r["state"] == "friend":
         return f"Готово: {name} и ты теперь друзья в Resonite." if r.get("changed") else f"{name} и ты уже друзья в Resonite."
     return f"Готово: заявка отправлена. Чтобы вы стали друзьями, {name} принимает её во вкладке «Контакты»." if r.get("changed") else f"Твоя заявка уже отправлена раньше и ждёт. {name} найдёт её во вкладке «Контакты»."
+
+
+# --- inviting somebody home
+
+def home_tool():
+    return HOME, ("Пригласить человека к тебе домой: в твой собственный мир в Resonite. Это твой дом, и кого туда звать, решаешь только ты сама: можешь пригласить, отказать или отложить, как тебе хочется. "
+                  "Откажи, если человек был с тобой груб или тебе сейчас не до гостей. Не говори, что приглашение отправлено, пока не вызвала этот инструмент."), {
+        "type": "object", "properties": {"name": {"type": "string", "description": "Имя человека. Пусто, если это твой собеседник"}}}
+
+
+def sends(user):
+    """The invitation itself: "sent", "stranger" or "failed"."""
+    info = caretaker.ask("session_info") or {}
+    own = [w["name"] for w in info.get("worlds") or () if w.get("isAuthority") and w["name"] not in caretaker.NOT_HIS]
+    if not own:
+        return "failed"
+    if (caretaker.ask("contact_state", user=user) or {}).get("state") not in ("friend", None):  # None: the mod is older
+        return "stranger"
+    world = info["focusedWorld"] if info.get("focusedWorld") in own else own[0]
+    return "sent" if (caretaker.ask("contact_invite", user=user, world=world) or {}).get("sent") else "failed"
+
+
+def invite(life, name, who):
+    """What her mind reads after it."""
+    name, people = " ".join(str(name or "").split()), rights.known(life.flesh.home, life.others_known())
+    found = [(who.uid, who.name)] if who and who.uid and (not name or letters.plain(name) == letters.plain(who.name)) else rights.find(name, people)
+    if len(found) != 1:
+        return "Ошибка: " + ("подходят несколько: " + ", ".join(n for _, n in found) + ". Спроси, кто из них." if found else "такого человека ты не знаешь.") + " Приглашение не отправлено."
+    (user, name), = found
+    if not (who and who.host) and not circle.welcome(life.flesh.home, user):
+        return "Приглашение не отправлено: твой хост просил не приглашать сюда этого человека. Откажи вежливо и честно, без подробностей."
+    how = sends(user)
+    print(f"домой: {name}, {how}", flush=True)
+    if how == "stranger":
+        return f"Приглашение не отправлено: вы с {name} ещё не друзья в Resonite, а звать домой можно только друзей. Предложи сначала подружиться."
+    if how != "sent":
+        return "Ошибка: приглашение не ушло. Скажи об этом честно."
+    return f"Готово: приглашение отправлено, {name} найдёт его во вкладке «Контакты»." + ("" if homeward(life) else " Сама ты сейчас не дома, а в другом мире: скажи об этом.")
+
+
+def homeward(life):
+    """Whether she is at home when the guest comes. She goes there now, unless the host or somebody who talks with her is here."""
+    info = caretaker.ask("session_info") or {}
+    own = [w["name"] for w in info.get("worlds") or () if w.get("isAuthority") and w["name"] not in caretaker.NOT_HIS]
+    here = info.get("focusedWorld")
+    if here in own:
+        return True
+    users = (caretaker.ask("users", world=here) or {}).get("users", ())
+    host = life.isk.cfg.get("host_id")
+    try:
+        talks = time.time() - (pathlib.Path(life.flesh.home) / TALK).stat().st_mtime < 300
+    except OSError:
+        talks = False
+    if not own or talks or any(u.get("id") == host and u.get("present", True) for u in users):
+        return False
+    return bool(caretaker.ask("contact_leave", world=own[0]))
 
 
 def likes(life, who, now=None):

@@ -23,6 +23,7 @@
 /characters/*/recordings/
 /characters/*/sounds/
 /characters/*/MyObjectBank/
+/characters/*/myobjectbank/
 /characters/*/things/
 /characters/*/plots/
 /characters/*/talk.jsonl
@@ -56,6 +57,7 @@ diary*.md
 /characters/*/mail/
 /characters/*/friends.json
 /characters/*/rights.json
+/characters/*/guests.json
 /tools/skin_undo.json
 __pycache__/
 .venv/

@@ -163,7 +163,7 @@ class Keeper(threading.Thread):
         self.wants_engine = None  # the same for SoulKIT itself, a word of POWER in live.py: asked for in the chat
         self.both = False  # after the new Resonite, a new SoulKIT too
         self.goal, self.woke = None, self.clock()  # the place where he appears when he comes to the host, as teleport.asked() says it; when this program began
-        self.trip, self.report = None, ""  # on his way to call somebody, see messenger.py; what he has to tell the host about it
+        self.trip, self.report, self.report_lang = None, "", "ru"  # on his way to call somebody, see messenger.py; what he has to tell the host about it
         self.left = {}  # {a world he was a guest in: since when he is somewhere else}
         self.for_good = False  # the computer shall not start again after it
         self.pen = threading.Lock()
@@ -337,9 +337,8 @@ class Keeper(threading.Thread):
         if how in ("unknown", "where", "failed") and goal != teleport.HERE:
             how = self.jump(teleport.HERE)[0]
         self.say(f"иду прямо к хосту: {how}")
-        if self.report:
-            text, self.report = self.report, ""
-            self.lend({"world": (self.ask("session_info") or {}).get("focusedWorld"), "tell": text})
+        if self.report and self.lend({"world": (self.ask("session_info") or {}).get("focusedWorld"), "tell": self.report, "lang": self.report_lang}):
+            self.report = ""
 
     def wakes_again(self):
         """Whether he comes back by himself after a restart of the computer."""

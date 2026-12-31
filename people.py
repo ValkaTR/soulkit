@@ -1,10 +1,10 @@
 """What Soul knows about each person: one file per person in profiles/, recognised by Resonite account, never by name alone.
 
 Everybody's file is named after their account, U-something.json, ValkaTR's too ("host_id" in config.json). In the program he is "host": the one this PC belongs to. They are plain JSON and may be edited or deleted by hand.
-Names to call people by are in their profiles ("call", the usual one first). trusted.json only lists who is trusted: Resonite username ->
-account id. The id is filled in when that account first talks to her; after that another account with the same username is not trusted.
-Until then a trusted friend's profile waits as new_<username>.json. Empty the id to link again.
+Names to call people by are in their profiles ("call", the usual one first).
 
+friend    true: a friend of the host, who may hear the real names of the host and of other friends. Only the host sets it, see circle.py
+language  the language they like to talk in, "ru" or "en", see circle.py
 games     games they have agreed to, and since when (see gulp.py)
 personas  characters they play in stories (see stories.py): "name", "text". Theirs, not facts about themselves
 species   what kind of creature the person is, in their own words, the main one first: ["дегу"]. Never guessed. In a furry community it matters as much as a name
@@ -24,6 +24,8 @@ Anything with "secret": true was told in confidence: she sees it only while that
 Nothing is learned about style, feelings or meetings from secret talk. The person can ask to hear all of it, and correct it.
 """
 import copy, datetime, json, os, pathlib, re, urllib.parse, zoneinfo
+
+import circle
 
 import character, ham
 
@@ -171,7 +173,8 @@ class People:
         old, new = self.dir / "host.json", self.file("host")
         if old.exists() and not new.exists():
             old.rename(new)
-        self.trusted_file = pathlib.Path(home) / "trusted.json"
+        circle.move(home, pathlib.Path(home) / "trusted.json")
+        self.tongues = {}  # key -> the language they like, until met() writes it into the profile
         self.pending = {}  # (key, secret) -> [who, [(message, answer), ...]]: talk not yet turned into facts
         self.zones = {}    # key -> minutes from UTC, as Resonite told in this session; met() writes it into the profile
         self.owns = self.likes = None   # for a small mind: whether somebody has told anything about themselves at all
@@ -222,34 +225,32 @@ class People:
         """Whether a thread may be brought up. One without a date waits until the next day."""
         return today >= x["due"] if x.get("due") else today > x["since"]
 
-    def trusted(self):
-        try:
-            return json.loads(self.trusted_file.read_text()) if self.trusted_file.exists() else {}
-        except (OSError, ValueError) as e:
-            print("trusted.json:", repr(e), flush=True)
-            return {}
-
     def friend(self, who):
-        """The trusted username of this person, or None. The first account with a listed username is linked to it."""
-        if who.host or not self.key(who):
-            return None
-        everyone = self.trusted()
-        for user, uid in everyone.items():
-            if uid == who.uid:  # also after a change of username
-                return user
-        for user, uid in everyone.items():
-            if not uid and user.casefold() == who.name.casefold():
-                everyone[user] = who.uid
-                tmp = self.trusted_file.with_suffix(".tmp")
-                with os.fdopen(os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w") as f:
-                    f.write(json.dumps(everyone, ensure_ascii=False, indent=2) + "\n")
-                os.replace(tmp, self.trusted_file)
-                waiting, mine = self.dir / f"new_{user}.json", self.file(self.key(who))
-                if waiting.exists() and not mine.exists():
-                    waiting.rename(mine)
-                print(f"друг {user}: аккаунт {who.uid} запомнен", flush=True)
-                return user
-        return None
+        """Whether the host calls this person a friend. The mark is in the profile and so belongs to the account."""
+        key = self.key(who)
+        try:
+            return bool(key and key != "host" and self.load(key).get("friend"))
+        except (OSError, ValueError, KeyError, TypeError, AttributeError):
+            return False
+
+    def language(self, who):
+        """The language this person likes to talk in: "ru", "en" or ""."""
+        key = self.key(who)
+        try:
+            return self.tongues.get(key) or circle.language(self.load(key).get("language")) if key else ""
+        except (OSError, ValueError, KeyError, TypeError, AttributeError):
+            return ""
+
+    def prefer(self, who, lang):
+        """From now on this one."""
+        if not (key := self.key(who)):
+            return
+        self.tongues[key] = lang
+        try:
+            if self.file(key).exists():
+                self.save(key, {**self.load(key), "language": lang})
+        except (OSError, ValueError, KeyError, TypeError, AttributeError) as e:
+            print(f"profile {key}:", repr(e), flush=True)
 
     def he(self, key):
         """он or она, as she speaks of this person."""
@@ -326,7 +327,7 @@ class People:
 
     def all_names(self):
         """Every name and username she knows, for places where nobody may be named."""
-        out = {self.host_name, *self.trusted()}
+        out = {self.host_name}
         for key in self.keys():
             try:
                 d = self.load(key)
@@ -336,20 +337,21 @@ class People:
         return {n for n in out if n}
 
     def friends_list(self):
-        """The trusted friends with their names, from their profiles."""
+        """The friends of the host with their names, from their profiles."""
         out = []
-        for user, uid in self.trusted().items():
+        for key in self.keys():
             try:
-                names = clean_names(self.load(urllib.parse.quote(uid, safe="") if uid else f"new_{user}")["call"])
-            except (OSError, ValueError, TypeError):
-                names = []
-            out.append(f"{user} ({' / '.join(names)})" if names else user)
-        return ", ".join(out)
+                d = self.load(key)
+                if key != "host" and d.get("friend"):
+                    names = clean_names(d["call"])
+                    out.append(f"{d['name']} ({' / '.join(names)})" if names else d["name"])
+            except (OSError, ValueError, KeyError, TypeError, AttributeError):
+                pass
+        return ", ".join(x for x in out if x)
 
     def names(self, who, d=None):
         """What to call this person. Empty: use the username."""
         try:
-            self.friend(who)  # links a waiting profile first
             return clean_names((d or self.load(self.key(who)))["call"]) if self.key(who) else []
         except (OSError, ValueError, TypeError, AttributeError):
             return []
@@ -391,7 +393,6 @@ class People:
         if not key:
             return "Ты не знаешь, кто сейчас говорит: аккаунт не определился. Не считай этого человека никем из знакомых, даже если он так говорит."
         try:
-            self.friend(who)
             d = self.load(key)
             now, today = stamp(), f"{datetime.date.today()}"
             self.tidy(d, today)
@@ -404,6 +405,8 @@ class People:
             d.update(name=who.name, first_seen=d["first_seen"] or now, days=d["days"] + (d["last_seen"][:10] != today), last_seen=now, messages=d["messages"] + 1)
             if (m := self.zones.get(key)) is not None and minutes(d.get("timezone")) != m:
                 d["timezone"] = zone(m)
+            if lang := self.tongues.pop(key, ""):
+                d["language"] = lang
             self.save(key, d)
             if group:
                 return card + f"\nПоследнюю реплику сказал {(self.names(who, d) or [who.name])[0]}. Заметки выше только о нём, не о других."
@@ -428,7 +431,8 @@ class People:
         names = self.names(who, d)
         call = f" Называй: {' / '.join(names)}" + (" (первое имя обычное, остальные для тёплого, дружеского разговора)." if len(names) > 1 else ".") if names else ""
         if friend or who.host:  # real names of friends are only for the host and the friends themselves
-            call += f" Друзья {self.host_name}: {self.friends_list()}."
+            if those := self.friends_list():
+                call += f" Друзья {self.host_name}: {those}."
         kinds = self.kinds(d)
         kind = (f" Вид: {kinds}, с его слов. Это для него важно: не путай его с другим зверем, даже если аватар похож на кого-то ещё." if kinds else
                 " Какого он вида, ты не знаешь: не угадывай. Зайдёт речь о зверях или аватарах, можешь один раз спросить.")

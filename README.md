@@ -136,6 +136,7 @@ There are no commands to learn. Talk as you would to somebody, in your own words
 | *Send a friend request in Resonite* | Accepts by itself. *Do not accept friend requests* makes it ask the host each time |
 | *Add me as a friend* | Sends a request, and now and then thinks of it without being asked |
 | *Write in Contacts, or send a voice message* | Answers any friend, in writing or by voice, whichever you chose |
+| *Can I come over to your place?* | Decides itself and sends an invitation to its home. The host can overrule it: *don't invite Mila to your home* |
 | *Send an invitation to your world* | Comes to visit, or says that it is not alone just now and comes later |
 
 ### About itself
@@ -147,7 +148,9 @@ There are no commands to learn. Talk as you would to somebody, in your own words
 | *Restart yourself* · *Shut down* | For the host, after a *yes*. With an account of its own also *restart Resonite* and *shut down the computer* |
 | *Update your engine, then restart the computer. When you're back, teleport to me* | With an account of its own: reads the list back, asks once and does it step by step, even across the restart |
 | *Allow Mila to update you and restart the computer* | Only the host can say it. Each right by itself: whoever may update may not restart. *Forbid Mila to …* takes it back, *what may Mila do?* shows it |
-| *Go to Crystal Park and call Mila here* | With an account of its own: finds that open world, tells Mila who is calling, comes back with her answer. If she is not there, it says so |
+| *Go to Crystal Park and call Mila here* | With an account of its own: finds that open world, tells Mila who is calling, comes back and tells you what she said, or that she was not there |
+| *Mila is my friend* | Only the host can say it. With friends of the host it uses real names, with others usernames |
+| *I prefer English* | Remembers the language you like, Russian or English |
 | *What version are you?* · *What's new?* | Its version, the newest one, and what it has learned |
 
 ### Big questions and boundaries

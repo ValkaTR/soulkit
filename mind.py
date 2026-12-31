@@ -7,7 +7,7 @@
 In the chat: /mind ollama, /mind claude, /bye (writes a diary entry).
 """
 import argparse, contextlib, datetime, json, os, pathlib, re, sys, threading, time, types, urllib.error, urllib.request
-import models, album, beliefs, board, calculator, care, chance, character, chat, chronicle, claims, console, dictionary, facts, features, forget, formula, friends, gaze, growth, guards, guide, gulp, ham, healing, letters, limits, looks, master, memes, mistakes, newname, people, photo, places, plot, remember, reminders, roam, rows, state, stories, sulk, teacher, things, wakes, watch, web, wiki, wisdom
+import models, album, beliefs, board, calculator, care, chance, character, chat, chronicle, circle, claims, console, dictionary, facts, features, forget, formula, friends, gaze, growth, guards, guide, gulp, ham, healing, letters, limits, looks, master, memes, mistakes, newname, people, photo, places, plot, remember, reminders, roam, rows, state, stories, sulk, teacher, things, wakes, watch, web, wiki, wisdom
 
 HERE = pathlib.Path(__file__).resolve().parent
 MAX_TURNS = 40  # messages kept in the running conversation
@@ -224,6 +224,7 @@ TOOLS = {calculator.NAME: "calculator", chance.NAME: "dice", rows.NAME: "dice", 
 
 
 class Soul:
+    invite, hosting = None, False  # the same for inviting somebody to her own home
     befriend, liking, friendly = None, False, False  # see friends.py: how she asks somebody to be friends, set by live.py for a real user; whether she may think of it herself in this answer; whether she has the tool now
 
     def __init__(self, mind=None, home=None):
@@ -521,6 +522,7 @@ class Soul:
         out += [things.tool()] if self.keeping and self.things else []
         out += [guide.tool()] if self.guiding else []
         out += [friends.tool()] if self.befriend and self.friendly else []
+        out += [friends.home_tool()] if self.invite and self.hosting else []
         out += [stories.Stories.tool()] if self.heard[1] == "wants" else []
         if self.cfg.get("small_mind"):
             out = [t for t in out if t[0] in (guide.NAME, friends.NAME) or guards.called_for(t[0], self.spoken) or TOOLS.get(t[0]) in self.chosen]
@@ -585,6 +587,8 @@ class Soul:
                     return guide.look(given.get("question"), bool(self.cfg.get("small_mind")))
                 case friends.NAME:
                     return self.befriend(given.get("name"), who)
+                case friends.HOME:
+                    return self.invite(given.get("name"), who)
                 case things.NAME:
                     return self.things.use(given, who, self.people.key(who), secret, alone)
                 case growth.NAME:
@@ -808,6 +812,7 @@ class Soul:
         self.curving = bool(self.drafting and reckons and (formula.course(plain) or formula.course(before)))  # formulas and a plot belong together then
         pictures = self.mind == "ollama" and self.can("album")
         self.guiding = bool(self.can("manual") and not story and not care_ and not grave and self.guide.on(self.people.key(who) or who and who.name, plain, time.time()))
+        self.hosting = bool(self.invite and self.can("friends") and not story and not care_ and not grave and (circle.ASKS.search(plain) or any(circle.ASKS.search(t["message"].partition("] ")[2]) and self.same(t["who"], who) for t in self.talk[-1:])))
         self.friendly = bool(self.befriend and self.can("friends") and not story and not care_ and not grave and (self.liking or friends.wanted(plain)))
         self.keeping = bool(self.things and self.can("inventory") and not story and not care_ and (things.called(plain) or any(things.called(t["message"].partition("] ")[2]) and self.same(t["who"], who) for t in self.talk[-1:])))
         self.spoken, self.inquiring = plain, bool(pictures and facts.ready() and not story and not grave and (facts.wanted(plain) or not shot and photo.wanted(plain) or any(facts.wanted(t["answer"]) for t in self.talk[-1:] if not t["private"])))

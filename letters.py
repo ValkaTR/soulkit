@@ -73,15 +73,12 @@ class Letters:
         for key in self.people.keys():
             try:
                 d = self.people.load(key)
-                known[key] = d["name"] or key.removeprefix("new_"), {d["name"], *d["other_names"], *d["call"], key.removeprefix("new_") if key.startswith("new_") else ""}
+                known[key] = d["name"] or key, {d["name"], *d["other_names"], *d["call"]}
             except (OSError, ValueError, KeyError, TypeError, AttributeError):
                 pass
         if "host" not in known:
             known["host"] = self.people.host_name, set()
         known["host"][1].add(self.people.host_name)
-        for user, uid in self.people.trusted().items():
-            if not uid:
-                known.setdefault(f"new_{user}", (user, {user}))
         for key, user in others:
             if key:
                 known.setdefault(key, (user, set()))[1].add(user)
@@ -124,8 +121,7 @@ class Letters:
         if any(x["to"] == to and x["from"] == key and same(x["text"], text) for x in waiting):
             return "Это сообщение уже записано и ждёт."
         self.save([*those, {"to": to, "name": name, "from": key, "by": who.name, "text": text, "at": stamp(), "secret": bool(secret), "tries": 0, "given": ""}])
-        return (f"Записано для «{name}»: «{text}». Но ещё НЕ передано: ты передашь это, когда он будет рядом с тобой в этом мире" + (" и никто другой не услышит" if secret else "") + ". Не обещай, что это будет скоро."
-                + (" Ты его ещё ни разу не видела." if to.startswith("new_") else ""))
+        return (f"Записано для «{name}»: «{text}». Но ещё НЕ передано: ты передашь это, когда он будет рядом с тобой в этом мире" + (" и никто другой не услышит" if secret else "") + ". Не обещай, что это будет скоро.")
 
     def leave(self, key, name, to, text):
         """A secret message the program itself leaves, see care.py."""
@@ -142,8 +138,7 @@ class Letters:
     def forget(self, key, who=None):
         """Both what they sent and what waits for them."""
         if self.file.exists():
-            user = f"new_{who.name}".casefold() if who else ""
-            self.save([x for x in json.loads(self.file.read_text()) if key not in (x.get("to"), x.get("from")) and x.get("to", "").casefold() != user])
+            self.save([x for x in json.loads(self.file.read_text()) if key not in (x.get("to"), x.get("from"))])
 
     def due(self, those, who):
         """What she should know when the person is near."""

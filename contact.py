@@ -7,7 +7,7 @@ Every message counts once, also after a restart: «перезапусти Resoni
 A message from Resonite's own account usually announces a new version: then keeper.py looks at once. What it says is not read."""
 import datetime, re, types
 
-import caretaker, errand, friends, limits, messenger, orders, renew, rights, teleport
+import caretaker, circle, errand, friends, limits, messenger, orders, renew, rights, teleport
 
 NEWS = "U-Resonite"
 LATER, HOURLY = 1800, 40  # so long he remembers an invitation he could not follow; so many letters of one friend in an hour are answered: two characters would never stop
@@ -22,7 +22,7 @@ STATUS = re.compile(r"статус|метрик|температур|\bstatus|me
 WHERE = re.compile(r"\bгде (?:же |сейчас )?ты\b|\bты (?:сейчас |вообще )?где\b|\bкуда ты\b|\bгде тебя\b|\b(?:потерял\w* тебя|тебя потерял\w*|не (?:вижу|могу найти) тебя|тебя не (?:вижу|могу найти))|where (?:are|did|have) you|lost you|can't (?:find|see) you", re.I)
 SAYS = {
     "ru": {"busy here": "Мне тут не скучно, со мной общаются. Всё равно телепортироваться к тебе?", "bye first": "Ок, только скажу им, что мне пора телепортироваться.", "idle": "Ок, телепортируюсь к тебе. Всё равно тут скучно, никто не разговаривает.", "stays": "Хорошо, побуду ещё тут.",
-           "sleep": "Спокойной ночи! Запишу дневник и усну. Понадоблюсь, напиши «проснись».", "night": "Я сплю. Проснусь и отвечу!", "later": "Сейчас не могу уйти, со мной разговаривают. Освобожусь и сразу приду!", "coming friend": "Уже иду!", "not mine": "К себе я могу пригласить только вместе с хостом. А сюда ко мне приглашение прислать можно, и я приду в гости!",
+           "sleep": "Спокойной ночи! Запишу дневник и усну. Понадоблюсь, напиши «проснись».", "night": "Я сплю. Проснусь и отвечу!", "later": "Сейчас не могу уйти, со мной разговаривают. Освобожусь и сразу приду!", "coming friend": "Уже иду!",
            "friends now": "Привет! Вот мы и друзья :) Пиши мне сюда, можно и голосовым, или приглашай в свой мир, с радостью приду. / Hi! We are friends now :) Write to me here, voice messages work too, or invite me to your world, I would love to come.",
            "friend?": "Ко мне в друзья просится ", "accept?": ". Принять? Напиши «да».", "accepted": "Теперь мы друзья: ", "nobody": "Сейчас никто не просится в друзья.", "friends on": "Теперь принимаю заявки в друзья сам.", "friends off": "Теперь о каждой заявке в друзья сначала спрошу тебя.",
            "plan": "Понял задание так: ", "plan?": ". Всё верно? Напиши «да».", "plan odd": ". Не понял и пропущу: ", "plan go": "Приступаю! Список записан, перезагрузку он переживёт.", "plan done": "Всё сделано!", "plan asleep": ". После перезагрузки я сам не проснусь: автозапуск выключен",
@@ -36,7 +36,7 @@ SAYS = {
            "stable": "Теперь беру только готовые версии SoulKIT. ", "latest": "Теперь беру всё самое новое из разработки SoulKIT. ", "auto which": "Для чего: для движка SoulKIT, для Resonite, или и то и то?", "auto engine on": "Движок SoulKIT теперь обновляется сам.", "auto engine off": "Движок SoulKIT сам больше не обновляется.", "auto resonite on": "Resonite теперь обновляется сам.", "auto resonite off": "Resonite сам больше не обновляется.",
            "where i am": "Я здесь: ", "other world": "Я в другом мире: ", "zone": "Я в другой части этого мира, ", "not in": "Я ещё загружаюсь.", "back": "Мне пришлось перезапустить Resonite. Возвращаюсь к тебе!", "call me": ". Позвать меня: «телепорт ко мне»", "fresh": "У меня уже самая новая версия Resonite.", "login": "Обновиться не вышло: Steam ждёт входа на моём компьютере.", "guests": "гостей"},
     "en": {"busy here": "Somebody is having fun with me here. Teleport to you anyway?", "bye first": "Ok, I just tell them that I gotta teleport.", "idle": "Ok, I'm teleporting to you. I'm idling here anyway, boring.", "stays": "All right, I stay here a little longer.",
-           "sleep": "Good night! I write my diary and sleep. When you need me, write \"wake up\".", "night": "I am asleep. I answer when I wake up!", "later": "I cannot leave just now, somebody is talking with me. I come as soon as I am free!", "coming friend": "On my way!", "not mine": "I can only invite people to my place together with my host. But send me an invitation, and I come and visit you!",
+           "sleep": "Good night! I write my diary and sleep. When you need me, write \"wake up\".", "night": "I am asleep. I answer when I wake up!", "later": "I cannot leave just now, somebody is talking with me. I come as soon as I am free!", "coming friend": "On my way!",
            "friends now": "Hi! We are friends now :) Write to me here, voice messages work too, or invite me to your world, I would love to come.",
            "friend?": "Somebody wants to be friends with me: ", "accept?": ". Accept? Write \"yes\".", "accepted": "We are friends now: ", "nobody": "Nobody is asking to be friends just now.", "friends on": "From now on I accept friend requests by myself.", "friends off": "From now on I ask you about every friend request first.",
            "plan": "I understood the task like this: ", "plan?": ". Is that right? Write \"yes\".", "plan odd": ". I did not understand this and will skip it: ", "plan go": "Starting! The list is saved and survives a reboot.", "plan done": "All done!", "plan asleep": ". After the reboot I will not wake by myself: the autostart is off",
@@ -54,7 +54,7 @@ SAYS = {
 def is_order(text, names=()):
     """Whether these words of the host are something this chat does by itself: for a voice message."""
     import keeper
-    return bool(messenger.asked(text, names) or errand.plan(text, names) or rights.asked(text, names) or orders.friends(text) or teleport.asked(text) is not None or keeper.wanted(text, names) or len(text) <= 60 and any(x.search(text) for x in (INVITE, COME, HOME, WHERE)))
+    return bool(circle.asked(text, names) or messenger.asked(text, names) or errand.plan(text, names) or rights.asked(text, names) or orders.friends(text) or teleport.asked(text) is not None or keeper.wanted(text, names) or len(text) <= 60 and any(x.search(text) for x in (INVITE, COME, HOME, WHERE)))
 
 
 def stamp(t):
@@ -80,11 +80,27 @@ class Chat:
         r = self.keeper.ask("contact_messages", user=user, after=after, markRead=user == self.host)
         return [(when(m["sent"]), m["type"], m.get("text") or m["id"], m["sent"]) for m in r["messages"]] if r and isinstance(r.get("messages"), list) else None
 
+    def shared(self, now):
+        """Whether this Resonite is logged in with the account of the host. Then the Contacts tab is the host's, and nothing of it is read or answered."""
+        if now >= self.checks or self.theirs is None:
+            front = (self.keeper.ask("session_info") or {}).get("focusedWorld")
+            me = next((u.get("id") for u in (self.keeper.ask("users", world=front) or {}).get("users", ()) if u.get("isLocal")), None) if front else None
+            if not me:
+                return self.theirs
+            self.theirs, self.checks = me == self.host, now + 60
+            if self.theirs:
+                self.keeper.once("этот Resonite открыт под аккаунтом хоста: контакты его, их не трогаю")
+        return self.theirs
+
+    theirs, checks = None, 0
+
     def look(self):
         now, k = self.keeper.clock(), self.keeper
         if now < self.next:
             return
         self.next = now + EVERY
+        if self.shared(now):
+            return
         if not k.state.get("heard"):  # what was written before is no command
             k.keep(heard=stamp(now))
         for at, kind, text, sent in self.new(self.host, k.state["heard"]) or ():
@@ -93,7 +109,8 @@ class Chat:
                 self.letter({"user": self.host, "name": "", "host": True, "kind": kind, "message": text, "at": at})
             elif now - at < OLD:
                 self.obey(kind, text, now)
-        self.friends(now)
+        if self.theirs is False:  # until it is known whose account this is, nobody else's letters are touched
+            self.friends(now)
         if now >= self.news_next:
             self.news_next = now + NEWS_EVERY
             for *_, sent in self.new(NEWS, self.news or stamp(now)) or ():
@@ -145,7 +162,7 @@ class Chat:
 
     def friend(self, m, at, now):
         user, name, kind, text = m["user"], re.sub(r"<[^>]*>", "", m.get("name") or "")[:40], m["type"], m.get("text") or ""
-        lang = ("ru" if re.search("[а-яё]", text, re.I) else "en") if re.search(r"[a-zа-яё]", text, re.I) else self.lang
+        lang = ("ru" if re.search("[а-яё]", text, re.I) else "en") if re.search(r"[a-zа-яё]", text, re.I) else circle.prefers(self.keeper.home, user) or self.lang
         self.count[user] = [t for t in self.count.get(user, ()) if now - t < 3600] + [now]
         if len(self.count[user]) > HOURLY:
             return self.keeper.once(f"{name} пишет слишком часто, час не отвечаю")
@@ -164,8 +181,8 @@ class Chat:
                     self.keeper.say(f"{name} зовёт в гости, но сейчас я не один")
                     return self.write(user, "later", lang)
                 return self.visit(x)
-        if kind == "InviteRequest":
-            return self.write(user, "not mine", lang)
+        if kind == "InviteRequest":  # his home, his decision: his mind has the tool for it, see friends.invite()
+            text, kind = "Пригласи меня, пожалуйста, к себе домой! (Нажал кнопку «Попроситься в гости».)" if lang == "ru" else "Please invite me to your home! (Pressed the button that asks for an invitation.)", "Text"
         if kind not in ("Text", "Sound"):
             text, kind = "(Прислал предмет из Resonite. Открыть его отсюда ты не можешь.)" if lang == "ru" else "(Sent an object from Resonite. You cannot open it from here.)", "Text"
         if kind == "Text" and self.trusted(user, name, text, now, lang):
@@ -292,6 +309,9 @@ class Chat:
             if self.yes.search(text) or ANYWAY.search(text) or COME.search(text):
                 self.sure = None, 0
                 return self.come(True, **self.which)
+        if kind == "Text" and (one := circle.asked(text, self.names)) and (said := circle.do(self.keeper.home, one, rights.known(self.keeper.home), self.lang, self.sends)):
+            self.sure = None, 0
+            return self.tell(said)
         if kind == "Text" and (one := messenger.asked(text, self.names)):
             self.sure = None, 0
             if self.keeper.asleep:
@@ -437,6 +457,14 @@ class Chat:
             return self.come()
         spawn = SAYS[self.lang]["spawn"]
         self.tell(how, what or spawn if how == "there" else ", ".join([*what, spawn]) if how in ("unknown", "where") else "")
+
+    def sends(self, user):
+        """Invites somebody home because the host says so."""
+        if not (world := self.home()):
+            return "failed"
+        if (self.keeper.ask("contact_state", user=user) or {}).get("state") not in ("friend", None):
+            return "stranger"
+        return "sent" if (self.keeper.ask("contact_invite", user=user, world=world) or {}).get("sent") else "failed"
 
     def home(self):
         info = self.keeper.ask("session_info") or {}

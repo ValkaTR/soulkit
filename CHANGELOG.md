@@ -5,7 +5,7 @@
 - Directions as a compass says them («25 m to your left, to the north»), exact coordinates when somebody asks, and where north is.
 - A small compass for whoever asks for the way.
 - «Google it»: a search on the internet, with a free Tavily key or your own SearXNG.
-- An inventory: the character keeps things from its plate and takes them out again in any world. They are files in `characters/<id>/MyObjectBank/`, in nobody's Resonite account.
+- An inventory: the character keeps things from its plate and takes them out again in any world. They are files in `characters/<id>/myobjectbank/`, in nobody's Resonite account.
 - «Teleport 5 meters north», and all other points of the compass.
 - Updating the engine with a button on the board «Metrics», by word («update yourself»), or by itself. It keeps your own settings and characters, and brings a new McpLink into Resonite when there is one.
 - Two branches of updates: «stable» takes finished versions only, «development» everything new. The board shows your version and the newest of both; the character mentions a new one once and says what it brings (`NEWS.md`).
@@ -19,6 +19,12 @@
 - «Shut down the engine» no longer leaves such a character out of reach: it sleeps and can be woken from Contacts.
 - Permissions: the host can let other people update, restart, wake or shut down the character, its Resonite and its computer, each by itself, by word, in Contacts or in the console (F4 › «Права»).
 - A character with an account of its own can be sent to another open world to call somebody, and comes back with the answer. Needs the McpLink that comes with this version.
+- The messenger goes and looks even if the list of the world does not show the person, and reports aloud when it is back; in Contacts only if the host has gone.
+- A character with an account of its own decides itself whom it invites to its home. The host can forbid or allow it, for one person or everybody, by word or in F4 › «Права».
+- Each person has a favourite language, Russian or English, noted by itself or on request, to be seen in F4 › «Люди».
+- `trusted.json` is gone. A friend of the host is now a mark on the person's card: «Mila is my friend». An old file is taken over by itself.
+- Under the host's own account a character never reads or answers Contacts and accepts no friend requests there.
+- The compass is twice as big. The folder of the inventory is `myobjectbank`, in small letters; an old one is renamed by itself.
 - Several orders in one message, done one after the other, even across a restart of the computer.
 - «Go to sleep» by word; «Good night» is now on the board «Metrics» and has to be held for three seconds.
 - The board shows the models for text, eyes, voice and hearing.

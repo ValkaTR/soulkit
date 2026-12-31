@@ -36,32 +36,34 @@ class Walks(Lives):
     def lend(self, wish): self.lent.append(wish) if not self.mute else None; return not self.mute
     def with_host(self): return "U-Host" in self.inside.get(self.at, [])
     def jump(self, goal): return "coming", None
+    def visit_(self):
+        if self.coming and self.with_host(): self.coming = 0; self.to_host()
     def dressed(self, world): return True
     def trip_(self, text, answer=None, steps=400):
         self.sent.clear(); self.told.clear(); self.lent.clear(); self.went.clear()
         self.trip = M.Trip(self, M.asked(text), "ru")
         for _ in range(steps):
-            self.trip.step(); self.t += 1
+            self.trip.step(); self.visit_(); self.t += 1
             if answer and self.trip.stage == self.trip.listen and self.trip.waited() == 5: (self.home / M.ANSWER).write_text(answer)
             if self.trip.done: break
-        assert self.trip.done; self.trip = None; return self.sent[-1]
+        assert self.trip.done; self.trip = None; return self.sent[-1] if self.sent else next(w["tell"] for w in self.lent if "tell" in w)
 hub = lambda *users, count=5, most=20: {"id": "S-hub", "name": "[EU] <b>Crystal Park</b>", "host": "x", "count": count, "most": most, "users": [{"id": u, "name": u[2:], "present": True} for u in users]}
 quiet = contextlib.redirect_stdout(io.StringIO()); quiet.__enter__()
 go = "сходи в Crystal Park и позови Милу сюда, скажи что мы играем в D&D"
 k = Walks([hub("U-Kot", MILA), {**hub(), "id": "S-dogs", "name": "Crystal Cave"}]); k.inside[hub()["name"]] = [MILA, "U-Kot"]
-t = k.trip_(go, "уже бегу!"); assert "Mila" in t and "Crystal Park" in t and "«уже бегу!»" in t and k.went == ["S-hub", "home"] and k.at == "Stone Home" and k.coming and not k.state["friend"], (t, k.went)
+t = k.trip_(go, "уже бегу!"); assert "Mila" in t and "Crystal Park" in t and "«уже бегу!»" in t and k.went == ["S-hub", "home"] and k.at == "Stone Home" and not k.state["friend"] and t.endswith("Теперь я снова с тобой!") and "нашла там Mila и передала" in t and not k.sent, (t, k.went)
 w = k.lent[0]; assert w["to"] == MILA and w["world"] == hub()["name"] and "{host}" in w["say"]["ru"] and "мы играем в D&D" in w["say"]["ru"] and "Stone Home" in w["say"]["ru"] and "you are invited" in w["say"]["en"]
-assert k.report == t; k.to_host(); assert k.lent[-1] == {"world": "Stone Home", "tell": t} and not k.report, "he says it aloud, once"
-assert "Ответа за минуту не было" in k.trip_(go) and k.went[-1] == "home"
-# not for nothing
-k.open = [hub("U-Kot")]; t = k.trip_(go); assert "Милу" in t and "никуда не иду" in t and "5" in t and not k.went and not k.coming or k.coming, t; assert not k.went
-k.open = [hub(MILA, count=20)]; assert "нет места" in k.trip_(go) and not k.went; k.open = []; assert "нет такого: «Crystal Park»" in k.trip_(go); assert "ни в одном открытом мире" in k.trip_("найди Милу и позови её сюда"); k.open = None; assert "McpLink" in k.trip_(go) and not k.went
-k.open = [hub(MILA)]; assert k.trip_("найди Милу и позови её сюда", "ок").endswith("«ок»") and k.went[0] == "S-hub"
+assert k.lent[-1] == {"world": "Stone Home", "tell": t, "lang": "ru"} and not k.report, "she says it aloud before the host, once"
+assert "ждала ответа, но" in k.trip_(go) and k.went[-1] == "home"
+# the list does not show the person: she goes and looks all the same, as the host has said
+k.open = [hub("U-Kot")]; k.inside[hub()["name"]] = ["U-Kot"]; t = k.trip_(go); assert "найти там Милу не получилось" in t and "Передать твою просьбу я не смогла" in t and t.endswith("снова с тобой!") and k.went == ["S-hub", "home"], t; k.inside[hub()["name"]] = [MILA, "U-Kot"]; assert "нашла там Mila" in k.trip_(go), "and the list may be wrong"
+k.open = [hub(MILA, count=20)]; assert "нет места" in k.trip_(go) and not k.went; k.open = []; assert "нет такого: «Crystal Park»" in k.trip_(go); assert "нигде не видно" in k.trip_("найди Милу и позови её сюда"); k.open = None; assert "McpLink" in k.trip_(go) and not k.went
+k.open = [hub(MILA)]; assert k.trip_("найди Милу и позови её сюда", "ок").count("«ок»") and k.went[0] == "S-hub"
 # what can go wrong there
-k.joins = False; assert "войти туда не получилось" in k.trip_(go) and k.went == ["S-hub"]; k.joins = True
-k.inside[hub()["name"]] = ["U-Kot"]; assert "уже не видно" in k.trip_(go) and k.went[-1] == "home"; k.inside[hub()["name"]] = [MILA]; k.mute = True; assert "передать слова не получилось" in k.trip_(go) and k.went[-1] == "home"; k.mute = False
+k.joins = False; assert "Войти в мир" in k.trip_(go) and k.went == ["S-hub"]; k.joins = True
+k.inside[hub()["name"]] = ["U-Kot"]; assert "найти там Милу не получилось" in k.trip_(go) and k.went[-1] == "home"; k.inside[hub()["name"]] = [MILA]; k.mute = True; assert "голос не сработал" in k.trip_(go) and k.went[-1] == "home" and k.sent, "then it is written in Contacts"; k.mute = False
 # in this very world he only walks over
-k.inside["Stone Home"].append(MILA); t = k.trip_(go, "да"); assert t.endswith("«да»") and not k.went and "Stone Home" not in k.lent[0]["say"]["ru"]
+k.inside["Stone Home"].append(MILA); t = k.trip_(go, "да"); assert "прямо в этом мире" in t and "«да»" in t and "снова с тобой" not in t and not k.went and "Stone Home" not in k.lent[0]["say"]["ru"]
 # from the Contacts tab
 k = Walks([hub(MILA)]); k.inside[hub()["name"]] = [MILA]; k.write("сходи в Crystal Park и позови Милу сюда"); assert k.state["plan"][0]["call"]["who"] == "Милу"
 k.ok = k.t; k.hurry = False; k.onward(); assert k.trip and not k.state["plan"]; k.asleep = True; k.trip = None; k.keep(plan=[]); k.write("сходи в Crystal Park и позови Милу сюда"); assert not k.state["plan"]
@@ -72,9 +74,9 @@ L = object.__new__(live.Life); said, home = [], pathlib.Path(tempfile.mkdtemp())
 assert not L.answers(mila, "привет"); L.sent_to = MILA, time.time(); assert not L.answers(kot, "я тут") and L.answers(mila, "иду!") and (home / M.ANSWER).read_text() == "иду!" and said == [RU["thanks"]] and not L.answers(mila, "а ещё")
 L.sent_to = MILA, time.time() - 999; assert not L.answers(mila, "поздно")
 H = object.__new__(live.House); H.real, H.outside, H.moving = True, True, False; H.selves = {"ru": types.SimpleNamespace(home=home)}; did = []
-H.life = types.SimpleNamespace(asleep=False, rover=None, lang="en", w=types.SimpleNamespace(name="W", host="U-Host", call=lambda t: {"users": [{"id": MILA, "name": "Mila"}]}), leap=lambda g, who, u, a: did.append(("leap", who.uid)), tell=lambda t, polite=False: did.append(t))
-(home / keeper.LEAP).write_text(json.dumps({"world": "W", "to": MILA, "say": {"en": "Hi! {host} has sent me", "ru": ""}})); H.summoned(); assert did[0] == ("leap", MILA) and "{host}" not in did[1] and did[1].endswith("has sent me") and H.life.sent_to[0] == MILA
-(home / keeper.LEAP).write_text(json.dumps({"world": "W", "tell": "Готово!"})); H.summoned(); assert did[-1] == "Готово!"
+H.life = types.SimpleNamespace(asleep=False, rover=None, lang="en", w=types.SimpleNamespace(name="W", host="U-Host", call=lambda t: {"users": [{"id": MILA, "name": "Mila"}]}), leap=lambda g, who, u, a: did.append(("leap", who.uid)), turns_to=lambda who: did.append(("lang", who.uid)), become=lambda lang: did.append(lang), tell=lambda t, polite=False: did.append(t))
+(home / keeper.LEAP).write_text(json.dumps({"world": "W", "to": MILA, "say": {"en": "Hi! {host} has sent me", "ru": ""}})); H.summoned(); assert did[:2] == [("lang", MILA), ("leap", MILA)] and "{host}" not in did[2] and did[2].endswith("has sent me") and H.life.sent_to[0] == MILA
+(home / keeper.LEAP).write_text(json.dumps({"world": "W", "tell": "Готово!", "lang": "ru"})); H.summoned(); assert did[-2:] == ["ru", "Готово!"]
 quiet.__exit__(None, None, None)
 print("MESSENGER OK", flush=True)
 os._exit(0)

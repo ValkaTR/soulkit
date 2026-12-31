@@ -7,7 +7,7 @@ Without Resonite (with the McpLink mod), or with --console, she lives in the ter
 She can only chat: nothing said to her is ever run as a command.
 """
 import argparse, contextlib, datetime, json, math, os, pathlib, queue, random, re, signal, subprocess, sys, threading, time, traceback, types, urllib.error, urllib.request
-import album, around, avatar, bedside, blank, board, body, calculator, care, caretaker, character, chat, compass, console, contact, epic, errand, eyes, facts, flash, font, forget, formula, friends, gaze, grim, growth, hands, hologram, homeworld, keeper, letters, lids, listen, master, messenger, metrics, mind, mini, models, mouth, musicbox, names, orders, pages, places, rights, roam, papers, people, plate, plot, reminders, renew, showing, sulk, teacher, teleport, things, together, tongue, turntable, wakes, wiki, junk
+import album, around, avatar, bedside, blank, board, body, calculator, care, caretaker, character, chat, circle, compass, console, contact, epic, errand, eyes, facts, flash, font, forget, formula, friends, gaze, grim, growth, hands, hologram, homeworld, keeper, letters, lids, listen, master, messenger, metrics, mind, mini, models, mouth, musicbox, names, orders, pages, places, rights, roam, papers, people, plate, plot, reminders, renew, showing, sulk, teacher, teleport, things, together, tongue, turntable, wakes, wiki, junk
 from trouble import trouble
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -769,6 +769,7 @@ class Life:
     veiled, staged, mini = mini.ALL, True, None  # how much people want to see of what is written around her; whether the timer of the camera lets it be seen; the one small button
     leaving = False  # she goes back to the console, and not to sleep
     vitals = None  # how her computer feels, see metrics.Vitals; lent by the House
+    wrote = {}  # {key: the language of their last words, how often in a row}
     asker = "host"  # who was asked, see whose()
     metrics, pressing, asked_for = None, None, (None, 0)  # the board of metrics.py; the button on it that is being held; the restart that was asked for in words, with its time
     ends = 0  # how the program ends after this good night: ANEW, OVER or as usual
@@ -866,6 +867,7 @@ class Life:
                 print("сведения о файле записаны к старым картинкам:", n, flush=True)
             mine.hangs = bool(self.eyes)
             mine.befriend = (lambda name, who: self.befriends(name, who)) if self.real else None
+            mine.invite = (lambda name, who: self.invites(name, who)) if self.real and self.kept() else None
             mine.easel = lambda picture, title, change: self.gallery.pin(picture, title, change, plot.size(picture))
         self.know()
         if self.body:
@@ -1641,6 +1643,10 @@ class Life:
                     keeper.order(self.flesh.home, one)
                 self.tell({"friends on": "Заявки в друзья принимаю без вопросов.", "friends off": "О каждой заявке в друзья сначала спрашиваю тебя, в Контактах.", "friends take": "Принимаю всех, кто сейчас просится в друзья."}[one], polite=True)
                 return True
+            if (one := circle.asked(text, (*me.cases, me.latin))) and (one[0] != "now" or self.kept()):
+                if said := circle.do(self.flesh.home, one, rights.known(self.flesh.home, self.others_known()), self.lang, friends.sends):
+                    self.tell(said, polite=True)
+                    return True
             if one := messenger.asked(text, (*me.cases, me.latin)):
                 s = messenger.SAYS[self.lang]
                 self.tell(s["go"].format(who=one["who"], world=s["in"].format(one["world"]) if one["world"] else ""), polite=True)
@@ -2217,6 +2223,9 @@ class Life:
         for p in self.isk.say(said, who, self.whisper(who) if alone is None else alone, album.encoded(shot["file"]) if shot else None, shot, voice, group):
             yield grand.feed(shows.feed(signs.feed(p)))
         yield grand.feed(shows.feed(signs.feed("", final=True), final=True), final=True)
+
+    def invites(self, name, who):
+        return friends.invite(self, name, who)
 
     def befriends(self, name, who):
         return friends.befriend(self, name, who)
@@ -2897,7 +2906,7 @@ class Life:
                 return None
             users, here = self.w.call("users")["users"], None
             for isk, key, those, post in soon:
-                meant = lambda w: isk.people.key(w) == key or key == f"new_{isk.people.friend(w)}"  # a friend on the list whom she had not met
+                meant = lambda w: isk.people.key(w) == key
                 u = next((u for u in users if (u["isLocal"] if key == "host" else not u["isLocal"] and meant(Who(u["name"], u["id"])))), None)
                 if not u or not u.get("present") or not u.get("headPosition"):
                     continue  # not here, or away from the headset
@@ -3435,9 +3444,33 @@ class Life:
             data = data.replace("’", "'")
         words = data.get("text") if isinstance(data, dict) else data
         if action in ("send", "add", "reply", "show", "given") and isinstance(words, str) and len(self.selves) > 1 and not self.isk.farewell.waits(who) and not self.isk.naming.waits(who) and not self.isk.stories.plays(self.isk.stories.now(), self.isk.people.key(who)):
-            if lang := tongue.of(words, [who.name, character.me.name, character.me.latin, character.me.get("full_name", ""), *character.me.get("also", ())]):
+            if lang := self.talks(who, words):
                 self.become(lang)
         return self.handle(now, who, action, data, voice)
+
+    def talks(self, who, words):
+        """In which language to answer these words, or None: as she is. What a person asks for, and what they write in, is noted in their profile, see circle.py."""
+        lang, likes = circle.wish(words), next((x for isk in self.minds() if (x := isk.people.language(who))), "")
+        if not lang:
+            lang = tongue.of(words, [who.name, character.me.name, character.me.latin, character.me.get("full_name", ""), *character.me.get("also", ())])
+            key = self.isk.people.key(who)
+            if lang and not likes and key:
+                before, n = self.wrote.get(key, ("", 0))
+                self.wrote[key] = lang, n + 1 if before == lang else 1
+                if self.wrote[key][1] < 2:  # one word may be a quotation
+                    return lang
+            elif lang or not likes:
+                return lang
+        if lang and lang != likes:
+            for isk in self.minds():
+                isk.people.prefer(who, lang)
+            print(f"язык: {who.name}: {lang}", flush=True)
+        return lang or likes
+
+    def turns_to(self, who):
+        """She is about to speak first: in the language this person likes."""
+        if lang := next((x for isk in self.minds() if (x := isk.people.language(who))), ""):
+            self.become(lang)
 
     isk_error, steps = mind.MindError, []
 
@@ -3448,7 +3481,7 @@ class Life:
             if who.host and d["text"] and contact.is_order(d["text"], names=(*character.me.cases, character.me.latin)):  # «телепортируйся ко мне», said aloud
                 return keeper.write(pathlib.Path(self.flesh.home) / friends.BACK, d["text"])
         was = self.lang
-        lang = tongue.of(d.get("text") or "", [who.name, character.me.name, character.me.latin]) if len(self.selves) > 1 else None
+        lang = self.talks(who, d.get("text") or "") if len(self.selves) > 1 else None
         if lang and lang != was:
             self.become(lang)
         try:
@@ -4040,12 +4073,14 @@ class House:
             if wish.get("bye"):
                 return self.farewell(life)
             if wish.get("tell"):
+                life.become(wish.get("lang") or life.lang)
                 return life.tell(wish["tell"], polite=True)
             if life.rover:
                 life.rover.put()
             if wish.get("to"):  # sent to call somebody
                 if u := next((u for u in life.w.call("users")["users"] if u["id"] == wish["to"]), None):
                     who = Who(u["name"], u["id"])
+                    life.turns_to(who)
                     life.leap(teleport.HERE, who, u, [])
                     life.tell(wish["say"][life.lang].replace("{host}", character.HOST).replace("{who}", who.name), polite=True)
                     life.sent_to = wish["to"], time.time()

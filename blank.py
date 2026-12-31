@@ -23,7 +23,6 @@ def templates(isk):
         "places.json": [{"place": "", "phrase": "", "about": "", "world": "", "x": 0, "y": 0, "z": 0, "wide": False, "by": who, "at": "", "secret": False, "was": [{"x": 0, "y": 0, "z": 0, "at": ""}]}],
         "state.json": {**mind, "energy": round(mind["energy"], 3), "at": f"{state.now():%Y-%m-%dT%H:%M:%S%z}", "feeling": {"text": "", "why": "", "at": ""}, "thought": {"text": "", "at": ""}, "interest": {"text": "", "at": ""},
                        "wishes": [{"size": "", "text": "", "why": "", "since": "", "steps": [], "said": ""}, *mind["wishes"]]},
-        "trusted.json": {},
         "stories.json": [{"id": 0, "title": "", "place": "", "mine": "", "with": {"": {"name": "", "as": "", "out": False}}, "past": [], "open": [], "began": "", "last": "", "on": False, "alone": False}],
         "letters.json": [{"to": "", "name": "", "from": "", "by": "", "text": "", "at": "", "secret": False, "tries": 0, "given": ""}],
         **dict.fromkeys(("diary.md", "diary_months.md", "diary_years.md", "clicks.jsonl", "forgotten.jsonl", "album/album.jsonl", "recordings/recordings.jsonl", "sounds/sounds.jsonl")),

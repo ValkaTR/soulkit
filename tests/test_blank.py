@@ -12,9 +12,9 @@ def seen(I):
 
 I = new(); before, system = seen(I), I.system()
 made = blank.fill(I); home = I.home
-assert {f"{s}.json" for s in STORES} < set(made) and {"diary.md", "trusted.json", "album/album.jsonl"} < set(made) and all((home / n).stat().st_mode & 0o77 == 0 for n in made)
+assert {f"{s}.json" for s in STORES} < set(made) and {"diary.md", "album/album.jsonl"} < set(made) and all((home / n).stat().st_mode & 0o77 == 0 for n in made)
 assert seen(I) == before and not any(getattr(I, s).broken for s in STORES)  # the same as without the files
-assert I.system() == system and I.people.trusted() == {} and I.album.entries() == [] and I.recall_talk() == 0 and I.chronicle.due() is None
+assert I.system() == system and I.people.friends_list() == "" and I.album.entries() == [] and I.recall_talk() == 0 and I.chronicle.due() is None
 assert not blank.fill(I)
 
 # every field is there: what she writes herself has no other

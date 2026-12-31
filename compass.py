@@ -16,7 +16,8 @@ FAILED = "Человек просит компас, но здесь у тебя 
 AHEAD, LOW, SLOPE = .55, .28, 50  # metres in front of the eyes and below them; degrees it leans towards the reader
 FAR, AGAIN = 10, 60  # metres: nearer than that nobody needs one; seconds between two for one person
 TAKES = 5  # minutes until one that nobody took is gone
-R = .055  # metres, half its width
+R = .055  # metres, half its width at the scale 1
+SIZE = 2.0  # so much bigger: at 1 one could hardly read it
 FLUX, NODE = "FrooxEngine.FrooxEngine.ProtoFlux.CoreNodes.", "FrooxEngine.ProtoFlux.Runtimes.Execution.Nodes."
 
 
@@ -30,7 +31,7 @@ def asked(text):
     return bool(ASKED.search(text)) and not NOT.search(text)
 
 
-def spec(at, rotation, sides=SIDES, scale=1.0):
+def spec(at, rotation, sides=SIDES, scale=SIZE):
     vec = lambda *a: dict(zip("xyzw", a))
     col = lambda r, g, b: {"baseColor": {"r": r, "g": g, "b": b, "a": 1}, "profile": "sRGB"}
     part = lambda i, t, **m: {"id": i, "type": t, "members": m}

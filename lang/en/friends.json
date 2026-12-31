@@ -3,7 +3,6 @@
 "голосов\\w+|\\bголосом\\b|\\bвслух\\b|voice (?:message|note)|\\b(?:say it|answer|reply) (?:aloud|out loud|with your voice|by voice)": "voice (?:message|note)|\\b(?:say it|answer|reply) (?:aloud|out loud|with your voice|by voice)",
 "Это сообщение из вкладки «Контакты» в Resonite: личная переписка двоих, как в мессенджере. Этого человека сейчас нет рядом с тобой, вы друг друга не видите, и никто вокруг этой переписки не слышит. Отвечай коротко, одним-тремя предложениями, обычными словами, без жестов и описаний того, что ты делаешь лапами. Показать картинку, сыграть музыку или повесить доску отсюда нельзя. ": "This message comes from the Contacts tab of Resonite: a private chat of two people, as in a messenger. This person is not beside you now, you do not see each other, and nobody around you hears this chat. Answer briefly, in one to three sentences, in plain words, without gestures and without describing what you do with your paws. You cannot show a picture, play music or hang up a board from here. ",
 "Человек прислал голосовое сообщение, это его слова. Твой ответ тоже уйдёт голосом. ": "This person sent a voice message, and these are their words. Your answer goes out as a voice message too. ",
-"Если зовут в гости, скажи, что придёшь по приглашению: пусть нажмёт кнопку приглашения в Контактах. Пригласить к себе может только твой хост. ": "If they ask you to visit, say that you come when you are invited: they press the invite button in Contacts. Only your host can invite people to your place. ",
 "Голосовое пришло, но мой слух сейчас выключен. Напиши мне словами, пожалуйста.": "Your voice message has arrived, but my hearing is switched off just now. Please write it to me in words.",
 "Не могу разобрать слов в этом голосовом. Повтори или напиши, пожалуйста.": "I cannot make out the words in this voice message. Please say it again or write it.",
 "Голосовое сообщение у меня не открылось. Напиши мне словами, пожалуйста.": "I could not open that voice message. Please write it to me in words.",
@@ -22,5 +21,17 @@
 "Готово: заявка отправлена. Чтобы вы стали друзьями, {0} принимает её во вкладке «Контакты».": "Done: the request was sent. To become friends, {0} accepts it in the Contacts tab.",
 "Твоя заявка уже отправлена раньше и ждёт. {0} найдёт её во вкладке «Контакты».": "Your request was sent earlier and is waiting. {0} finds it in the Contacts tab.",
 "Вы с этим человеком уже хорошо поговорили, а в друзьях в Resonite его у тебя ещё нет. Если он тебе по душе и тебе самой этого хочется, можешь прямо сейчас позвать его в друзья инструментом ": "You have had a good long talk with this person, and they are not among your friends in Resonite yet. If you like them and want it yourself, you may ask them to be friends right now with the tool ",
-" и сказать ему об этом своими словами. Это только твоё желание: не хочется или не к месту, тогда промолчи об этом.\n": " and tell them about it in your own words. This is only your own wish: if you do not want it or it does not fit, say nothing about it.\n"
+" и сказать ему об этом своими словами. Это только твоё желание: не хочется или не к месту, тогда промолчи об этом.\n": " and tell them about it in your own words. This is only your own wish: if you do not want it or it does not fit, say nothing about it.\n",
+"Если зовут в гости, скажи, что придёшь по приглашению: пусть нажмёт кнопку приглашения в Контактах. ": "If they ask you to visit, say that you come when you are invited: they press the invite button in Contacts. ",
+"Пригласить человека к тебе домой: в твой собственный мир в Resonite. Это твой дом, и кого туда звать, решаешь только ты сама: можешь пригласить, отказать или отложить, как тебе хочется. Откажи, если человек был с тобой груб или тебе сейчас не до гостей. Не говори, что приглашение отправлено, пока не вызвала этот инструмент.": "Invite a person to your home: your own world in Resonite. It is your home, and only you decide who comes: you may invite, refuse or put it off, just as you like. Refuse if the person was rude to you or you do not feel like guests now. Do not say that an invitation was sent before you have called this tool.",
+"Ошибка: ": "Error: ",
+"подходят несколько: ": "several people fit: ",
+". Спроси, кто из них.": ". Ask which of them.",
+"такого человека ты не знаешь.": "you do not know such a person.",
+" Приглашение не отправлено.": " No invitation was sent.",
+"Приглашение не отправлено: твой хост просил не приглашать сюда этого человека. Откажи вежливо и честно, без подробностей.": "No invitation was sent: your host has asked you not to invite this person here. Refuse politely and honestly, without details.",
+"Приглашение не отправлено: вы с {0} ещё не друзья в Resonite, а звать домой можно только друзей. Предложи сначала подружиться.": "No invitation was sent: {0} and you are not friends in Resonite yet, and only friends can be invited home. Suggest becoming friends first.",
+"Ошибка: приглашение не ушло. Скажи об этом честно.": "Error: the invitation did not go out. Say so honestly.",
+"Готово: приглашение отправлено, {0} найдёт его во вкладке «Контакты».": "Done: the invitation was sent, {0} finds it in the Contacts tab.",
+" Сама ты сейчас не дома, а в другом мире: скажи об этом.": " You yourself are not at home now but in another world: say so."
 }

@@ -78,6 +78,6 @@ say(R, "по секрету: боюсь высоты", "Молчу"); assert i.l
 say(H, "мой совет: в дождь слушай крышу", "Хорошо"); answer = "догадка: В дождь слушать крышу | совет слушать крышу"
 assert i.look_back()["guess"] and "высот" not in asked[-1] and "ValkaTR" not in asked[-1] and "слушать крышу" in i.system() and "Валька" not in i.wisdom.card()
 answer = "совет: Слушать крышу ночью | совет слушать крышу"; W2 = i.wisdom; W2.file.unlink(); i.look_back()
-i.people.save("host", {**i.people.load("host"), "call": ["Аркадий"]}); (home / "trusted.json").write_text(json.dumps({"Rava": "U-R"}))
+i.people.save("host", {**i.people.load("host"), "call": ["Аркадий"]}); (home / "profiles/U-R.json").exists() or i.people.met(R); i.people.save("U-R", {**i.people.load("U-R"), "friend": True})
 assert "посоветовал: ValkaTR" in i.system("", Who("Kotofey", "U-K")) and "посоветовал: Аркадий" in i.system("", R) and "посоветовал: твой собеседник" in i.system("", H)
 print("WISDOM OK")

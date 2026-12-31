@@ -5,7 +5,7 @@
   config.json      only what differs from the shared config.json (another mind, no debug log ...); optional
   voice.wav        whose voice to speak with, or voice_she.wav and voice_he.wav; voice.txt (voice_she.txt, voice_he.txt), or else "voice_text" in character.json, says what is heard in it, word for word; optional
   body/, music/    the avatar and the melodies; optional
-  and the private part: diary.md, state.json, wisdom.json, beliefs.json, trusted.json, profiles/, album/, logs/, clicks.jsonl, forgotten.jsonl
+  and the private part: diary.md, state.json, wisdom.json, beliefs.json, profiles/, album/, logs/, clicks.jsonl, forgotten.jsonl
 
 A character may have a second self who speaks another language ("selves": {"en": id} here, "self_of" and "tongue" there): she shares the body and the voice, and nothing of the private part. See tongue.py.
 "character" in the shared config.json says who wakes up by default, --who <id> somebody else. One at a time.
@@ -19,13 +19,13 @@ import names as namebook
 
 HERE = pathlib.Path(__file__).resolve().parent
 ALL = pathlib.Path(os.environ.get("SOULKIT_CHARACTERS") or HERE / "characters")  # the tests bring characters of their own
-PRIVATE = ("diary.md", "state.json", "wisdom.json", "beliefs.json", "trusted.json", "profiles", "album", "logs", "clicks.jsonl", "forgotten.jsonl", "letters.json")
+PRIVATE = ("diary.md", "state.json", "wisdom.json", "beliefs.json", "profiles", "album", "logs", "clicks.jsonl", "forgotten.jsonl", "letters.json")
 CASES = ("Душа", "Души", "Душе", "Душу", "Душой")  # who, of, to, whom, by
 KINDS = ("маленькая зверушка-ИИ", "маленькой зверушки-ИИ", "маленькой зверушке-ИИ", "маленькую зверушку-ИИ", "маленькой зверушкой-ИИ")
 LOOKS = "Ты зверушка."
 MANNER = "любопытной, игривой, нежной."
 HE = {"родилась": "родился", "появилась": "появился", "свободна": "свободен", "погуляла": "погулял", "телепортировалась": "телепортировался", "сама": "сам", "научилась": "научился", "самой": "самого", "рада": "рад", "получила": "получил", "забыла": "забыл", "видела": "видел", "слушала": "слушал", "заметила": "заметил", "закрыла": "закрыл", "попробовала": "попробовал", "разглядела": "разглядел", "она": "он",
-      "сказала": "сказал", "слышала": "слышал", "услышала": "услышал", "разобрала": "разобрал", "смогла": "смог", "нашла": "нашёл",
+      "сказала": "сказал", "слышала": "слышал", "услышала": "услышал", "разобрала": "разобрал", "смогла": "смог", "нашла": "нашёл", "передала": "передал", "ждала": "ждал",
       "русская": "русский", "английская": "английский", "английской": "английского", "другая": "другой", "каждой": "каждого", "ей": "ему"}
 SELF = {"Ты она.": "Ты он.", "Душа она:": "Душа он:", "она «она»": "он «он»", "Она «она»": "Он «он»", "«рада», «немного растеряна»": "«рад», «немного растерян»", "немного обижена |": "немного обижен |"}  # in the prompts
 

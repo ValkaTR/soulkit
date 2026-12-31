@@ -1,14 +1,14 @@
 """«Сходи в Crystal Park и позови Милу сюда»: he looks for that world among the open ones and for the person in it, goes there, says who is calling and why, waits for an answer, comes back and tells how it went.
 
 asked() finds such a request in the words of the host, Trip is the way there and back. It runs in keeper.py, for the mind stays in one world and only does the talking, see House.summoned() in live.py.
-If the list of open worlds says already that the person is not there, he does not go for nothing. Only for a character who is a real user, and only when the host sends him. Both languages at once, as in orders.py.
+If the world is open he goes there and looks for himself, also when the list does not show the person. Only for a character who is a real user, and only when the host sends him. Both languages at once, as in orders.py.
 It needs the tools session_find and session_join of our McpLink."""
-import difflib, re, time
+import difflib, re
 
-import caretaker, friends, letters, rights, teleport
+import character, letters, rights
 
 ANSWER = "keeper_answer"  # what the person has said, written by live.py
-ROAD, SETTLE, WAIT = 180, 60, 60  # seconds: until the world is open; for the person to be seen and spoken to there; for their answer
+ROAD, LOOKS, SETTLE, WAIT, RETURN = 180, 25, 60, 60, 150  # seconds: until the world is open; to look for the person there; until his voice is there; for their answer; until he stands before the host again
 LONGEST = 300
 GO = r"(?:(?:с|за|по)?ходи(?:-ка)?|сгоняй|слетай|сбегай|съезди|загляни|зайди|иди|перейди|отправляйся|отправься|телепортируйся|прыгай|прыгни|go|goto|teleport|travel|jump|hop|head|pop|visit)"
 CALL = r"(?:позови|приведи|пригласи|зови|call|bring|fetch|get|invite|summon)"
@@ -24,13 +24,15 @@ HIM = re.compile(r"(?:всех|кого-нибудь|кого-то|everybody|eve
 BACK = re.compile(r"[\s,.;]*(?:\b(?:и|а|потом|затем|and|then)\b\s*)*\b(?:возвращайся|вернись|приходи|come back|return|teleport back|tell me|скажи мне|доложи)\b.*$", re.I | re.S)
 NO_WORLD = re.compile(rf"^(?:{HERE}|к\b|ко\b|домой|home|там|there|спать|bed|sleep)\b", re.I)
 
-SAYS = {"ru": {"go": "Хорошо! Ищу: {who}{world}. Передам, что ты зовёшь, и вернусь.", "in": " в мире «{}»", "old": "Не получится: для этого нужен новый McpLink. Перезапусти мой Resonite, и он появится.", "no world": "Среди открытых миров нет такого: «{}». Дальше никуда не иду.", "not there": "Мир «{world}» открыт, людей там: {count}, но {who} среди них нет. Поэтому никуда не иду.",
-               "nowhere": "{who} не вижу ни в одном открытом мире. Может быть, не в сети или в закрытом мире.", "full": "{who} в мире «{world}», но там уже нет места.", "closed": "{who} в мире «{world}», но войти туда не получилось.", "left": "Мир «{world}» открылся, но {who} уже не видно. Возвращаюсь.", "mute": "{who} в мире «{world}», но передать слова не получилось.",
-               "said": "Готово! Нашлось: {who}, мир «{world}». Слова переданы.", "answer": " Ответ: «{}»", "silent": " Ответа за минуту не было.", "coming": " И {who} уже тут!",
+SAYS = {"ru": {"go": "Хорошо! Ищу: {who}{world}. Передам, что ты зовёшь, и вернусь.", "in": " в мире «{}»", "old": "Не получится: для этого нужен новый McpLink. Перезапусти мой Resonite, и он появится.", "no world": "Среди открытых миров нет такого: «{}». Поэтому никуда не иду. Может быть, он закрытый.",
+               "nowhere": "Все открытые миры просмотрены, {who} нигде не видно. Может быть, не в сети или в закрытом мире. Передать твою просьбу не получилось.", "full": "В мире «{world}» уже нет места, туда не пустили. Передать твою просьбу не получилось.", "closed": "Войти в мир «{world}» не получилось. Передать твою просьбу тоже.",
+               "absent": "Я по твоей просьбе телепортировалась в «{world}», но найти там {who} не получилось. Передать твою просьбу я не смогла.", "mute": "Я телепортировалась в «{world}», {who} там, но мой голос не сработал. Передать твою просьбу я не смогла.",
+               "said": "Я телепортировалась в «{world}», нашла там {who} и передала твою просьбу.", "said here": "Я нашла {who} прямо в этом мире и передала твою просьбу.", "answer": " Вот ответ, слово в слово: «{}».", "silent": " Минуту я ждала ответа, но его не было.", "back": " Теперь я снова с тобой!",
                "call": "{who}, привет! Я от {host}: тебя зовут в гости{where}.{why} Придёшь? Ответь мне, я передам.", "where": ", в мир «{}»", "why": " Просили передать: «{}».", "thanks": "Хорошо, передам слово в слово!"},
-        "en": {"go": "All right! I am looking for {who}{world}. I pass on that you are calling, and come back.", "in": " in the world \"{}\"", "old": "I cannot: that needs the new McpLink. Restart my Resonite and it will be there.", "no world": "There is no such world among the open ones: \"{}\". I go nowhere.", "not there": "The world \"{world}\" is open with {count} people in it, but {who} is not among them. So I am not going.",
-               "nowhere": "I cannot see {who} in any open world. Perhaps offline, or in a private one.", "full": "{who} is in \"{world}\", but it is full.", "closed": "{who} is in \"{world}\", but I could not get in.", "left": "I got into \"{world}\", but {who} is not to be seen any more. Coming back.", "mute": "{who} is in \"{world}\", but I could not pass it on.",
-               "said": "Done! I found {who} in \"{world}\" and passed it on.", "answer": " The answer: \"{}\"", "silent": " There was no answer within a minute.", "coming": " And {who} is here already!",
+        "en": {"go": "All right! I am looking for {who}{world}. I pass on that you are calling, and come back.", "in": " in the world \"{}\"", "old": "I cannot: that needs the new McpLink. Restart my Resonite and it will be there.", "no world": "There is no such world among the open ones: \"{}\". So I am going nowhere. Perhaps it is a private one.",
+               "nowhere": "I looked through all open worlds and cannot see {who} anywhere. Perhaps offline, or in a private one. I couldn't pass on your request.", "full": "\"{world}\" is full, they did not let me in. I couldn't pass on your request.", "closed": "I couldn't get into \"{world}\", so I couldn't pass on your request.",
+               "absent": "I teleported to \"{world}\" as you told me, but I didn't find {who} there. I couldn't pass on your request.", "mute": "I teleported to \"{world}\" and {who} is there, but my voice failed me. I couldn't pass on your request.",
+               "said": "I teleported to \"{world}\", found {who} there and passed on your request.", "said here": "I found {who} right in this world and passed on your request.", "answer": " The answer, word for word: \"{}\".", "silent": " I waited a minute for an answer, but there was none.", "back": " Now I'm back with you!",
                "call": "Hi {who}! {host} has sent me: you are invited to come over{where}.{why} Are you coming? Tell me, and I pass it on.", "where": ", to the world \"{}\"", "why": " The message is: \"{}\".", "thanks": "All right, I pass it on word for word!"}}
 assert SAYS["ru"].keys() == SAYS["en"].keys()
 
@@ -93,7 +95,8 @@ class Trip:
         self.stage, self.since, self.done, self.world, self.id = self.begin, keeper.clock(), False, "", None
 
     def say(self, what, lang=None, **more):
-        return SAYS[lang or self.lang][what].format(**{"who": self.who, "world": self.world, **more})
+        text = SAYS[lang or self.lang][what].format(**{"who": self.who, "world": self.world, **more})
+        return character.me.gender(text) if (lang or self.lang) == "ru" and not more else text  # more: words of others are in it
 
     def next(self, stage):
         self.stage, self.since = stage, self.k.clock()
@@ -140,31 +143,35 @@ class Trip:
             if not those:
                 self.world = self.wish["world"]
                 return self.end("no world", False, self.wish["world"])
-        found = next(((s, x) for s in those if (x := self.people(s.get("users") or ()))), None)
-        if not found:
+        s, x = next(((s, x) for s in those if (x := self.people(s.get("users") or ()))), (None, None))
+        if not s:
             if not self.wish["world"]:
                 return self.end("nowhere", False)
-            s = max(those, key=lambda s: s.get("count") or 0)
-            self.world = bare_name(s["name"])
-            return self.end("not there", False, count=s.get("count") or 0)
-        s, x = found
-        self.id, self.who, self.world, self.full = x["id"], x["name"], bare_name(s["name"]), s["name"]
+            s = max(those, key=lambda s: s.get("count") or 0)  # the list may be behind: he goes and looks
+        self.world, self.full = bare_name(s["name"]), s["name"]
         if s.get("most") and (s.get("count") or 0) >= s["most"]:
             return self.end("full", False)
-        self.k.say(f"иду в мир «{self.world}», там {self.who}")
+        self.k.say(f"иду в мир «{self.world}», ищу там: {self.who}")
         if not (self.k.ask("session_join", _limit=40, id=s["id"]) or {}).get("joined"):
             return self.end("closed", False)
-        self.k.keep(friend=self.id, back=0)  # so that visit() does not take him home meanwhile
-        self.from_ = name
+        self.k.keep(friend=x["id"] if x else "", back=0)  # so that visit() does not take him home meanwhile
+        self.from_, self.there = name, 0
         self.next(self.road)
 
     def road(self):
-        """Until the world is open and the person can be seen."""
+        """Until the world is open; then he looks around for the person."""
         name, _, users = self.front()
-        if name and (name != self.from_ or name == self.full) and self.people(users) and self.k.dressed(name):
+        if not name or name == self.from_ != self.full or not self.k.dressed(name):
+            if self.waited() > ROAD:
+                self.end("closed", name != self.from_)
+            return
+        self.there = self.there or self.k.clock()
+        if x := self.people(users):
+            self.id, self.who = x["id"], x["name"]
+            self.k.keep(friend=self.id)
             return self.next(self.speak)
-        if self.waited() > ROAD:
-            self.end("left" if name and name != self.from_ else "closed", name != self.from_)
+        if self.k.clock() - self.there > LOOKS:
+            self.end("absent", True)
 
     def speak(self):
         (self.k.home / ANSWER).unlink(missing_ok=True)
@@ -185,24 +192,33 @@ class Trip:
         if file.exists():
             said = file.read_text()[:300]
             file.unlink()
-            return self.end("said", not self.stays, more=("answer", said))
+            return self.end("said here" if self.stays else "said", not self.stays, more=("answer", said))
         if self.waited() > WAIT:
-            self.end("said", not self.stays, more=("silent", ""))
+            self.end("said here" if self.stays else "said", not self.stays, more=("silent", ""))
 
-    def end(self, what, travels, *words, more=None, **named):
+    def end(self, what, travels, *words, more=None):
         """Back to the host, with the news. travels: he is somewhere else now."""
-        self.done, k = True, self.k
-        text = SAYS[self.lang][what].format(*words, **{"who": self.who, "world": self.world, **named})
+        k = self.k
+        self.text = SAYS[self.lang][what].format(*words) if words else self.say(what)
         if more:
-            text += SAYS[self.lang][more[0]].format(more[1])
-        k.say("поручение: " + text)
-        k.report = text  # he says it aloud as well, once he stands before the host
-        k.chat.tell(text)
+            self.text += SAYS[self.lang][more[0]].format(more[1])
+        k.say("поручение: " + self.text)
+        k.report, k.report_lang = self.text + (SAYS[self.lang]["back"] if travels else ""), self.lang  # said aloud once he stands before the host, see Keeper.to_host()
+        self.next(self.tell)
         if not travels:
             return k.to_host() if k.with_host() else None
         k.keep(friend="")
+        k.coming = k.clock()
         if self.origin and self.own:  # the host waits in his own world
-            k.coming = k.clock()
-            return k.ask("contact_leave", world=self.origin)
-        if (k.ask("contact_join", user=k.host) or {}).get("joined"):
-            k.coming = k.clock()
+            k.ask("contact_leave", world=self.origin)
+        elif not (k.ask("contact_join", user=k.host) or {}).get("joined"):
+            k.coming = 0
+
+    def tell(self):
+        """Until the host has heard it; if they cannot, it goes into the Contacts tab."""
+        if self.k.report and self.waited() <= (RETURN if self.k.coming else 5):
+            return
+        if self.k.report:
+            self.k.report = ""
+            self.k.chat.tell(self.text)
+        self.done = True

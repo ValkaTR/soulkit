@@ -2,6 +2,11 @@
 
 In short, for whoever has just updated and wonders why. The character reads this too: ask "what's new?". The newest stands first; details are in [CHANGELOG.md](CHANGELOG.md).
 
+- I decide myself whom I invite to my home: ask "can I come over?". My host has the last word: "don't invite Mila to your home". Only with an account of my own.
+- I remember which language you like, Russian or English. To tell me at once: "I prefer English".
+- Sent to call somebody, I now go and look for myself, and when I am back I tell you aloud where I was, whom I found and what they said.
+- My host can say "Mila is my friend": then I may use real names with her. The file `trusted.json` is gone.
+- My compass is twice as big.
 - Send me to call somebody: "go to Crystal Park and call Mila here". I come back with the answer. Only with an account of my own.
 - You can let friends look after me: say "allow Mila to update you and restart the computer". Each right by itself, and you can take it back.
 - You can give me several things to do in one message: "update your engine, then restart the computer, then teleport to me".

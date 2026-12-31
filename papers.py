@@ -4,11 +4,11 @@ Papers finds, reads and changes; Desk is where one stands and what the keys do. 
 Every change is made by her own main thread between two answers (see live.py), and only if she has not changed the same thing meanwhile. Ctrl+Z takes back what was done since F4 was first pressed; no copies are kept on the disk, because they would survive "forget me"."""
 import datetime, json, os, pathlib, re, shutil, subprocess, tempfile
 
-import character, console, dnd, features, ham, models, red, rights, typed, wakes
+import character, circle, console, dnd, features, ham, models, red, rights, typed, wakes
 
 HERE = pathlib.Path(__file__).resolve().parent
 SHELF = {  # what stands under which heading. {}: ru or en, whichever she speaks
-    "Люди": (("profiles", "Люди", "карточки: что ей рассказали, просьбы, секреты, напоминания"), ("trusted.json", "Друзья", "кому она доверяет"), ("letters.json", "Передать другим", "весточки от одних людей другим")),
+    "Люди": (("profiles", "Люди", "карточки: что ей рассказали, просьбы, секреты, напоминания"), ("letters.json", "Передать другим", "весточки от одних людей другим")),
     "Она сама": (("state.json", "Настроение и желания", "что она чувствует и чего хочет сейчас"), ("soul.md", "Душа", "кто она, во что верит, как говорит"), ("beliefs.json", "Во что верит сама", "вопросы и к чему она склоняется"), ("healing.json", "Что болит и заживает", "обиды и как они проходят"),
                  ("sulks.json", "Понарошку дуется", "на кого и за что"), ("character.json", "Паспорт", "имя, вид, облик; узнает, когда проснётся снова")),
     "Её память": (("diary.md", "Дневник", "что она записала о своих днях"), ("album/album.jsonl", "Альбом", "снимки и что она о них думает"), ("wisdom.json", "Чему научилась", "уроки от людей"), ("dictionary.json", "Словарь", "слова, которые ей объяснили"), ("memes.json", "Мемы", "шутки, которым её научили; лишнее можно убрать"), ("places.json", "Места", "где что находится в мире; лишнее можно убрать"),
@@ -31,8 +31,8 @@ SKILLS = {g: [tuple(x.split("=")) for x in t.replace("\n", ";").split(";")] for 
 STANDS = {True: "включено", "auto": "авто", False: "выключено"}  # Enter goes from one to the next
 AUTO = "Спит и не занимает места в уме, а просыпается, когда о нём заговорят или ИИ сам решит, что оно нужно. "
 OWN = "voice", "hearing", "plate", "claude_builds", "wikipedia", "sulks", "roam"  # these stand in config.json by themselves and not under "features"
-PROFILE = {"callsign": ""}  # what a profile may have, shown even before it is there
-FIELDS = dict(line.split("=") for line in """at=когда;text=текст;file=файл;secret=секрет;id=номер;name=имя;key=чья карточка;by=от кого;view=что видно;thought=мысль;seen=что сказала тогда;world=мир;since=с какого дня;title=название;message=что сказали;in_frame=в кадре
+PROFILE = {"callsign": "", "friend": False, "language": ""}  # what a profile may have, shown even before it is there
+FIELDS = dict(line.split("=") for line in """friend=друг хоста: знает настоящие имена;language=любимый язык: ru или en;at=когда;text=текст;file=файл;secret=секрет;id=номер;name=имя;key=чья карточка;by=от кого;view=что видно;thought=мысль;seen=что сказала тогда;world=мир;since=с какого дня;title=название;message=что сказали;in_frame=в кадре
 liked=что понравилось;selfie=селфи;how=как;alike=похоже на;people=люди;host=хост;given=передано;gender=род;last=в последний раз;was=было раньше;call=как называть;species=вид;facts=что рассказал;other_names=прежние имена;first_seen=знакомы с;last_seen=виделись
 days=дней вместе;messages=сообщений;limits=просьбы и границы;threads=о чём спросить потом;style=как с ним говорить;feelings=что чувствует к нему;meetings=встречи;beliefs=во что он верит;date=день;why=почему;told=рассказано;timezone=часовой пояс;callsign=позывной;steps=шаги
 q=вопрос;sure=уверенность;moved=что повлияло;fave=на полке любимых;stage=стадия;said=сказано;looks=облик;word=слово;means=значит;phrase=где она там;about=что там есть;wide=большое;spot=у какого места;x=x, в стороны;y=y, вверх;z=z, вперёд;meme=мем;words=слова;sees=что на картинке;from=откуда;fits=когда к месту;taste=её мнение;files=снимки;prints=отпечатки картинок;rests=отдыхает до;laughs=сколько раз смеялись;with=с кем;size=какое;open=открыто;aloud=услышано вслух;past=что было;deep=глубоко;waits=ждёт;sorry=попросили прощения;forgiven=прощено
@@ -422,7 +422,7 @@ class Desk:
             has = rights.load(self.body)
             if len(path) > 1:
                 own = bool((character.settings(self.body).get("resonite") or {}).get("command"))
-                return [Row("можно" if r in has.get(path[1], {}).get("may", ()) else "нельзя", title, path=(path[1], r), value=r in has.get(path[1], {}).get("may", ())) for r, (_, _, title, computer) in rights.ALL.items() if own or not computer]
+                return [Row("можно" if r in has.get(path[1], {}).get("may", ()) else "нельзя", title, path=(path[1], r), value=r in has.get(path[1], {}).get("may", ())) for r, (_, _, title, computer) in rights.ALL.items() if own or not computer] + ([Row("решает сам" if circle.welcome(self.body, path[1]) else "нельзя", "Приглашать к себе домой", path=(path[1], "home"), value=circle.welcome(self.body, path[1]))] if own else [])
             those = sorted(rights.known(self.body).items(), key=lambda x: x[0] not in has)  # those who have any first, then the last one met
             return [Row(name, note=", ".join(rights.ALL[r][2].lower() for r in has[k]["may"]) if k in has else "", go=(name, file, ("rights", k)), group="Уже можно" if k in has else "Остальные знакомые") for k, (name, _) in those]
         if self.models():
@@ -462,7 +462,7 @@ class Desk:
             if of is not None:
                 out.append(self.row(file, (*path, k), v.get("name", k) if of == ("heroes",) else titled(k, rules(self.papers.read(file), path)), v, player(get(self.papers.read(file), path[:1]), k, v) if of == ("heroes",) else ""))
             elif not str(k).startswith("_"):
-                out.append(self.row(file, (*path, k), k if file.name == "trusted.json" or file.name == "sulks.json" and not path else name(k) if file.name != "config.json" else k, v, said.get(k, "")))
+                out.append(self.row(file, (*path, k), k if file.name == "sulks.json" and not path else name(k) if file.name != "config.json" else k, v, said.get(k, "")))
             if of is not None and k == "id" and "injuries" not in of:
                 out[-1].note = R.about(R.MONSTERS[v]) + "; + и − меняют"
         return out
@@ -652,6 +652,9 @@ class Desk:
         if self.rights():
             (key, right), person = r.path, self.trail[-1][0]
             def turn():
+                if right == "home":
+                    circle.put(self.body, key, person, not r.value)
+                    return f"{person}: приглашать домой: {'нельзя' if r.value else 'решает сам'}"
                 rights.put(self.body, key, person, {right}, not r.value)
                 return f"{person}: {rights.ALL[right][2].lower()}: {'нельзя' if r.value else 'можно'}"
             return self.do(turn)

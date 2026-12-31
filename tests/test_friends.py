@@ -38,7 +38,7 @@ k.talks = False; assert stay(k, 300) == ["home Stone Home"] and not k.state["fri
 k = Lives(); k.talks = True; assert k.friend("", "SessionInvite") == [RU["later"]] and not k.did; k.talks = False; k.go(); assert told(k) == [RU["coming friend"]] and k.did == [("visit", MILA)]
 k = Lives(); k.there = ["U-Kamen", "U-Host"]; assert k.friend("", "SessionInvite") == [RU["later"]]; k.t += contact.LATER + 60; k.there = ["U-Kamen"]; k.go(); assert not told(k) and not k.did, "half an hour later nobody waits for him"
 k = Lives(); k.asleep = True; assert k.friend("", "SessionInvite") == [RU["night"]] and not k.did
-k = Lives(); assert k.friend("", "InviteRequest") == [RU["not mine"]] and not k.did
+k = Lives(); assert k.friend("", "InviteRequest") == [] and not k.did and "к себе домой" in k.mail()[0]["text"], "his home: his mind decides"
 k = Lives(); assert not k.friend("приходи ко мне") and k.mail(), "nobody knows where that is: his mind answers"; k.seen = True; assert k.friend("приходи ко мне") == [RU["coming friend"]] and not k.friend("приходи ко мне завтра") and k.mail()
 
 # --- friend requests

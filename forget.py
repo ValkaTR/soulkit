@@ -2,7 +2,7 @@
 
 She asks first, and only a plain "да" from the same account within five minutes counts. Then these go: the profile with its secrets and the
 secret diary, the pictures this person took, their part of the logs and of clicks.jsonl, and their name under her wisdom, beliefs and hurts
-(the thoughts stay, without a source). What stays: the open diary, trusted.json, backups, and what others said about them.
+(the thoughts stay, without a source). What stays: the open diary, backups, and what others said about them.
 forgotten.jsonl then says when somebody was forgotten and which diary entries mention them, by date and without a name, for tidying by hand.
 """
 import datetime, json, os, re, threading, time
@@ -132,7 +132,7 @@ class Forget:
                 f.write(json.dumps({"at": f"{datetime.datetime.now():%Y-%m-%d %H:%M}", "diary": at}, ensure_ascii=False) + "\n")
             print("забыла человека. В общем дневнике о нём записи от:", ", ".join(at) or "таких нет", flush=True)
         step("дневник", diary)
-        step("карточка", lambda: isk.people.file(key).unlink(missing_ok=True))  # last: while it is there, a second try knows the names
+        step("карточка", lambda: (isk.people.tongues.pop(key, None), isk.people.file(key).unlink(missing_ok=True)))  # last: while it is there, a second try knows the names
         return left
 
     @staticmethod

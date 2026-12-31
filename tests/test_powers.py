@@ -47,17 +47,16 @@ W.use({"do": "countdown"}, "a", 1); W.drop(); assert not W.go(lambda: None, show
 # --- messages for others
 P, B = I.letters, I.people
 for who, call in ((KOT, ["Митя"]), (MILA, [])): B.met(who); B.save(B.key(who), {**B.load(B.key(who)), "call": call})
-(home / "trusted.json").write_text(json.dumps({"farfriend": ""}))
 leave = lambda to, text="зайду завтра", who=MILA, secret=False, **k: P.use({"do": "leave", "to": to, "text": text}, who, secret, **k)
 assert all(letters.alike(*x) for x in (("Мите", "Митя"), ("Антону", "Антон"), ("Вале", "Валя"), ("Рито", "Ритто"), ("Кот", "Kot"), ("Коту", "Kot"), ("Мистер Ритто", "Mister_Ritto"), ("Демонлисе", "demonlisa"), ("Юля", "Yulya"))) and not any(letters.alike(*x) for x in (("Кот", "Кит"), ("Митя", "Мила"), ("Kot", "Kotofey"), ("", "")))
 assert "Записано для «Мите»" in leave("Мите") and P.waiting()[0]["to"] == "U-Kot" and "уже записано" in leave("Kot") and (P.file.stat().st_mode & 0o777) == 0o600
 assert "уже записано" in leave("Kot", "Mila говорит: зайду завтра") and "уже записано" in leave("Kot", "зайду завтра!") and len(P.waiting()) == 1 and letters.same("я зайду завтра в шесть", "зайду завтра в шесть") and not letters.same("зайду завтра в шесть", "зайду завтра в восемь") and not letters.same("да", "нет")
 assert P.find("ValkaTR") == {"host": "ValkaTR"} and "не знаешь" in leave("Зорро") and "это он сам" in leave("Mila") and "Ошибка" in leave("") and "Ошибка" in leave("Kot", "") and "не определился" in leave("Kot", who=X) and len(P.waiting()) == 1
-assert "ни разу не видела" in leave("farfriend") and P.waiting()[-1]["to"] == "new_farfriend" and "Записано" in leave("Newt", others=[("U-Newt", "Newt")]) and P.waiting()[-1]["to"] == "U-Newt"
+assert "Записано" in leave("Farrow", others=[("U-Farrow", "Farrow")]) and "Записано" in leave("Newt", others=[("U-Newt", "Newt")]) and P.waiting()[-1]["to"] == "U-Newt"
 B.met(live.Who("Kotik", "U-Kotik")); B.save("U-Kotik", {**B.load("U-Kotik"), "call": ["Митя"]}); assert "знаешь нескольких" in leave("Митя", "x") and "Kotik" in leave("Митя", "x"); B.file("U-Kotik").unlink()
 leave("Kot", "а", secret=True); leave("Kot", "б"); assert "слишком много" in leave("Kot", "в")
 out = P.use({"do": "list"}, MILA, False); assert "зайду завтра" in out and "«а»" not in out and "«а»" in P.use({"do": "list"}, MILA, False, alone=True) and "Сообщений от этого" in P.use({"do": "list"}, KOT, False)
-assert "Отменено" in P.use({"do": "cancel", "to": "farfriend"}, MILA, False) and "ничего не отменено" in P.use({"do": "cancel", "to": "Kot"}, V, False) and len(P.waiting()) == 4
+assert "Отменено" in P.use({"do": "cancel", "to": "Farrow"}, MILA, False) and "ничего не отменено" in P.use({"do": "cancel", "to": "Kot"}, V, False) and len(P.waiting()) == 4
 P.forget("U-Newt", live.Who("Newt", "U-Newt")); assert len(P.waiting()) == 3; P.save([{**P.waiting()[0], "at": "2020-01-01 00:00"}]); assert P.waiting() == []
 P.save([]); P.seen = None, []
 
@@ -99,8 +98,6 @@ assert "- от Mila, " in seen[0][1] and "«я зайду завтра»" in see
 P.save([]); say(MILA, "по секрету: передай Мите, что будет сюрприз", [("pass_on", {"do": "leave", "to": "Kot", "text": "будет сюрприз"})], "Никому!"); assert P.waiting()[0]["secret"]
 free[0] = False; assert not ripe(); free[0] = True; assert ripe(); plan[:] = [mind.MindError("нет")]; L.remind(); assert "Mila: «будет сюрприз»" in told[-1] and not ripe() and len(told) == 1
 P.save([{"to": "U-Kot", "name": "Kot", "from": "U-Mila", "by": "Mila", "text": "x", "at": letters.stamp(), "secret": False, "tries": 2, "given": ""}]); assert ripe(); L.remind(); assert not ripe() and "«x»" in told[-1]
-# a friend on the list whom she had never met
-P.save([{"to": "new_farfriend", "name": "друг", "from": "U-Mila", "by": "Mila", "text": "привет", "at": letters.stamp(), "secret": False, "tries": 0, "given": ""}]); L.w.users = [user(live.Who("FarFriend", "U-Far"))]; assert ripe() and ripe()[1].uid == "U-Far"
 P.save([{**P.load()[0], "to": "U-Kot"}]); I.farewell.wipe(MILA, "U-Mila"); assert P.load() == []; B.met(MILA); B.met(KOT)
 
 # the stopwatch counts from when they asked
