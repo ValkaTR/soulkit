@@ -7,7 +7,8 @@
 In the chat: /mind ollama, /mind claude, /bye (writes a diary entry).
 """
 import argparse, contextlib, datetime, json, os, pathlib, re, sys, threading, time, types, urllib.error, urllib.request
-import models, afk, album, beliefs, board, calculator, care, chance, character, chat, chronicle, circle, claims, console, dictionary, facts, features, forget, formula, friends, gaze, growth, guards, guide, gulp, ham, healing, letters, limits, looks, master, memes, mistakes, newname, owner, people, photo, places, plot, remember, reminders, roam, rows, state, stories, sulk, teacher, things, wakes, watch, web, wiki, wisdom, renew, slips, steps
+import models, afk, album, beliefs, board, calculator, care, chance, character, chat, chronicle, circle, claims, console, dictionary, facts, features, forget, formula, friends, gaze, growth, guards, guide, gulp, ham, healing, letters, limits, looks, master, memes, mistakes, newname, owner, people, photo, places, plot, remember, reminders, roam, rows, state, stories, sulk, teacher, things, tone, wakes, watch, web, wiki, wisdom, renew, slips, steps
+from trouble import trouble
 
 HERE = pathlib.Path(__file__).resolve().parent
 MAX_TURNS = 40  # messages kept in the running conversation
@@ -242,6 +243,7 @@ class Soul:
         self.beliefs = beliefs.Beliefs(self.home)
         self.healing = healing.Healing(self.home)
         self.sulks = sulk.Sulks(self.home)
+        self.voices = tone.Voices(self.home)
         self.stories, self.heard = stories.Stories(self.home, self.people), (None, "", None)  # heard: what the present words are to a story, see Stories.hears
         self.dictionary, self.words = dictionary.Dictionary(self.home), {}  # words: what this conversation explained, {word: when}
         self.memes, self.jokes, self.hangs = memes.Memes(self.home), {}, False  # jokes: the memes this conversation taught her, {name: when}; hangs: whether she can hang a picture beside her
@@ -907,7 +909,7 @@ class Soul:
         # in a game, an exam or a task the program judges, and her reasons would give the answer away
         judged = grave or story or self.school.solving(self.people.key(who)) or self.radio.exam.on(self.people.key(who), time.time())
         claim = 0 if judged or not self.can("claims") else claims.stage(plain, [t for t in self.talk if t["who"] is not None and self.same(t["who"], who)], sure=bool(doubted))
-        card += (self.stories.card(self.people.key(who), self.heard, lambda key, name: self.people.called(key, name, who), self.people.personas, plain) if self.can("stories") else "") + doubted + (formula.steps(plain, bool(self.drafting), before) if reckons and not judged and not secret and not claim else "") + ("" if judged else claims.card(claim, plain)) + (ALOUD if voice is not None else "") + care.card(care_, was, bool(story)) + (guide.note() if self.guiding else "")
+        card += (self.stories.card(self.people.key(who), self.heard, lambda key, name: self.people.called(key, name, who), self.people.personas, plain) if self.can("stories") else "") + doubted + (formula.steps(plain, bool(self.drafting), before) if reckons and not judged and not secret and not claim else "") + ("" if judged else claims.card(claim, plain)) + (ALOUD + self.sounds(self.people.key(who), voice, plain, story, grave or care_) if voice is not None else "") + care.card(care_, was, bool(story)) + (guide.note() if self.guiding else "")
         if self.cfg.get("small_mind"):
             card += guards.NAMES if grave else guards.DIGITS if any(t[0] == calculator.NAME for t in self.toolbox()) else ""
         images = ([picture] if picture else []) + [album.encoded(self.album.folder / e["file"]) for e in look]
@@ -1070,6 +1072,19 @@ class Soul:
         if turn.out:
             self.log("ruled", of=[key], text=turn.out, health=[x for x in turn.table.log if isinstance(x, tuple)] if turn.table else [])
         return [master.hushed("\n".join(turn.out))] if turn.out else []
+
+    def sounds(self, key, voice, plain, story, hurts):
+        """How it was said, if that is unusual for this person, see tone.py. In a game people play somebody else, and a voice full of pain is no joke: then nothing is learned and nothing guessed."""
+        if not voice.get("tone") or story or hurts or not self.can("tone"):
+            return ""
+        try:
+            says, short = tone.card(self.voices.learn(key, voice["tone"]), plain)
+        except (OSError, ValueError, TypeError, KeyError, IndexError) as e:  # her answer must not depend on it
+            trouble("интонация:", e, 600)
+            return ""
+        if short:
+            print("интонация:", short, flush=True)
+        return character.me.gender(says)
 
     def overhear(self, text, who=None, alone=False, voice=None, picture=None, met=None):
         """Something is said, and she only listens: it joins the conversation, and secrets in it are kept like any other. met: she has thought about it already, so it is counted and logged: (whether it is a secret, whether it belongs to one)."""

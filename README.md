@@ -24,7 +24,7 @@ The first characters made with this program, filmed in Resonite:
 
 ## What Шорох can do
 
-- **Talk** in Russian and English, typed or spoken. The microphone is heard only while somebody holds the conversation open with a button; there is no automatic listening.
+- **Talk** in Russian and English, typed or spoken. The microphone is heard only while somebody holds the conversation open with a button; there is no automatic listening. It also notices *how* you say it: it compares your voice with your usual one and guesses at irony.
 - **Remember**: a diary that condenses into months and years, a card for each person, words, memes and places people taught. «Забудь меня» / "forget me" wipes what is kept about you.
 - **See**: a camera you can pick up, photos you give, an album with a shelf of favourites.
 - **Play**: Dungeons & Dragons (the 2024 rules, SRD 5.2.1, levels 1 to 5) and Cyberpunk RED (the edition of 2020; unofficial, with our own numbers until you put in those of your book), both with honest dice; role play, silly grudges, boops. [More about the games](games/README.md).

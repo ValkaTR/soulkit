@@ -106,6 +106,7 @@ class Forget:
         step("мудрость", lambda: self.unname(isk.wisdom, key))
         step("убеждения", lambda: self.unname(isk.beliefs, key))
         step("обиды", lambda: isk.healing.unname(key))
+        step("интонация", lambda: isk.voices.forget(key))
         step("шуточная обида", lambda: isk.sulks.unname(key))
         step("истории", lambda: isk.stories.forget(key, named))
         step("сообщения", lambda: isk.letters.forget(key, who))

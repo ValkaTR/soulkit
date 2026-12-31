@@ -5,7 +5,7 @@ What a letter says goes to her mind as something between two people; nobody in t
 "friends" in the "features" of config.json: whether she may ask people to be friends. Whether she accepts requests by herself is a switch of its own, see orders.friends()."""
 import json, os, pathlib, re, time, wave
 
-import caretaker, circle, epic, features, letters, limits, listen, master, mouth, musicbox, rights, showing, presence
+import caretaker, circle, epic, features, letters, limits, listen, master, mouth, musicbox, rights, showing, presence, tone
 
 NAME, HOME = "add_friend", "invite_home"
 MAIL, TALK, SAID, BACK, OWN = "mail", "keeper_talk", "keeper_said", "keeper_heard", "friends.json"  # letters; touched when somebody talks to her; when she has said goodbye; words of the host that are an order; whom she has thought of asking
@@ -86,7 +86,8 @@ def heard(life, d):
             print("контакты, голосовое сообщение:", "не скачалось" if why == "lost" else "этот McpLink их ещё не умеет, нужен перезапуск Resonite", flush=True)
             return {"text": "", "why": why}
         r = ears.hearing.hear(file)
-        return {"text": listen.meant(r["text"].strip()), "speech": r.get("speech", 0), "why": "" if r["text"].strip() else "unclear"}
+        how = tone.measure(file, r["text"]) if features.on(life.isk.cfg, "tone") else None
+        return {**({"tone": how} if how else {}), "text": listen.meant(r["text"].strip()), "speech": r.get("speech", 0), "why": "" if r["text"].strip() else "unclear"}
     except (OSError, RuntimeError, ValueError, KeyError) as e:
         print("контакты, голосовое сообщение:", repr(e)[:200], flush=True)
         return {"text": "", "why": "lost"}
@@ -138,7 +139,7 @@ def answer(life, now, who, d):
         isk.log("not heard, a break", secret=True, text=text, id=who.uid, who=who.name)
         return first and send(user, words)
     aloud = bool(life.mouth and not life.mouth.dead and (spoken or ALOUD.search(text)))
-    voice = {"recording": None, "speech": d.get("speech", 0)} if spoken else None
+    voice = {"recording": None, "speech": d.get("speech", 0), **({"tone": d["tone"]} if d.get("tone") else {})} if spoken else None
     text = life.meant(who, text, voice)
     said = life.said(now, who, text, voice)
     import console

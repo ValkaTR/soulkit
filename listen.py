@@ -4,7 +4,7 @@ The mod records (voice_start and so on, McpLink), hearing/server.py turns it int
 Nothing is recorded before the button is pressed. The button itself shows whom she hears, how loud, and how much time is left.
 """
 import json, os, pathlib, re, select, subprocess, tempfile, threading, time
-import character, models, recordings
+import character, features, models, recordings, tone
 from trouble import trouble
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -290,12 +290,13 @@ class Listener:
                 trouble("запись не сохранилась:", e)
         if "error" in r:
             raise RuntimeError(r["error"])
+        how = tone.measure(wav, r["text"]) if features.on(character.settings(self.home), "tone") else None  # now: the recording may be gone in a moment
         text = meant(" ".join(r["text"].split())[:2000])
         if not text:
             self.missed = UNCLEAR
             self.say(character.me.gender("Я слышала тебя, но не разобрала слов. Скажи ещё раз, пожалуйста."))
             return None
-        return text, {"recording": file, "speech": r["speech"], "seconds": r["seconds"], "peak": s["peak"], "lost": s["lostSamples"]}
+        return text, {"recording": file, "speech": r["speech"], "seconds": r["seconds"], "peak": s["peak"], "lost": s["lostSamples"], **({"tone": how} if how else {})}
 
     def close(self):
         """She sleeps or leaves: whatever is being recorded is thrown away."""

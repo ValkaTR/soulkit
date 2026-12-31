@@ -1,0 +1,21 @@
+{
+"Человек сказал похвалу или согласие, а голос у него {how}. Возможно, это ирония: человек может думать обратное тому, что говорит, или подшучивать. Это только догадка: реши по разговору. Если похоже на правду, отвечай на то, что он имел в виду, с юмором и самоиронией, и не благодари за похвалу всерьёз. Например, на такое «молодец» после промаха признай промах с шуткой.": "The person said praise or agreement, but their voice is {how}. Perhaps this is irony: the person may mean the opposite of what they say, or be teasing. It is only a guess: judge by the conversation. If it seems true, answer what they meant, with humour and a laugh at yourself, and do not thank them for the praise in earnest. For example, to such a “well done” after a slip, admit the slip with a joke.",
+"Голос у человека {how}. Может быть, усталость, досада или невесёлое настроение, а может, и ничего. Не ставь диагнозов, просто учти.": "The person's voice is {how}. Perhaps they are tired, annoyed or in low spirits, and perhaps it is nothing. Make no diagnosis, just keep it in mind.",
+"Голос у человека {how}: похоже, он оживлён или в восторге.": "The person's voice is {how}: they seem excited or delighted.",
+" Про голос и эту заметку сама не заговаривай; спросят, расскажи честно.\n": " Do not bring up the voice or this note yourself; if they ask, tell them honestly.\n",
+"\n\n## Как это сказано\nПрограмма сравнила голос с обычным голосом этого же человека. ": "\n\n## How it was said\nThe program compared the voice with the usual voice of the same person. ",
+"\\b(?:молод(?:ец|цы|чина)|умни(?:ца|к|чка)|постарал\\w+|гени(?:й|ально|альный|альная)|отлич(?:но|ный|ная|ная работа)|прекрасно|замечательно|великолепно|чудесно|супер|класс(?:но)?|круто|здорово|браво|шикарно|восхитительно|конечно|разумеется|ну да|ага|спасибо|как мило|очень (?:смешно|умно|полезно|интересно)|вот это да|рад\\w* за тебя|лучше некуда|красавчик|мастер|great|awesome|wonderful|brilliant|genius|perfect|amazing|fantastic|lovely|nice|well done|good job|bravo|congratulations|thanks a lot|of course|sure|yeah right|oh really|how (?:nice|sweet|clever)|very (?:funny|clever|helpful))\\b": "\\b(?:great|awesome|wonderful|brilliant|genius|perfect|amazing|fantastic|lovely|nice|well done|good job|bravo|congratulations|thanks a lot|of course|sure|yeah right|oh really|how (?:nice|sweet|clever)|very (?:funny|clever|helpful))\\b",
+"\\bне (?:очень |так уж )?(?:молодец|отлично|прекрасно|супер|круто|здорово|классно|смешно)|\\bnot (?:so |very )?(?:great|nice|funny|good|perfect)": "\\bnot (?:so |very )?(?:great|nice|funny|good|perfect)",
+"ниже обычного": "lower than usual",
+"выше обычного": "higher than usual",
+"ровный, почти без мелодии": "even, almost without melody",
+"певучий, живее обычного": "melodious, livelier than usual",
+"медленнее обычного": "slower than usual",
+"быстрее обычного": "faster than usual",
+"слова растянуты": "the words drawn out",
+"тише обычного": "quieter than usual",
+"громче обычного": "louder than usual",
+"похоже на иронию": "sounds like irony",
+"невесело": "downcast",
+"оживлённо": "lively"
+}
