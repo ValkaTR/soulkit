@@ -1,0 +1,22 @@
+{
+"\\bгде (?:же )?(?:ты|тебя) (?:\\w+ )?(?:был[аи]?|пропада\\w+|ходил[аи]?|гулял[аи]?|носило)\\b|\\bты где (?:\\w+ )?(?:был[аи]?|пропада\\w+|ходил[аи]?|гулял[аи]?)\\b|\\bкуда (?:же )?ты (?:\\w+ )?(?:дел(?:ся|ась)|пропал[аи]?|исчез(?:ла)?|уш(?:[её]л|ла)|уходил[аи]?|подевал\\w+|девал\\w+)\\b|\\bкак (?:же )?ты (?:здесь|тут|сюда) (?:\\w+ )?(?:оказал\\w+|очутил\\w+|попал[аи]?)\\b|\\bкто (?:же )?тебя (?:\\w+ )?(?:ун[её]с(?:ла)?|утащил\\w*|забрал\\w*|взял\\w*|схватил\\w*|таскал\\w*|носил\\w*|украл\\w*|похитил\\w*|перен[её]с(?:ла)?|притащил\\w*|прин[её]с(?:ла)?)\\b|\\bпочему ты (?:\\w+ )?(?:уш(?:[её]л|ла)|не (?:там|на месте|осталась|остался|стоишь))\\b|\\bя (?:же |ведь )?(?:тебя |тебе )?(?:просил\\w*|велел\\w*|говорил\\w*|сказал\\w*)\\b.{0,30}\\b(?:сто(?:ять|й)|никуда|не уходи\\w*|остав\\w+|остан\\w+)\\b|\\bwhere (?:were|have) you\\b|\\bwhere did you (?:go|disappear|run)\\b|\\bhow did you (?:get|end up|come) here\\b|\\bwho (?:took|carried|grabbed|stole|moved|brought|kidnapped) you\\b|\\bwhy (?:did you leave|aren'?t you (?:there|where)|didn'?t you stay)\\b|\\bi (?:told|asked) you to (?:stay|wait|stand)\\b": "\\bwhere (?:were|have) you\\b|\\bwhere did you (?:go|disappear|run)\\b|\\bhow did you (?:get|end up|come) here\\b|\\bwho (?:took|carried|grabbed|stole|moved|brought|kidnapped) you\\b|\\bwhy (?:did you leave|aren'?t you (?:there|where)|didn'?t you stay)\\b|\\bi (?:told|asked) you to (?:stay|wait|stand)\\b",
+"был": "were",
+"ушёл": "went",
+"уходил": "went",
+"была": "were",
+"ушла": "went",
+"уходила": "went",
+" Это было в другом мире, «{0}».": " That was in another world, \"{0}\".",
+" на месте": " where you are",
+"- {0}: {1} просит тебя стоять{2} и никуда не уходить.": "- {0}: {1} asks you to stay{2} and not to go anywhere.",
+", ты {0} {1}": ", you {0} {1}",
+" в другом месте": " somewhere else",
+"- {0}: тебя взяли на руки и унесли{1}. Вот кто это сделал: {2}. В {3} тебя поставили{4}, это {5} м от того места, где взяли.": "- {0}: you were picked up and carried away{1}. This is who did it: {2}. At {3} you were put down{4}, {5} m from where you were taken.",
+"- {0}: по просьбе, просил вот кто: {1}, ты телепортировалась. Дальше ты {2}{3}.": "- {0}: you teleported because somebody asked you to: {1}. From then on you {2}{3}.",
+"- {0}: ты сама {1} погулять. Дальше ты {2}{3}.": "- {0}: you {1} for a walk by yourself. From then on you {2}{3}.",
+"- {0}: тебя взяли на руки и держат до сих пор: {1}.": "- {0}: you were picked up and are still being held: {1}.",
+"Собеседник спрашивает, где ты {0}. Программа следит за этим с {1}: за это время никто тебя не уносил, и сама ты никуда не {2}. Так и скажи, коротко.\n": "You are asked where you {0}. The program has been watching since {1}: nobody has carried you away in that time, and you yourself never {2} anywhere. Say just that, briefly.\n",
+"Собеседник спрашивает, где ты {0} и что случилось. Это записала программа, это точно:\n": "You are asked where you {0} and what happened. This is what the program has written down, trust it:\n",
+"\nРасскажи это коротко, живо и по порядку, своими словами: кто, откуда и куда. Имена и места не меняй, ничего не выдумывай.": "\nTell it briefly, lively and in order, in your own words: who, from where and to where. Do not change names and places, and invent nothing.",
+" Сама ты с места не {0}, это тебя унесли: так и скажи.": " You never {0} away by yourself, you were carried off: say so."
+}

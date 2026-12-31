@@ -7,7 +7,7 @@ Without Resonite (with the McpLink mod), or with --console, she lives in the ter
 She can only chat: nothing said to her is ever run as a command.
 """
 import argparse, contextlib, datetime, json, math, os, pathlib, queue, random, re, signal, subprocess, sys, threading, time, traceback, types, urllib.error, urllib.request
-import afk, album, around, avatar, bedside, blank, board, body, calculator, care, caretaker, character, chat, circle, compass, console, contact, crowd, epic, errand, eyes, facts, flash, font, forget, formula, friends, gaze, grim, growth, hands, hologram, homeworld, keeper, letters, lids, listen, master, messenger, metrics, mind, mini, models, mouth, musicbox, names, orders, pages, places, rights, roam, papers, people, plate, plot, reminders, renew, settings, showing, slips, steps, sulk, teacher, teleport, things, together, tongue, translator, turntable, wakes, wiki, junk, presence
+import afk, album, around, avatar, bedside, blank, board, body, calculator, care, caretaker, character, chat, circle, compass, console, contact, crowd, epic, errand, eyes, facts, flash, font, forget, formula, friends, gaze, grim, growth, hands, hologram, homeworld, keeper, letters, lids, listen, master, messenger, metrics, mind, mini, models, mouth, musicbox, names, orders, pages, places, rights, roam, papers, people, plate, plot, reminders, renew, settings, showing, slips, steps, sulk, teacher, teleport, things, together, tongue, trail, translator, turntable, wakes, wiki, junk, presence
 from trouble import trouble
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -803,6 +803,7 @@ class Life:
 
     def __init__(self, w, isk, others=None):
         """others: her other selves, {"en": a mind}."""
+        self.trail, self.bearer = trail.Trail(character.me.home), (None, None)  # bearer: (what she hangs in, whose hand that is)
         self.absences, self.interpreter = afk.Watch(), translator.Interpreter()
         self.w, self.isk, self.flesh = w, isk, character.me  # flesh: whose body and voice it is, whoever speaks
         self.selves, self.boxes = {self.lang: isk, **(others or {})}, {}
@@ -1250,6 +1251,7 @@ class Life:
             try:
                 self.body.show(self.awake.state.load())
                 self.together()
+                self.trace()
                 self.body.camera(self.gazing or bool(self.eyes and self.eyes.on))
                 if self.quiet_at and time.time() > self.quiet_at:
                     self.quiet_at = 0
@@ -1267,6 +1269,40 @@ class Life:
                 trouble("тело:", e)
                 time.sleep(20)
             time.sleep(1)
+
+    def spotted(self, pos):
+        """How the place at pos is called among everybody: «у ёлки», or ""."""
+        known = self.isk.places.known(self.w.name)
+        if x := self.isk.places.at(pos, known):
+            return x["phrase"] or x["place"]
+        near = min((x for x in known if places.far(x, pos) <= places.ABOUT), key=lambda x: places.far(x, pos), default=None)
+        return f"недалеко от места «{near['place']}»" if near else ""
+
+    def known_as(self, who):
+        """Somebody for her trail."""
+        return {"key": self.isk.people.key(who), "name": who.name}
+
+    def trace(self):
+        """Once a second: does somebody carry her away? See trail.py."""
+        try:
+            here = self.w.call("get_slot_transform", id=self.stand)["global"]["position"]
+            seat = self.w.call("get_slot", id=self.stand, depth=0)["parent"]
+            if seat != self.bearer[0]:
+                up = {i for i, _, _ in teleport.chain(self.w.call, seat)}
+                u = next((u for u in self.w.call("users")["users"] if (u.get("rootSlot") or {}).get("$ref") in up), None)
+                self.bearer = seat, u and self.known_as(Who(u["name"], u["id"], u["isLocal"]))
+            if x := self.trail.see(self.bearer[1], here, lambda: self.spotted(here), self.w.name):
+                print("унесли:", x["who"]["name"], f"{x['metres']} м,", x["spot"] or "в другое место", flush=True)
+        except (KeyError, TypeError, OSError) as e:
+            trouble("кто несёт:", e, 300)
+
+    def notes(self, kind, who=None):
+        """Something for her trail that has just happened where she is now."""
+        try:
+            here = self.w.call("get_slot_transform", id=self.stand)["global"]["position"]
+            self.trail.add(kind, self.w.name, who and self.known_as(who), here, self.spotted(here))
+        except (Gone, KeyError, TypeError, OSError) as e:
+            trouble("след:", e, 300)
 
     def together(self):
         """Her body belongs under the part that people grab, or she cannot be carried. It has been found loose once, nobody knows why: note when it happens. A user's parts are new after a respawn."""
@@ -2641,6 +2677,8 @@ class Life:
                 self.leap(teleport.HERE, as_who(u), u, [], ahead=roam.AHEAD)
             else:
                 self.leap(to["place"], as_who(next(iter(users.values()))) if users else Who("", None, True), None, [], at=to)
+            if x["kind"] != "back":
+                self.notes(trail.WENT)
             r.went(x["kind"], x.get("id"), home, blob=x.get("blob") or ([to] if x["kind"] in ("join", "meet") else ()))
             if x["kind"] in ("meet", "join", "visit"):
                 self.wave()
@@ -3124,11 +3162,13 @@ class Life:
             users = self.w.call("users")["users"]
             u = next((u for u in users if (u["isLocal"] if who.host else who.uid and u["id"] == who.uid)), None)
             me = (self.w.me or {}).get("headPosition") if self.real else self.w.call("get_slot_transform", id=self.stand)["global"]["position"]
-            alone, them, out = self.alone(who), u and u.get("headPosition"), ""
+            alone, them, out, past = self.alone(who), u and u.get("headPosition"), "", ""
             names_ = *character.me.cases, character.me.latin
             tour = errand.tour(text, names_)
             goal = tour[0]["go"] if tour else teleport.HERE if errand.returns(text, names_) else teleport.asked(text)
             stays = self.rover.heard(text, who.host) if self.rover and goal is None else None
+            if goal is None and roam.STAY.search(text):
+                self.notes(trail.STAY, who)
             foot = goal is None and u and steps.ON_FOOT.search(text) and len(text) < 120
             if foot and (out := character.me.gender(self.strolls(u, who) or "")):
                 if self.rover:
@@ -3143,10 +3183,14 @@ class Life:
                     self.rover.put()
                 self.touring += 1  # whatever trip there was is over
                 was, out = self.jumped, self.leap(goal, who, u, mine.known(world, key, alone))
+                if self.jumped != was:
+                    self.notes(trail.SENT, who)
                 if tour and self.jumped != was:
                     threading.Thread(target=self.tour, args=(tour[1:], who, key, alone, self.touring), daemon=True).start()
                     out += f"Потом, как и просили, программа сама сделает остальное: {errand.told(tour[1:], self.lang)}. Сейчас скажи только одну короткую фразу о том, где ты, и ничего больше не обещай.\n"
                 out = character.me.gender(out)
+            elif not roam.STAY.search(text) and (past := self.trail.card(text, self.w.name, lambda x: self.isk.people.called(x["key"], x["name"], who))):
+                out = character.me.gender(past)
             elif stays is not None:
                 out = character.me.gender(roam.told(stays, who.host))
             elif places.told(text) or places.TELL.search(text) or places.KEEP.search(text) or mine.doubt and places.YES.search(text):
@@ -3171,7 +3215,7 @@ class Life:
                 out, folk = out + gift, folk or gift
             open_ = mine.at(me, mine.known(world))
             self.spot = (open_["phrase"] or open_["place"]) if open_ else ""
-            return self.isk.tell(out) if self.placed or asks or folk or goal is not None or stays is not None else out
+            return self.isk.tell(out) if self.placed or asks or folk or goal is not None or stays is not None or past else out
         except (Gone, mind.MindError, OSError, ValueError, KeyError, TypeError, AttributeError) as e:
             trouble("места:", e, 300)
             return ""
@@ -3199,6 +3243,7 @@ class Life:
                 self.leap(x["go"], who, u, self.isk.places.known(self.w.name, key, alone))
                 if self.jumped == was:
                     return self.tell("Дальше не получилось: не вышло туда телепортироваться.", polite=True)
+                self.notes(trail.SENT, who)
                 if x["go"] == teleport.HERE:
                     self.tell("А вот и я, снова с тобой!", polite=True)
                 elif i:

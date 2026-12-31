@@ -6,7 +6,7 @@ secret diary, the pictures this person took, their part of the logs and of click
 forgotten.jsonl then says when somebody was forgotten and which diary entries mention them, by date and without a name, for tidying by hand.
 """
 import datetime, json, os, re, threading, time
-import character, recordings
+import character, recordings, trail
 from wisdom import naming
 
 ASK = re.compile(r"(?<!не )(?<!никогда )\bзабудь (?:меня|обо мне)\b|(?<!don't )(?<!don’t )(?<!dont )(?<!not )(?<!never )\bforget (?:about )?me\b", re.I)
@@ -102,6 +102,7 @@ class Forget:
         step("нажатия", clicks)
         step("записи голоса", lambda: recordings.Recordings(home).forget(who.uid, who.host))
         step("подаренные звуки", lambda: recordings.Recordings(home, "sounds").forget(who.uid, who.host))
+        step("где была", lambda: trail.Trail(home).forget(key))
         step("мудрость", lambda: self.unname(isk.wisdom, key))
         step("убеждения", lambda: self.unname(isk.beliefs, key))
         step("обиды", lambda: isk.healing.unname(key))

@@ -50,6 +50,7 @@
 - «Wave a paw» is understood in many more ways, and an answer that is nothing but *waves a paw* now moves the paw.
 - The panel, the camera and shown pictures leave the world together with the character, also when its Resonite is restarted or crashes.
 - A character that may roam really goes where it says in a talk that it is going, within half a minute.
+- «Where were you?»: the character knows who asked it to stay, who carried it off, from where to where and when, and tells it. Kept for twelve hours in `logs/trail.json`; «forget me» clears it.
 - «Where is my friend?» also says when they float in the air, and how high.
 - More words for the host: «go into the social status», «switch to free roam mode».
 

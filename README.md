@@ -151,6 +151,7 @@ There are no commands to learn. Talk as you would to somebody, in your own words
 | *Allow Mila to update you and restart the computer* | Only the host can say it. Each right by itself: whoever may update may not restart. *Forbid Mila to …* takes it back, *what may Mila do?* shows it |
 | *Go to Crystal Park and call Mila here* | With an account of its own: finds that open world, tells Mila who is calling, comes back and tells you what she said, or that she was not there |
 | *Come here* | Walks over on its own paws, around walls and people, and teleports where there is no way |
+| *Where were you?* | Tells who carried it off, from where to where |
 | *Translate for us* | Translates between two people, Russian and English by voice, others in writing. To end: *stop translating* |
 | *Wave your left paw* | Waves. Left-handed, right-handed or both: see below |
 | *You are left-handed now* · *Turn off the skill plots* | For the host: sets it up in words. *What skills do you have?* shows them all |
