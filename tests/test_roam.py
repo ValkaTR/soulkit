@@ -53,7 +53,7 @@ assert roam.answer("Решение: хочу", {"kind": "meet", "to": kot})["the
 
 # how it is done: it says goodbye, jumps, greets; and stays when somebody speaks meanwhile, or when it is needed here
 def life(wish={"here": "Я сейчас.", "there": "Добро пожаловать."}, **k):
-    L = live.Life.__new__(live.Life); L.did = []; now = time.time()
+    L = live.Life.__new__(live.Life); L.did = []; now = time.time(); L.flesh = types.SimpleNamespace(home="/nowhere")
     us = [{"id": "U-H", "name": "Host", "isLocal": True, "present": True, "headPosition": v(2), "rootSlot": {"$ref": "h"}}, {"id": "U-K", "name": "Kot", "isLocal": False, "present": True, "headPosition": v(40), "rootSlot": {"$ref": "k"}}]
     def call(tool, **a): return {"users": us} if tool == "users" else {"global": {"position": v(0)}} if tool == "get_slot_transform" else {"name": "s", "active": True}
     idle = types.SimpleNamespace(on=lambda *a: False)

@@ -33,14 +33,14 @@ def shown(f):
 for line, subject, rest in (("дневник: Был дождь", "дневник", "Был дождь"), ("голос готов", "голос", "голос готов"), ("claude: add_slot {\"a\": 1}", "Claude", "add_slot"), ("claude: done  Готов куб ($0.2, 4 с)", "Claude", "готово. Готов куб"), ("claude: failed said нет", "Claude", "⚠ не получилось"),
                             ("тарелка, не вышло: ValueError('x')", "тарелка", "⚠ не вышло"), ("[03:04:05] смотритель: Жду", "смотритель", "Жду"), ("карточка Kot: + дождь", "карточка", "Kot: + дождь"), ("карточка подождёт: со мной заговорили", "карточка", "карточка подождёт"), ("что-то новое", "·", "что-то новое"),
                             ('состояние: {"mood": "рада"}', "настроение", "настроение: рада"), ("словарь: {битый", "словарь", "{битый"), ("мир переименовали: «a» → «b»", "жизнь", "мир переименовали"), ("звук не сохранился: x", "тарелка", "⚠ звук")):
-    got = shown(lambda s: s.printed(line)); assert re.search(rf"\s{re.escape(subject)} │ {re.escape(rest)}", got), (line, got)
+    got = shown(lambda s: s.printed(line)); assert re.search(rf"\s{re.escape(c.named(subject, False))} │ {re.escape(rest)}", got), (line, got)
 # one exchange in one piece: the words, how she came to the answer, the answer. Other thoughts wait until after it
 def talk(s): c.thinking("said"); assert "ответ" in s.doing()[0]; c.thought("said", 3.2, .8, {"tokens_in": 8000, "tokens_out": 192}, None, 16384); c.spoke("Душа", "Привет")
 def whole(s): c.heard("", "Kot", "съешь меня", False); s.printed("кубик: 14 из 20"); c.thought("state", 1, None, {}, "interrupted"); s.printed("добыча: на воле → внутри"); talk(s); c.heard("", "Kot", "ой", False)
-got = shown(whole); order = [got.index(x) for x in ("───", "съешь меня", "кубик │ 14 из 20", "добыча │ на воле → внутри", "инфо │ 3,2 с · первое слово через 0,8 с", "Душа ┃ Привет", "настроение: прервана", "┃ ой")]
+got = shown(whole); order = [got.index(x) for x in ("───", "съешь меня", "*кубик* │ 14 из 20", "*добыча* │ на воле → внутри", "*инфо* │ 3,2 с · первое слово через 0,8 с", "[Душа] ┃ Привет", "настроение: прервана", "[Kot] ┃ ой")]
 assert order == sorted(order) and "контекст 50%" in got and sum(x.startswith("───") for x in got.split("\n")) == 3, got
 assert sum(x.startswith("───") for x in shown(lambda s: (talk(s), c.heard("", "Kot", "ой", False))).split("\n")) == 1  # never two lines in a row
-assert "инфо │ 1,0 с" in shown(lambda s: (c.thought("said", 1, None, {}, None), s.printed("слух готов")))
+assert "*инфо* │ 1,0 с" in shown(lambda s: (c.thought("said", 1, None, {}, None), s.printed("слух готов")))
 # F2: only the conversation and what went wrong; again, and everything is back
 keep, c.HERE = c.HERE, pathlib.Path(tempfile.mkdtemp())
 s = c.Screen(Tty()); c.screen = s
@@ -144,7 +144,7 @@ assert quiet and termios.tcgetattr(slave)[3] == was  # her keys are not echoed; 
 os.close(slave); assert (home / ".console").read_text() == "all"
 p.wait(20); text = data.decode(); plain = bare(text)
 assert "Проверка" in plain and "открыт мир «Кофе», в нём 2 человека" in plain and "голос готов" in plain and "живу в мире Кофе" in plain and "только разговор" in plain and "гостей 3" in plain and "закончила" in plain, plain
-assert "'привет, мышь\\nкак ты'" in plain and "дверь │ нажата" in plain and text.rindex("\x1b[?2004l") > text.rindex("\x1b[?2004h"), plain
+assert "'привет, мышь\\nкак ты'" in plain and "*дверь* │ нажата" in plain and text.rindex("\x1b[?2004l") > text.rindex("\x1b[?2004h"), plain
 assert "\x1b[1;37r" in text and text.rindex("\x1b[r") > text.rindex("\x1b[1;37r") and text.rindex("\x1b[?25h") > text.rindex("\x1b[?25l")
 assert all(c.width(r) <= 120 for r in plain.split("\n") if "║" in r) and len({c.width(r) for r in plain.split("\n") if r.startswith(" ║")}) == 1
 shutil.rmtree(home)

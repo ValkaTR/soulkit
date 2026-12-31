@@ -7,7 +7,7 @@ Without Resonite (with the McpLink mod), or with --console, she lives in the ter
 She can only chat: nothing said to her is ever run as a command.
 """
 import argparse, contextlib, datetime, json, math, os, pathlib, queue, random, re, signal, subprocess, sys, threading, time, traceback, types, urllib.error, urllib.request
-import album, around, avatar, bedside, blank, board, body, calculator, care, caretaker, character, chat, circle, compass, console, contact, epic, errand, eyes, facts, flash, font, forget, formula, friends, gaze, grim, growth, hands, hologram, homeworld, keeper, letters, lids, listen, master, messenger, metrics, mind, mini, models, mouth, musicbox, names, orders, pages, places, rights, roam, papers, people, plate, plot, reminders, renew, showing, sulk, teacher, teleport, things, together, tongue, turntable, wakes, wiki, junk
+import album, around, avatar, bedside, blank, board, body, calculator, care, caretaker, character, chat, circle, compass, console, contact, epic, errand, eyes, facts, flash, font, forget, formula, friends, gaze, grim, growth, hands, hologram, homeworld, keeper, letters, lids, listen, master, messenger, metrics, mind, mini, models, mouth, musicbox, names, orders, pages, places, rights, roam, papers, people, plate, plot, reminders, renew, showing, sulk, teacher, teleport, things, together, tongue, turntable, wakes, wiki, junk, presence
 from trouble import trouble
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -787,7 +787,7 @@ class Life:
     gallery = None  # the pictures and sounds she shows, see showing.py
     selves, lang, boxes, panel = {}, "ru", {}, None  # her two selves {"ru": a mind, "en": a mind}, and which one is there now: see become(); boxes: the music box of each; panel: the Ears
     looked_up, calls = 0, None  # when she last looked whether it is time to remind somebody, and whom: see ripe()
-    gazing, glanced, remarked = False, 0, 0  # whether she may look around by herself, see gaze.py; when she last did so for no reason, and when she last said something about it
+    gazing, glanced, remarked, chatted = False, 0, 0, 0  # whether she may look around by herself, see gaze.py; when she last did so for no reason, and when she last said something about it
     counting = False  # a countdown is running
     growth = None  # see growth.py
     compass = None  # see compass.py; made with the body
@@ -1337,6 +1337,7 @@ class Life:
 
     def halt(self, who):
         """«Стоп», or /stop in the console: she falls silent at once, and does not think or write any further. Everybody may do it. Returns whether there was something to stop."""
+        self.touring += 1
         with self.quiet:
             if not self.taken_up():
                 return False
@@ -1635,6 +1636,9 @@ class Life:
         if may and not self.isk.stories.inside(self.isk.people.key(who), text) and (one := rights.asked(text, (*me.cases, me.latin))) and (said := rights.do(self.flesh.home, one, rights.known(self.flesh.home, self.others_known()), self.lang, bool(own))):
             self.tell(said, polite=True)
             return True
+        if may and not self.isk.stories.inside(self.isk.people.key(who), text) and (one := presence.asked(text, (*me.cases, me.latin))):
+            self.mode(one)
+            return True
         if who.host and own and not self.isk.stories.inside(self.isk.people.key(who), text):
             if one := orders.friends(text):
                 if one == "friends status":
@@ -1889,8 +1893,8 @@ class Life:
         return self.isk.cfg.get("hearing_on") == "cpu" or int(subprocess.run(["nvidia-smi", "--query-gpu=memory.free", "--format=csv,noheader,nounits"], capture_output=True, text=True, timeout=10).stdout.split()[0]) >= need
 
     def can_taste(self):
-        """config.json, "plate": whether there is a plate for sounds next to her."""
-        return bool(self.isk.cfg.get("plate")) and (HERE / "voice/.venv/bin/python").exists() and (HERE / "sounds/models/ast-audioset/model.safetensors").exists()
+        """config.json, "plate": whether there is a plate for pictures, sounds and things next to her. Without the model for sounds she cannot tell what those are, see plate.HEARS."""
+        return bool(self.isk.cfg.get("plate")) and (HERE / "voice/.venv/bin/python").exists()
 
     def start_plate(self):
         if "plate" not in self.ids:
@@ -2359,7 +2363,7 @@ class Life:
         """Nothing goes on, and somebody is near: she looks around for no reason, and says something if it is worth it."""
         if not self.gazing or self.isk.mind != "ollama" or time.time() - max(self.last, self.glanced) < max(1, self.setting("glance_minutes", 10)) * 60:
             return
-        if self.remarked > self.last:
+        if self.remarked > self.last or not self.sociable():
             return  # nobody has answered her last remark: no more of them
         if self.isk.stories.now():
             return  # not in the middle of a story
@@ -2375,6 +2379,41 @@ class Life:
                 self.remarked = time.time()
         except (Gone, mind.MindError, OSError, KeyError, TypeError, ValueError) as e:
             trouble("огляделась, не вышло:", e)
+
+    def hearth(self):
+        """The folder of the body, which both of her selves share."""
+        return (getattr(self, "flesh", None) or self.isk).home
+
+    def sociable(self):
+        return presence.mode(self.hearth()) == presence.SOCIABLE
+
+    def chatter(self, busy):
+        """It is quiet, somebody is near, and her status is «Общительный»: she says something by herself. If nobody answers, that was all."""
+        minutes = self.setting("chatter_minutes", 8)
+        if not minutes or not self.sociable() or self.remarked > self.last or time.time() - max(self.last, self.glanced, self.chatted) < 60 * max(2, minutes):
+            return
+        if self.isk.mind != "ollama" or self.busy() or busy() or self.asleep or self.isk.grave or self.isk.stories.now() or self.chat.on():
+            return
+        self.chatted = time.time()
+        try:
+            who, isk = self.near(), self.isk
+            if not who or isk.radio.exam.on(key := isk.people.key(who), time.time()) or isk.school.on(key, time.time()) or isk.sulks.active(key):
+                return
+            words = isk.muse(isk.people.called(key, who.name, who))
+            print("общительность:", "есть что сказать" if words else "(молча)", flush=True)
+            if words and not self.busy() and not busy() and self.sociable():
+                self.turn_to(who)
+                self.tell(words, page=True)
+                self.remarked = time.time()
+        except (Gone, mind.MindError, OSError, KeyError, TypeError, ValueError) as e:
+            trouble("общительность:", e, 300)
+
+    def mode(self, one):
+        """Another status, see presence.py."""
+        presence.choose(self.flesh.home, one)
+        self.remarked = 0
+        print("статус:", presence.NAMES[one], flush=True)
+        self.tell(presence.says(one, self.lang, not self.isk.cfg.get("resonite")), polite=True)
 
     def squint(self):
         """Her eyes are closed with pleasure for a moment, see lids.py. In a thread of its own; another boop meanwhile makes it last longer."""
@@ -2413,7 +2452,7 @@ class Life:
             if any(isk.radio.exam.on(k, now) or isk.school.on(k, now) for u in users.values() for k in [isk.people.key(as_who(u))]):
                 return
             x = r.choose(me, folk, isk.places.known(world), max(self.last, self.entered))
-            if not x:
+            if not x or x["kind"] not in ("flee", "back") and not self.sociable():
                 return
             to, words = x.get("to"), None
             part = teleport.apart(call, self.stand, users[to["id"]]["rootSlot"]["$ref"]) if to and to.get("part") else ""
@@ -2570,6 +2609,7 @@ class Life:
             asked_for = None
         self.isk.aside = ("" if not wish or not key else "Тебя просят остановить музыку, и шкатулка уже замолчала.\n" if wish == "stop" else
                           f"Тебя просят сыграть. Сразу после твоего ответа шкатулка сама заиграет «{self.box.tunes[key]['name']}». Ответь одним коротким предложением, без нот и пения.\n")
+        self.isk.aside += "" if text == chat.NOW else presence.card(self.hearth(), self.lang)
         self.isk.aside += (metrics.feeling(self.vitals) * (not self.isk.stories.inside(self.isk.people.key(who), text)) + metrics.note(text, self.isk.cfg) if not aside and self.isk.can("metrics") else "") + ("" if aside or text == chat.NOW else self.version(text)) + (board.status(self.hands.job, len(self.hands.line)) if self.hands else "") + self.company(who) + self.hour(who) + ("" if aside or text == chat.NOW else (homeworld.about(text, self.lang) if self.isk.cfg.get("world_notes", True) else "") + (self.lesson(who, text) or (self.isk.radio.note(self.isk.people.key(who), text, self.lang) if self.isk.can("radio") else ""))) + noted + placed + aside + (asked_for[2] if asked_for else "") + ("" if aside or not here or not self.gallery or not self.isk.can("showing") else self.gallery.note(text, who))
         lies, self.lying, self.isk.dish = self.lying, None, None
         if lies and not shot and (not lies["before"] or not self.isk.stories.inside(self.isk.people.key(who), text)):
@@ -2762,12 +2802,19 @@ class Life:
             u = next((u for u in users if (u["isLocal"] if who.host else who.uid and u["id"] == who.uid)), None)
             me = (self.w.me or {}).get("headPosition") if self.real else self.w.call("get_slot_transform", id=self.stand)["global"]["position"]
             alone, them, out = self.alone(who), u and u.get("headPosition"), ""
-            goal = teleport.asked(text)
+            names_ = *character.me.cases, character.me.latin
+            tour = errand.tour(text, names_)
+            goal = tour[0]["go"] if tour else teleport.HERE if errand.returns(text, names_) else teleport.asked(text)
             stays = self.rover.heard(text, who.host) if self.rover and goal is None else None
             if goal is not None:
                 if self.rover:
                     self.rover.put()
-                out = character.me.gender(self.leap(goal, who, u, mine.known(world, key, alone)))
+                self.touring += 1  # whatever trip there was is over
+                was, out = self.jumped, self.leap(goal, who, u, mine.known(world, key, alone))
+                if tour and self.jumped != was:
+                    threading.Thread(target=self.tour, args=(tour[1:], who, key, alone, self.touring), daemon=True).start()
+                    out += f"Потом, как и просили, программа сама сделает остальное: {errand.told(tour[1:], self.lang)}. Сейчас скажи только одну короткую фразу о том, где ты, и ничего больше не обещай.\n"
+                out = character.me.gender(out)
             elif stays is not None:
                 out = character.me.gender(roam.told(stays, who.host))
             elif places.told(text) or places.TELL.search(text) or places.KEEP.search(text) or mine.doubt and places.YES.search(text):
@@ -2792,6 +2839,35 @@ class Life:
         except (Gone, mind.MindError, OSError, ValueError, KeyError, TypeError, AttributeError) as e:
             trouble("места:", e, 300)
             return ""
+
+    touring, jumped = 0, 0  # the number of the present trip; how many jumps there were
+
+    def tour(self, steps, who, key, alone, number):
+        """The rest of a trip with several stops, see errand.tour(). In a thread of its own. Another jump, «Стоп» or good night ends it."""
+        on = lambda: number == self.touring and not self.asleep
+        try:
+            for i, x in enumerate(steps):
+                if "wait" in x:
+                    end = time.time() + x["wait"]
+                    while on() and time.time() < end:
+                        time.sleep(.2)
+                    continue
+                end = time.time() + 20
+                while on() and self.busy() and time.time() < end:  # not in the middle of a word
+                    time.sleep(.2)
+                if not on():
+                    return
+                u = next((u for u in self.w.call("users")["users"] if (u["isLocal"] if who.host else who.uid and u["id"] == who.uid)), None)
+                was = self.jumped
+                self.leap(x["go"], who, u, self.isk.places.known(self.w.name, key, alone))
+                if self.jumped == was:
+                    return self.tell("Дальше не получилось: не вышло туда телепортироваться.", polite=True)
+                if x["go"] == teleport.HERE:
+                    self.tell("А вот и я, снова с тобой!", polite=True)
+                elif i:
+                    self.tell("Следующая остановка!", polite=True)
+        except (Gone, OSError, KeyError, TypeError, ValueError) as e:
+            trouble("телепорт, по порядку:", e, 300)
 
     def gift(self, key, text, eye, u, far):
         """A compass for somebody who asks for one, or, once, for the way to somebody or something far off. Returns what she should know of it."""
@@ -2880,6 +2956,7 @@ class Life:
         finally:
             if show:
                 show.end()
+        self.jumped += 1
         print("телепорт:", "к тому, кто зовёт" if x == teleport.HERE else "(секрет)" if x.get("secret") and not self.isk.cfg.get("console_sees_all") else x["place"], flush=True)
         return teleport.walked(way, note, True) if way else teleport.told(goal, x, among)
 
@@ -3394,6 +3471,7 @@ class Life:
         """Nobody wants anything just now."""
         self.chat_look()  # it may have ended by itself
         self.peek()
+        self.chatter(busy)
         self.wander(busy)
         if self.talked and time.time() - self.talked > 30:  # a quiet moment
             more = False
@@ -3862,6 +3940,11 @@ class House:
             self.abed = True
             return os.kill(os.getpid(), signal.SIGTERM)
         first, _, rest = words.strip().partition(" ")
+        if first.casefold() in presence.COMMAND:
+            home = self.selves["ru"].home
+            if not (one := presence.typed(rest)):
+                return print("статус:" + (" такого нет." if rest.strip() else "") + "\n" + presence.listed(home), flush=True)
+            return self.give((datetime.datetime.now().astimezone(), Who(console.WHO, people.CONSOLE), "paper", lambda: self.life.mode(one)))
         if first.casefold() in console.ENEMY:
             def send():  # between two answers, for a turn of the game may be going on just now
                 mine = sorted(self.selves.values(), key=lambda x: x is not self.life.isk)
@@ -4038,7 +4121,7 @@ class House:
         if not home or not self.life or self.life.asleep or self.events is None:
             return
         try:
-            for d in friends.take(home):
+            for d in friends.take(home, waits=presence.mode(home) in (presence.BUSY, presence.INVISIBLE)):
                 cfg = self.selves["ru"].cfg
                 self.give((datetime.datetime.now().astimezone(), Who(cfg.get("host_name", character.HOST) if d["host"] else d["name"], d["user"], bool(d["host"])), "letter", d))
         except (OSError, KeyError, TypeError) as e:

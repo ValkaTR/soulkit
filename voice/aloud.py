@@ -153,11 +153,41 @@ def decimal(whole, part):
     return f"{number(a, sex='f')} {'целая' if form(a) == 0 else 'целых'} {number(b, sex='f')} {name}{'ая' if form(b) == 0 else 'ых'}"
 
 
+# --- dates
+WRITTEN = r"(?<![\w.,-])(?:(?P<y1>\d{4})-(?P<m1>\d\d)-(?P<d1>\d\d)|(?P<d2>\d{1,2})(?P<sep>[./])(?P<m2>\d\d)(?P=sep)(?P<y2>\d{4}|\d\d))(?![\d]|[.,/-]\d)"
+DATE = re.compile(WRITTEN + r"(?:\s?(?:года|г\.?)(?![^\W_]))?")
+DAY = re.compile(r"(?<![\w.,-])(?P<d>\d{1,2})\s+(?P<m>" + "|".join(MONTHS) + r")(?:\s+(?P<y>[12]\d{3})(?:\s?(?:года|г\.?))?)?(?![^\W_])", re.I)
+DAY_CASE = {**dict.fromkeys("с со до от ото после около кроме для".split(), "gen"), "к": "dat", "ко": "dat", "перед": "ins", "о": "pre", "об": "pre", **dict.fromkeys("по на за про".split(), "n")}
+IS_DAY = re.compile(r"(?:\b(?:сегодня|завтра|послезавтра|вчера|позавчера)(?: уже| ещё| у нас)*(?: было| будет)?(?: \w+,)?|\bэто|\bдат[аы]|\bчисло|\bнаступ\w+|[:—–-])\s*$", re.I)  # the day itself, not something on that day
+HAPPENS = re.compile(r"\b\w+(?:л|ла|ло|ли|лся|лась|лось|лись|ю|юсь|у|усь|ем|емся|им|имся|ет|ется|ит|ится|ут|утся|ют|ются|ят|ятся|ат|ть|ться)\s*$", re.I)
+VERSION = re.compile(r"(?<![\w.,])\d+(?:\.\d+){2,}(?![\w]|\.\d)")
+
+
+def day(m):
+    """(day, month, year) of a date in figures, or None if there is no such day."""
+    d, mo, y = (int(m["d1"]), int(m["m1"]), int(m["y1"])) if m["y1"] else (int(m["d2"]), int(m["m2"]), int(m["y2"]) + (2000 if len(m["y2"]) == 2 else 0))
+    return (d, mo, y) if 0 < d < 32 and 0 < mo < 13 and 1000 <= y < 3000 else None
+
+
+def dates(text):
+    """31.12.2026: тридцать первое декабря две тысячи двадцать шестого года; «до 31.12.2026»: до тридцать первого."""
+    def said(d, month, y, m, usual):
+        before = text[:m.start()]
+        last = (re.findall(r"([^\W\d_]+)\s*$", before) or [""])[0].casefold()
+        case = DAY_CASE.get(last) or ("n" if IS_DAY.search(before) else "gen" if HAPPENS.search(before) or re.match(r"\s+[а-яё]", text[m.end():]) else usual)
+        return f"{ordinal(d, case)} {month}" + (f" {ordinal(y, 'gen')} года" if y else "")
+
+    def figures(m):
+        return said(x[0], MONTHS[x[1] - 1], x[2], m, "n") + ("." if m[0].endswith("г.") and not text[m.end():].strip() else "") if (x := day(m)) else m[0]
+    text = DATE.sub(figures, text)
+    text = DAY.sub(lambda m: said(int(m["d"]), m["m"], int(m["y"] or 0), m, "gen") if 0 < int(m["d"]) < 32 else m[0], text)
+    return VERSION.sub(lambda m: " точка ".join(number(int(x)) for x in m[0].split(".")), text)
+
+
 def russian(text):
-    text = distinct(text, number)
+    text = distinct(dates(text), number)
     t = re.sub(r"(?<=\d)[ \u00a0\u202f](?=\d{3}(?!\d))", "", re.sub(r"(?<!\d)(\d{1,3})((?:[ \u00a0\u202f]\d{3})+)(?!\d)", lambda m: m[1] + re.sub(r"\D", "", m[2]), text))
     t = re.sub(r"^\s*(\d{1,2})[).]\s+(?=\S)", lambda m: number(int(m[1])).capitalize() + ". ", t)
-    t = re.sub(r"\b(\d{4})-(\d\d)-(\d\d)\b", lambda m: f"{ordinal(int(m[3]), 'n')} {MONTHS[int(m[2]) - 1]} {ordinal(int(m[1]), 'gen')} года" if 0 < int(m[2]) < 13 and int(m[3]) else m[0], t)
     t = re.sub(r"\b([01]?\d|2[0-3]):([0-5]\d)(?::[0-5]\d)?\b", lambda m: number(int(m[1])) + " " + ("ноль ноль" if m[2] == "00" else ("ноль " if m[2][0] == "0" else "") + number(int(m[2]))), t)
     t = t.replace("≈", " примерно ")
     t = signs(t, LETTERS_RU, number, "дробь")
@@ -169,7 +199,6 @@ def russian(text):
     t = re.sub(r"(?<=\d)\s*=\s*", " равно ", t)
     t = re.sub(r"\$\s?(\d+(?:[.,]\d+)?)", r"\1 $", t)
     t = re.sub(r"(\d+)/(\d+)", r"\1 дробь \2", t)
-    t = re.sub(r"\b(\d{1,2})\s+(" + "|".join(MONTHS) + r")\b", lambda m: f"{ordinal(int(m[1]), 'gen')} {m[2]}", t)
     ends = {"й": "nom", "ый": "nom", "ой": "nom", "го": "gen", "ого": "gen", "му": "dat", "ому": "dat", "м": "pre", "ом": "pre", "я": "f", "ая": "f", "е": "n", "ое": "n"}
     t = re.sub(r"\b(\d+)-(" + "|".join(sorted(ends, key=len, reverse=True)) + r")\b", lambda m: ordinal(int(m[1]), ends[m[2]]), t)
     t = re.sub(r"\b(1\d{3}|20\d\d)\s?(годах|годом|году|года|год|г\.?)(?![^\W_])", lambda m: ordinal(int(m[1]), {"год": "nom", "года": "gen", "годом": "ins", "годах": "pre"}.get(m[2], "pre")) + " " + (m[2] if len(m[2]) > 2 else "году"), t)
@@ -262,8 +291,34 @@ def count(n):
             return (count(n // size) if n < 10 ** 12 else " ".join(EN[int(c)] for c in str(n // size))) + f" {name}" + (" " + count(n % size) if n % size else "")
 
 
+EN_MONTHS = "January February March April May June July August September October November December".split()
+EN_DAY = re.compile(r"(?<![\w.,-])(?P<d>\d{1,2})(?:st|nd|rd|th)?\s+(?:of\s+)?(?P<m>" + "|".join(EN_MONTHS) + r")\b(?:,?\s+(?P<y>[12]\d{3})\b)?")
+EN_MONTH = re.compile(r"\b(?P<m>" + "|".join(EN_MONTHS) + r")\s+(?P<d>\d{1,2})(?:st|nd|rd|th)?\b(?!:)(?:,?\s+(?P<y>[12]\d{3})\b)?")
+
+
+def nth(n):
+    """31: thirty-first."""
+    head, dash, last = count(n).rpartition("-")
+    odd = {"one": "first", "two": "second", "three": "third", "five": "fifth", "eight": "eighth", "nine": "ninth", "twelve": "twelfth"}
+    return head + dash + odd.get(last, last[:-1] + "ieth" if last.endswith("y") else last + "th")
+
+
+def year(y):
+    a, b = divmod(y, 100)
+    return count(y) if y % 1000 < 10 else count(a) + " " + ("hundred" if not b else ("oh " if b < 10 else "") + count(b))
+
+
+def english_dates(text):
+    """31.12.2026: December thirty-first, twenty twenty-six."""
+    said = lambda d, month, y, of=False: (f"{nth(d)} of {month}" if of else f"{month} {nth(d)}") + (f", {year(y)}" if y else "")
+    text = re.sub(WRITTEN, lambda m: said(x[0], EN_MONTHS[x[1] - 1], x[2]) if (x := day(m)) else m[0], text)
+    text = EN_DAY.sub(lambda m: ("" if re.search(r"\bthe\s*$", text[:m.start()], re.I) else "the ") + said(int(m["d"]), m["m"], int(m["y"] or 0), True) if 0 < int(m["d"]) < 32 else m[0], text)
+    text = EN_MONTH.sub(lambda m: said(int(m["d"]), m["m"], int(m["y"] or 0)) if 0 < int(m["d"]) < 32 else m[0], text)
+    return VERSION.sub(lambda m: " point ".join(count(int(x)) for x in m[0].split(".")), text)
+
+
 def english(text):
-    t = re.sub(r"(?<=\d),(?=\d{3}(?!\d))", "", distinct(text, count))
+    t = re.sub(r"(?<=\d),(?=\d{3}(?!\d))", "", distinct(english_dates(text), count))
     t = re.sub(r"(?<!\d)(\d{1,3})((?:[ \u00a0\u202f]\d{3})+)(?!\d)", lambda m: m[1] + re.sub(r"\D", "", m[2]), t)
     t = re.sub(r"^\s*(\d{1,2})[).]\s+(?=\S)", lambda m: count(int(m[1])).capitalize() + ". ", t)
     t = re.sub(r"\b([01]?\d|2[0-3]):([0-5]\d)\b", lambda m: count(int(m[1])) + " " + ("o'clock" if m[2] == "00" else ("oh " if m[2][0] == "0" else "") + count(int(m[2]))), t)
@@ -430,7 +485,7 @@ def words(text, before="Russian"):
     if re.search("[а-яё]", text, re.I):
         text = re.sub(r"(?<![^\W_])[A-Za-zÕÄÖÜõäöüŠšŽž]{2,}(?:[ ,.!?]+[A-Za-zÕÄÖÜõäöüŠšŽž]+)*(?![^\W_])", lambda m: estonian(m[0]) if speaks_estonian(m[0]) else m[0], text)
         return russian(text), "Russian"
-    if latin and (speaks_estonian(text) or sum(map(is_estonian, latin)) * 2 >= len(latin)) and not (len(latin) == 1 and latin[0].isupper()):
+    if latin and not re.search(r"\b(?:" + "|".join(EN_MONTHS) + r")\b", text) and (speaks_estonian(text) or sum(map(is_estonian, latin)) * 2 >= len(latin)) and not (len(latin) == 1 and latin[0].isupper()):
         return estonian(text), "Russian"
     if latin or before == "English":
         return english(text), "English"

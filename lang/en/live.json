@@ -352,5 +352,9 @@
 ". Всё верно? Скажи «да».": ". Is that right? Say \"yes\".",
 "Приступаю! Список записан, перезагрузку он переживёт.": "Starting! The list is saved and survives a reboot.",
 "Выключить мой движок? Ум и голос выключатся, а моё тело останется здесь. Разбудить: нажать на меня и держать 3 секунды, или написать «проснись» в Контактах. Скажи «да».": "Switch my engine off? Mind and voice end, and my body stays here. To wake me: press on me and hold for 3 seconds, or write \"wake up\" in Contacts. Say \"yes\".",
-"Мне пора телепортироваться, меня зовёт хост. Увидимся!": "I gotta teleport, my host is calling me. See ya!"
+"Мне пора телепортироваться, меня зовёт хост. Увидимся!": "I gotta teleport, my host is calling me. See ya!",
+"Дальше не получилось: не вышло туда телепортироваться.": "I got no further: I could not teleport there.",
+"А вот и я, снова с тобой!": "Here I am, back with you!",
+"Следующая остановка!": "Next stop!",
+"Потом, как и просили, программа сама сделает остальное: {0}. Сейчас скажи только одну короткую фразу о том, где ты, и ничего больше не обещай.\n": "Then, as asked, the program does the rest by itself: {0}. Now say only one short sentence about where you are, and promise nothing more.\n"
 }

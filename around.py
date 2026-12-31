@@ -24,7 +24,7 @@ class Around:
         self.lock, self.who, self.since, self.over, self.done, self.closed, self.drawn = threading.Lock(), None, 0, 0, False, False, None
         try:
             w.call("world_sound_status", world=None)
-            self.can = True
+            self.can = plate.HEARS.exists()
         except Exception as e:  # Resonite still runs with an older mod
             trouble("мир не слышу:", e)
             self.can = False

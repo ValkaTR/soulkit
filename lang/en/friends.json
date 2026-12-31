@@ -33,5 +33,6 @@
 "Приглашение не отправлено: вы с {0} ещё не друзья в Resonite, а звать домой можно только друзей. Предложи сначала подружиться.": "No invitation was sent: {0} and you are not friends in Resonite yet, and only friends can be invited home. Suggest becoming friends first.",
 "Ошибка: приглашение не ушло. Скажи об этом честно.": "Error: the invitation did not go out. Say so honestly.",
 "Готово: приглашение отправлено, {0} найдёт его во вкладке «Контакты».": "Done: the invitation was sent, {0} finds it in the Contacts tab.",
-" Сама ты сейчас не дома, а в другом мире: скажи об этом.": " You yourself are not at home now but in another world: say so."
+" Сама ты сейчас не дома, а в другом мире: скажи об этом.": " You yourself are not at home now but in another world: say so.",
+"Не отправлено: хост поставил тебе статус «Невидимый», и в Контактах тебя сейчас как будто нет. Скажи, что сделаешь это потом, когда статус сменят.": "Not sent: the host has set your status to \"Invisible\", and in Contacts it is as if you were not there. Say that you will do it later, when the status has changed."
 }

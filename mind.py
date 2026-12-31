@@ -7,7 +7,7 @@
 In the chat: /mind ollama, /mind claude, /bye (writes a diary entry).
 """
 import argparse, contextlib, datetime, json, os, pathlib, re, sys, threading, time, types, urllib.error, urllib.request
-import models, album, beliefs, board, calculator, care, chance, character, chat, chronicle, circle, claims, console, dictionary, facts, features, forget, formula, friends, gaze, growth, guards, guide, gulp, ham, healing, letters, limits, looks, master, memes, mistakes, newname, people, photo, places, plot, remember, reminders, roam, rows, state, stories, sulk, teacher, things, wakes, watch, web, wiki, wisdom
+import models, album, beliefs, board, calculator, care, chance, character, chat, chronicle, circle, claims, console, dictionary, facts, features, forget, formula, friends, gaze, growth, guards, guide, gulp, ham, healing, letters, limits, looks, master, memes, mistakes, newname, people, photo, places, plot, remember, reminders, roam, rows, state, stories, sulk, teacher, things, wakes, watch, web, wiki, wisdom, renew, slips
 
 HERE = pathlib.Path(__file__).resolve().parent
 MAX_TURNS = 40  # messages kept in the running conversation
@@ -415,7 +415,7 @@ class Soul:
 
     def _ask(self, kind, system, messages, exact=False, secret=False, of=(), quick=False):
         """of: the profiles of the people it is about, for "forget me". Stream an answer, and log it with its thinking and timing, also when it fails or is cut off."""
-        if kind not in ("said", "present", "glance", "roam") and not isinstance(system, guards.Whole):  # those begin with the character's own soul
+        if kind not in ("said", "present", "glance", "muse", "roam") and not isinstance(system, guards.Whole):  # those begin with the character's own soul
             system = self.me.prompt(system)
         cfg, trace, parts, start, first, error = self.cfg[self.mind], {}, [], time.time(), None, "interrupted"
         if self.mind == "ollama" and kind in cfg.get("think_for", {}):  # longer thoughts need more room, or the answer is cut off
@@ -621,10 +621,23 @@ class Soul:
         words = "".join(quiet.feed(p) for p in self._ask("glance", self.system(), [*self.messages(None)[-6:], {"role": "user", "content":
             f"[Это не сообщение, а то, что происходит] Сейчас тихо, и ты из любопытства сама огляделась своими глазами. Вот что ты видишь. {company}Если заметила что-то занятное, новое или красивое, скажи об этом вслух одним-двумя короткими предложениями, как бы между прочим. "
             "Не повторяй того, что уже говорила, не выдумывай того, чего не видно, и не оценивай внешность людей. Если ничего особенного, не говори ничего: напиши только знак [молчу]. " + album.LASER, "images": [picture]}])) + quiet.feed("", final=True)
-        words = words.strip()
+        words = slips.without(words).strip()
         if words:
             self.talk.append({"at": f"{datetime.datetime.now():%Y-%m-%d %H:%M}", "who": None, "key": None, "message": "[Ты сама огляделась вокруг]", "answer": words, "secret": False, "private": False, "alone": False, "aloud": False, "touched": False, "picture": None})
             self.keep()
+        return words
+
+    def muse(self, name):
+        """It is quiet, and she feels like talking, see Life.chatter(). name: who is near. Returns what she says, or "" if nothing comes to her mind."""
+        quiet = chat.Quiet()
+        words = "".join(quiet.feed(p) for p in self._ask("muse", self.system(), [*self.messages(None)[-6:], {"role": "user", "content":
+            f"[Это не сообщение, а то, что происходит] Сейчас тихо, рядом с тобой {name}, и никто ничего не говорит. Тебе самой захотелось поболтать. Скажи вслух одно-два коротких предложения: задай вопрос, поделись мыслью, пошути или вспомни, о чём говорили раньше. "
+            "Не повторяй того, что уже говорила, не выдумывай событий, которых не было, и не рассказывай чужих тайн. Если сказать нечего, напиши только знак [молчу]."}])) + quiet.feed("", final=True)
+        words = guards.tidy(slips.without(words))
+        if not re.search(r"\w", words):
+            return ""
+        self.talk.append({"at": f"{datetime.datetime.now():%Y-%m-%d %H:%M}", "who": None, "key": None, "message": "[Было тихо, и ты сама начала разговор]", "answer": words, "secret": False, "private": False, "alone": False, "aloud": False, "touched": False, "picture": None})
+        self.keep()
         return words
 
     def turned(self):
@@ -672,6 +685,8 @@ class Soul:
             if not t["private"] or all_ or (key and t["key"] == key):
                 sight = {"images": [t["picture"]]} if t is last and self.mind == "ollama" else {}
                 answer = t["answer"] if t.get("quiet") else mistakes.without(t["answer"], self.wrong([t["key"]])) or "..."
+                if slips.odd(answer, t["message"]):  # or she would take it for her way of speaking
+                    answer = slips.without(answer)
                 out += [{"role": "user", "content": (t["message"] if not t.get("play") or story else t["message"].replace("] ", "] (в игре) ", 1)) + (f"\n(калькулятор: {'; '.join(t['sums'])})" if t.get("sums") else "") + (self.sight(t) if not sight else ""), **sight}, *([] if t.get("quiet") else [{"role": "assistant", "content": answer}])]
         return out
 
@@ -887,16 +902,18 @@ class Soul:
         if not story and not care_:
             self.chalk(self.people.key(who), secret)
         self.sums = []
+        self.slip, drop = "", slips.Drop(plain, *slips.lately(self.talk))  # words in Chinese letters are taken out, see slips.py
+        card += slips.note(plain, [t.get("slip") or t["answer"] for t in self.talk[-slips.RECENT:]], self.cfg[self.mind].get("called") or "", renew.LANG)
         mouth = self._ask if not self.cfg.get("small_mind") else lambda kind, system, messages, **more: self.steadied(plain, theirs, care_, was, system, messages, **more)
         for p in mouth("said", self.system(card, who, any(beliefs.DEEP.search(x) for x in (*lately, text.partition("] ")[2] or text)), text.partition("] ")[2] or text, bool(story)), [*self.messages(who), {"role": "user", "content": text + shown + known_already, **({"images": images} if images else {})}], secret=may, of=[self.people.key(who)]):
-            piece = silly.feed(sign.feed(quiet.feed(p)))
+            piece = silly.feed(sign.feed(quiet.feed(drop.feed(p))))
             piece = own.feed(piece) if own else piece
             parts.append(spot.feed(piece) if spot else piece)
             yield "" if grave else parts[-1]  # that she reads through first
             if self.halt or own and own.done:
                 break
         cut = self.halt
-        piece = silly.feed(sign.feed(quiet.feed("", final=True)) + sign.feed("", final=True), final=True)
+        piece = silly.feed(sign.feed(quiet.feed(drop.feed("", final=True)) + quiet.feed("", final=True)) + sign.feed("", final=True), final=True)
         piece = own.feed(piece, final=True) if own else piece
         parts.append(spot.feed(piece, final=True) if spot else piece)
         if grave:
@@ -939,7 +956,7 @@ class Soul:
         private = secret or grave or care_ == care.FRIEND or self.opened or bool(known or confided) and about or touched or waited and settled is not False
         if ask and self.wondered(who, answer):
             private = True  # her question names what may be a secret
-        self.talk.append({"at": f"{datetime.datetime.now():%Y-%m-%d %H:%M}", "who": who, "key": self.people.key(who), "message": text, "answer": answer, "secret": secret, "private": private, "alone": alone and self.by_ourselves(who), "aloud": voice is not None, "touched": secret or touched is True, "picture": picture, **({"no": said_no} if said_no else {}), **({"cut": True} if cut else {}), **({"claim": claim} if claim else {}), **({"sums": self.sums} if self.sums and self.cfg.get("small_mind") else {}), **({"care": care_} if care_ else {}), **({"play": play} if play else {}), **({"aside": self.heard[2]["id"]} if self.heard[1] == "aside" else {})})
+        self.talk.append({"at": f"{datetime.datetime.now():%Y-%m-%d %H:%M}", "who": who, "key": self.people.key(who), "message": text, "answer": answer, "secret": secret, "private": private, "alone": alone and self.by_ourselves(who), "aloud": voice is not None, "touched": secret or touched is True, "picture": picture, **({"no": said_no} if said_no else {}), **({"slip": slip} if (slip := self.slip or slips.sentence(drop.slip)) else {}), **({"cut": True} if cut else {}), **({"claim": claim} if claim else {}), **({"sums": self.sums} if self.sums and self.cfg.get("small_mind") else {}), **({"care": care_} if care_ else {}), **({"play": play} if play else {}), **({"aside": self.heard[2]["id"]} if self.heard[1] == "aside" else {})})
         if play:
             self.stories.spoke(now)
             if now.get("gulp") and spot:
@@ -1003,7 +1020,7 @@ class Soul:
                     except MindError as e:  # the first answer was one, too
                         print("mind: при проверке ответа:", e, flush=True)
             said = guards.tidy(guards.unechoed(said, plain))
-            if not (why := guards.wrong(said, self.sums, level, self.me.he)):
+            if not (why := guards.wrong(said, self.sums, level, self.me.he) or ("script" if slips.odd(said, plain, *slips.lately(self.talk)) else None)):
                 if not old or self.sums or guards.HURT.search(said) or (rest := guards.fresh(said, old)) == said:
                     break
                 print(f"повторяет себя: {said[:200]!r}", flush=True)
@@ -1020,6 +1037,8 @@ class Soul:
             print(f"ответ не вышел ({why}), ещё раз: {said[:200]!r}", flush=True)
         else:
             said = guards.instead(why, said, self.sums)
+            if why == "script":
+                self.slip, said = slips.sentence(said), slips.without(said).strip()
         if size and self.growth.asked == calls_ and not growth.REFUSES.search(said):  # said, and forgotten to do
             print("рост: сказал, но не сделал, делает программа:", self.growth.use({"percent": size})[:80], flush=True)
         yield said

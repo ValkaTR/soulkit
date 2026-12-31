@@ -211,10 +211,10 @@ index 44f2237..fe9a34f 100644
      private static void Add(ToolDef def)
 diff --git a/Source/ToolsContacts.cs b/Source/ToolsContacts.cs
 new file mode 100644
-index 0000000..2572156
+index 0000000..0b5bf3f
 --- /dev/null
 +++ b/Source/ToolsContacts.cs
-@@ -0,0 +1,416 @@
+@@ -0,0 +1,438 @@
 +// ################################################################################################
 +// ##  LOCAL MODIFICATION - this whole file is new, it is not part of upstream McpLink.
 +// ##
@@ -222,6 +222,7 @@ index 0000000..2572156
 +// ##         of the account that is logged in here, invitations in both directions, and the way home; world_leave (2026-12-31), one world less in the memory.
 +// ##         session_find / _join (2026-12-31): the open sessions, as in the world browser, for finding somebody to call.
 +// ##         contact_news / _state / _befriend / _hear / _say (2026-12-31): what friends write, friend requests, voice messages.
++// ##         contact_status (2026-12-31): the online status, for a character that is sociable, busy, asleep or invisible.
 +// ##  Why:   so that the host can write to a character from the Contacts tab: "invite me",
 +// ##         "restart". Never lists contacts: contact_news names only those who have written, or who ask to be friends.
 +// ##  For:   SoulKIT
@@ -339,6 +340,27 @@ index 0000000..2572156
 +                    return true;
 +                });
 +                return new JsonObject { ["joined"] = true, ["name"] = info!.Name };
++            }));
++
++        add(new ToolDef("contact_status",
++            "The online status of the account that is logged in here, as its contacts see it. status: sets it. " +
++            "A status that was set here does not change to Away by itself while nobody sits at this computer.",
++            "{\"type\":\"object\",\"properties\":{\"status\":{\"type\":\"string\",\"enum\":[\"sociable\",\"online\",\"away\",\"busy\",\"invisible\"]}}}",
++            args =>
++            {
++                var status = Cloud().Status;
++                if (OptString(args, "status") is { } wanted)
++                {
++                    RequireWrites();
++                    if (!Enum.TryParse<OnlineStatus>(wanted, true, out var next) || next == OnlineStatus.Offline || !Enum.IsDefined(next))
++                        throw new ArgumentException("status: sociable, online, away, busy or invisible");
++                    if (!status.LoadingOnlineStatus)  // it would be overwritten by the one that is remembered
++                    {
++                        status.AwayActivateSeconds = float.MaxValue;
++                        status.OnlineStatus = next;
++                    }
++                }
++                return new JsonObject { ["status"] = status.OnlineStatus.ToString().ToLowerInvariant(), ["loading"] = status.LoadingOnlineStatus };
 +            }));
 +
 +        add(new ToolDef("session_find",

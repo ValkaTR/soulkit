@@ -37,6 +37,7 @@ class World:
         if tool == "export_asset": pathlib.Path(a["path"]).write_bytes(b"sound"); return {"url": self.url if "Video" in a["id"] else "local://x/abc.ogg"}
 
 
+plate.HEARS = pathlib.Path(__file__)  # as if the model for sounds were there
 SOUND = {"Grabbable": None, "StaticAudioClip": "child"}
 PICTURE = {"Grabbable": None, "StaticTexture2D": None, "TextureExportable": None, "BoxCollider": None}
 def new(*things, hear=lambda wav: "", result=BASE, out=True, sees=True):

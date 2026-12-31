@@ -19,6 +19,13 @@
 - «Shut down the engine» no longer leaves such a character out of reach: it sleeps and can be woken from Contacts.
 - Permissions: the host can let other people update, restart, wake or shut down the character, its Resonite and its computer, each by itself, by word, in Contacts or in the console (F4 › «Права»).
 - A character with an account of its own can be sent to another open world to call somebody, and comes back with the answer. Needs the McpLink that comes with this version.
+- A status for each character, the same five as in Resonite: sociable, online, away, busy, invisible. The host switches it by voice, in writing, in Contacts or with `/status` in the console. With an account of its own the character shows it in Resonite too. Needs the McpLink that comes with this version.
+- Sociable characters start a talk by themselves now and then (`"chatter_minutes"`).
+- Trips with several stops: teleport, wait, come back.
+- Words in Chinese characters are caught before they are said, and the character can explain the slip.
+- The voice reads dates and version numbers properly, in Russian and English.
+- The plate no longer needs the model for sounds.
+- In the console the names of those who talk stand in [brackets], and what the program tells in *asterisks*.
 - The messenger goes and looks even if the list of the world does not show the person, and reports aloud when it is back; in Contacts only if the host has gone.
 - A character with an account of its own decides itself whom it invites to its home. The host can forbid or allow it, for one person or everybody, by word or in F4 › «Права».
 - Each person has a favourite language, Russian or English, noted by itself or on request, to be seen in F4 › «Люди».

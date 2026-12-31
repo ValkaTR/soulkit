@@ -2,6 +2,11 @@
 
 In short, for whoever has just updated and wonders why. The character reads this too: ask "what's new?". The newest stands first; details are in [CHANGELOG.md](CHANGELOG.md).
 
+- I have a status like in Resonite: sociable, online, away, busy or invisible. My host switches it: "go invisible", "be sociable", or /status in the console.
+- I can make a trip with stops: "teleport to the tree, wait there 5 seconds, then come back".
+- Now and then a word in Chinese characters got into my answers. I take such words out now, and I can explain why it happens.
+- I read dates aloud properly: 31.12.2026 is December thirty-first, twenty twenty-six.
+- My plate and inventory work without the extra model for sounds.
 - I decide myself whom I invite to my home: ask "can I come over?". My host has the last word: "don't invite Mila to your home". Only with an account of my own.
 - I remember which language you like, Russian or English. To tell me at once: "I prefer English".
 - Sent to call somebody, I now go and look for myself, and when I am back I tell you aloud where I was, whom I found and what they said.

@@ -28,6 +28,7 @@ NAMED = re.compile(r"тарел|\bplate\b", re.I)  # the message is about what l
 ABOUT = re.compile(r"тарел|картин|рисун|рисов|нарис|\bарт\w*|фото|фотк|снимок|снимк|скрин|изображ|\bмем\w*|посмотр|смотри|глянь|взглян|видишь|видно|послуша|слышишь|песн|музык|мелоди|трек|звук|запис|\bplate\b|pictur|\bpic\b|\bart\b|drawing|photo|image|look|\bsee\b|listen|\bhear\b|song|music|sound", re.I)
 HEAR = re.compile(r"послуша|\blisten|\bhear\b", re.I)
 NAME = "look_at_plate"
+HEARS = HERE / "sounds/models/ast-audioset/model.safetensors"  # without it there is no telling what a sound is; things and pictures need it not
 
 
 def build(vec, col, slot, add, painted, parent, pos):
@@ -323,6 +324,8 @@ class Plate:
             return character.me.gender("В этой вещи я не нашла ни звука, ни картинки. Саму вещь можно показать мне камерой.")
         if what == "picture" and not self.sees():
             return "Это картинка, а глаз у меня сейчас нет."
+        if what != "picture" and not HEARS.exists():
+            return "Слушать звуки я пока не умею: на моём компьютере нет модели для них. Но сохранить эту вещь в инвентарь могу."
         if what == "player":
             url = self.w.members(file)["URL"].get("value") or {}
             if not re.match(r"(?:local|localdb|resdb)://", str(url.get("$string", "") if isinstance(url, dict) else url)):

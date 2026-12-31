@@ -16,7 +16,7 @@ The host can also write to him in the Contacts tab of Resonite, see contact.py.
   keeper.py CHARACTER status | respawn | restart | update | "update all" | "auto on" | "auto off" | reboot | poweroff | on | off | autostart on | autostart off | sleep | wake     by hand, also while the character sleeps"""
 import datetime, json, math, os, pathlib, re, subprocess, sys, threading, time
 
-import bedside, caretaker, contact, errand, friends, messenger, orders, rights, places, teleport, tongue
+import bedside, caretaker, contact, errand, friends, messenger, orders, places, presence, rights, teleport, tongue
 
 ORDERS = "restart", "on", "off", "reboot", "poweroff", "update", "update all", "auto on", "auto off", "friends on", "friends off", "friends take", "respawn", "wake"  # update all: SoulKIT too; auto: whether Resonite takes a new version by itself
 LEAP, PATIENCE = "keeper_leap", 15  # a wish for his mind, see lend(); so many fifths of a second it may lie there
@@ -186,6 +186,7 @@ class Keeper(threading.Thread):
                 self.obey()
                 if self.chat and not (self.wants_reboot or self.wants_nap or self.wants_engine):
                     self.chat.look()
+                    self.shine()
                     if self.outcome:
                         self.outcome, what = None, self.outcome
                         self.chat.result(what)
@@ -199,6 +200,21 @@ class Keeper(threading.Thread):
             except Exception as e:  # whoever looks after the others must not fall over
                 self.once(f"не вышло: {e!r}"[:300])
             n += 1
+
+    stands = 0  # so long he stays where he is, for a trip with several stops
+    lit, lit_at = None, 0  # the status that Resonite shows, and when that was made sure
+
+    def shine(self):
+        """The status in Resonite, see presence.py: never on the account of the host. While he sleeps it is «Away»."""
+        want, now = presence.shown(self.home, self.asleep), self.clock()
+        if self.chat.theirs is not False or want == self.lit and now - self.lit_at < 60:
+            return
+        r = self.ask("contact_status", status=want)
+        if r and r.get("status") != want:  # it is still loading the last one: at once again
+            return
+        if r and want != self.lit:
+            self.say(f"статус в Resonite: {presence.NAMES[want]}")
+        self.lit, self.lit_at = want, now  # an older mod does not know it: then once a minute
 
     def once(self, words):
         """Says it, but not again and again."""
@@ -292,7 +308,7 @@ class Keeper(threading.Thread):
             return self.keep(plan=[])
         if self.hurry or self.both or self.wants_reboot or self.wants_nap or self.wants_engine or self.state["off"] or self.loading and self.loading.is_alive() or now - self.woke < CALM or not self.ok or now - self.ok > 60 or not (self.chat and self.chat.home()):
             return
-        if self.trip:
+        if self.trip or now < self.stands:
             return
         first, rest = steps[0], steps[1:]
         self.keep(plan=rest)  # before it is done: it may end this program
@@ -304,6 +320,11 @@ class Keeper(threading.Thread):
             if first["do"] in ("restart", "update", "both", "off"):
                 self.ok = None  # look() says when his Resonite is there again
             return self.do(first["do"])
+        if "wait" in first:
+            self.stands = now + first["wait"]
+            return
+        if rest and first["go"] != "home":  # a stop on the way
+            return self.jump(first["go"])
         if first["go"] == "home":
             self.chat.tell("plan done")
             return self.chat.leave()

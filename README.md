@@ -83,6 +83,7 @@ There are no commands to learn. Talk as you would to somebody, in your own words
 |---|---|
 | *I'm at the tree now, remember this place* | Learns the place |
 | *Teleport to the tree* · *Teleport to me* | Flash, bang, there |
+| *Teleport to the tree, wait there 5 seconds, then come back* | Several stops, one after the other. *Stop* ends the trip |
 | *Teleport 5 meters north* · *Teleport two meters to the left* | So far and no further; stops at a wall |
 | Put a thing on the **plate** and say: *save this to your inventory* | Keeps it, in an inventory of its own, not in yours |
 | *Take out the lamp* · *What's in your inventory?* | A copy appears in front of you, in any world |
@@ -149,6 +150,7 @@ There are no commands to learn. Talk as you would to somebody, in your own words
 | *Update your engine, then restart the computer. When you're back, teleport to me* | With an account of its own: reads the list back, asks once and does it step by step, even across the restart |
 | *Allow Mila to update you and restart the computer* | Only the host can say it. Each right by itself: whoever may update may not restart. *Forbid Mila to …* takes it back, *what may Mila do?* shows it |
 | *Go to Crystal Park and call Mila here* | With an account of its own: finds that open world, tells Mila who is calling, comes back and tells you what she said, or that she was not there |
+| *Go invisible* · *Be sociable* | For the host: the status, as in Resonite: sociable, online, away, busy, invisible. Sociable starts talks by itself, online waits to be spoken to, invisible answers no friends in Contacts |
 | *Mila is my friend* | Only the host can say it. With friends of the host it uses real names, with others usernames |
 | *I prefer English* | Remembers the language you like, Russian or English |
 | *What version are you?* · *What's new?* | Its version, the newest one, and what it has learned |

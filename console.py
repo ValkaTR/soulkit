@@ -50,7 +50,7 @@ TROUBLE = re.compile(r"\w(?:Error|Exception|Timeout|Expired)\b|не вышл|н�
 WAITS = re.compile(r"подожд[её]т|запишу потом")
 GOOD = re.compile(r"готов\b|Нажми F3|вернулся|выспалась|^живу в мире")
 
-KINDS = {"said": "ответ", "present": "подарок", "glance": "смотрит вокруг", "profile": "карточка", "state": "настроение", "diary": "дневник", "secret diary": "тайный дневник", "wisdom": "опыт", "beliefs": "убеждения", "words": "словарь", "weighed": "личное ли это", "look": "облик", "story": "игра", "referee": "судья в игре", "hero": "новый герой", "mates": "спутники", "tale": "новое приключение",
+KINDS = {"said": "ответ", "present": "подарок", "glance": "смотрит вокруг", "muse": "хочет поболтать", "profile": "карточка", "state": "настроение", "diary": "дневник", "secret diary": "тайный дневник", "wisdom": "опыт", "beliefs": "убеждения", "words": "словарь", "weighed": "личное ли это", "look": "облик", "story": "игра", "referee": "судья в игре", "hero": "новый герой", "mates": "спутники", "tale": "новое приключение",
          "looked again": "подпись к снимку", "thought about a picture": "мысли о снимке", "month": "итог месяца", "year": "итог года", "hurt": "обиды", "healing": "заживает", "reminder": "напоминание"}
 ACTIONS = {"talk": "говорит в микрофон…", "talk, no reply": "говорит в микрофон, ответа не ждёт…", "talk, done": "микрофон выключен", "talk, not now": "кнопка «Говорить», но микрофон не включился", "plate": "кнопка «Тарелка»", "chat switch": "кнопка «Беседа»", "listen around": "просит послушать мир", "stop": "говорит «Стоп»", "touch": "касается её",
            "boop": "бупает в носик", "show": "показывает снимок", "given": "кладёт на тарелку", "camera": "кнопка «Камера»", "timer": "кнопка «Таймер» на камере", "show without camera": "хочет снять без камеры", "add": "молча добавляет пустоту", "reply": "просит ответить сейчас", "switch mind": "меняет ум", "forget": "просит забыть разговор",
@@ -193,6 +193,11 @@ def his(text):
     return re.sub(r"\b(?:" + "|".join(HIS) + r")\b", lambda m: (w := HIS[m[0].lower()]) and (w.capitalize() if m[0][0].isupper() else w), text, flags=re.I)
 
 
+def named(nick, somebody):
+    """[Mila] is somebody, *ум* is something the program tells; an arrow stays an arrow."""
+    return (f"[{nick}]" if somebody else f"*{nick}*") if re.search(r"\w", nick) else nick
+
+
 class Screen:
     """Everything goes through here, line by line, under one lock."""
 
@@ -272,13 +277,14 @@ class Screen:
             again, self.ruled = self.ruled, True
             return [] if again else [rule("", self.room())]
         self.ruled = False
-        left, out = NICK + 13, []
+        left, out = NICK + 15, []
         if self.day != at.date():
             if self.day:
                 out.append(rule(f"{DAYS[at.weekday()]}, {at.day} {MONTHS[at.month - 1]} {at.year}", self.room()))
             self.day = at.date()
         style, bar = style or (lambda t: lit(t, ink)), paint("┃", colour, STRONG) if talk else paint(mark, FRAME)
-        head = f" {paint(f'{at:%H:%M:%S}', GREY if talk else DIM) if name else ' ' * 8} {' ' * (NICK - width(name))}{paint(name, colour, STRONG if talk else DULL)} {bar} "
+        name = named(name, talk or mark == "┤")
+        head = f" {paint(f'{at:%H:%M:%S}', GREY if talk else DIM) if name else ' ' * 8} {' ' * (NICK + 2 - width(name))}{paint(name, colour, STRONG if talk else DULL)} {bar} "
         more = " " * (left - 2) + (bar if talk or mark == "┃" else paint("│", FRAME)) + " "
         return out + [(more if i else head) + style(r) for i, r in enumerate(wrap(text, max(20, self.room() - left)))]
 

@@ -7,7 +7,7 @@ Every message counts once, also after a restart: «перезапусти Resoni
 A message from Resonite's own account usually announces a new version: then keeper.py looks at once. What it says is not read."""
 import datetime, re, types
 
-import caretaker, circle, errand, friends, limits, messenger, orders, renew, rights, teleport
+import caretaker, circle, errand, friends, limits, messenger, orders, presence, renew, rights, teleport
 
 NEWS = "U-Resonite"
 LATER, HOURLY = 1800, 40  # so long he remembers an invitation he could not follow; so many letters of one friend in an hour are answered: two characters would never stop
@@ -54,7 +54,7 @@ SAYS = {
 def is_order(text, names=()):
     """Whether these words of the host are something this chat does by itself: for a voice message."""
     import keeper
-    return bool(circle.asked(text, names) or messenger.asked(text, names) or errand.plan(text, names) or rights.asked(text, names) or orders.friends(text) or teleport.asked(text) is not None or keeper.wanted(text, names) or len(text) <= 60 and any(x.search(text) for x in (INVITE, COME, HOME, WHERE)))
+    return bool(presence.asked(text, names) or circle.asked(text, names) or messenger.asked(text, names) or errand.plan(text, names) or errand.tour(text, names) or rights.asked(text, names) or orders.friends(text) or teleport.asked(text) is not None or keeper.wanted(text, names) or len(text) <= 60 and any(x.search(text) for x in (INVITE, COME, HOME, WHERE)))
 
 
 def stamp(t):
@@ -72,7 +72,7 @@ class Chat:
     def __init__(self, keeper, host, asked, yes, numbers):
         """asked(text): which order is in it; numbers(): how the computer is, in one line."""
         self.keeper, self.host, self.asked, self.yes, self.numbers = keeper, host, asked, yes, numbers
-        self.steps, self.which, self.asks, self.later, self.count, self.slept, self.trust = [], {}, None, None, {}, set(), {}  # what else waits for a «да»: a list of orders, an invitation, who asks to be friends; the invitation of a friend for later; {friend: when their letters came}; who knows that he sleeps; {friend: what waits for their «да», since when}
+        self.steps, self.which, self.asks, self.later, self.count, self.slept, self.busy, self.trust = [], {}, None, None, {}, set(), set(), {}  # what else waits for a «да»: a list of orders, an invitation, who asks to be friends; the invitation of a friend for later; {friend: when their letters came}; who knows that he sleeps; who, that he is busy; {friend: what waits for their «да», since when}
         self.next, self.news_next, self.news, self.lang, self.sure, self.waits = 0, 0, None, "ru", (None, 0), False  # sure: what waits for a «да», since when
 
     def new(self, user, after):
@@ -132,6 +132,11 @@ class Chat:
         k = self.keeper
         if not k.state.get("news"):
             k.keep(news=stamp(now))
+        mode = presence.mode(k.home)
+        if mode == presence.INVISIBLE:  # nothing is even marked as read; it is all still there afterwards
+            return
+        if mode != presence.BUSY:
+            self.busy.clear()
         r = k.ask("contact_news", after=k.state["news"], **{"except": [self.host, NEWS]}, markRead=True)
         if not r or not isinstance(r.get("messages"), list):  # the mod is older
             return
@@ -144,13 +149,13 @@ class Chat:
                 k.say(f"письмо друга не прочиталось: {e!r}"[:200])
         for x in r.get("requests") or ():
             self.request(x["user"], x.get("name") or x["user"], now)
-        if self.later and (now - self.later["at"] > LATER or not k.asleep and not self.occupied()):
+        if self.later and (now - self.later["at"] > LATER or mode != presence.BUSY and not k.asleep and not self.occupied()):
             x, self.later = self.later, None
             if now - x["at"] <= LATER:
                 self.visit(x)
 
     def write(self, user, what, lang=None):
-        r = self.keeper.ask("contact_send", user=user, text=SAYS[lang or self.lang][what])
+        r = self.keeper.ask("contact_send", user=user, text=SAYS[lang or self.lang].get(what, what))
         return bool(r and r.get("sent"))
 
     def rests(self, user, name):
@@ -175,6 +180,8 @@ class Chat:
             x = {"user": user, "name": name, "lang": lang, "at": now, **({"message": m["id"]} if kind == "SessionInvite" else {})}
             if self.keeper.asleep:
                 return self.write(user, "night", lang)
+            if presence.mode(self.keeper.home) == presence.BUSY:
+                return self.write(user, presence.SAYS[lang]["busy"], lang)
             if not short or (self.keeper.ask("contact_join", user=user, dry=True) or {}).get("can"):
                 if self.occupied():
                     self.later = x
@@ -185,7 +192,7 @@ class Chat:
             text, kind = "Пригласи меня, пожалуйста, к себе домой! (Нажал кнопку «Попроситься в гости».)" if lang == "ru" else "Please invite me to your home! (Pressed the button that asks for an invitation.)", "Text"
         if kind not in ("Text", "Sound"):
             text, kind = "(Прислал предмет из Resonite. Открыть его отсюда ты не можешь.)" if lang == "ru" else "(Sent an object from Resonite. You cannot open it from here.)", "Text"
-        if kind == "Text" and self.trusted(user, name, text, now, lang):
+        if kind == "Text" and now - at < OLD and self.trusted(user, name, text, now, lang):
             return None
         self.letter({"user": user, "name": name, "host": False, "kind": kind, "text": text, "message": m["id"], "at": at})
         if self.keeper.asleep and user not in self.slept:
@@ -193,6 +200,9 @@ class Chat:
             self.write(user, "night", lang)
         elif not self.keeper.asleep:
             self.slept.clear()
+            if presence.mode(self.keeper.home) == presence.BUSY and user not in self.busy:
+                self.busy.add(user)
+                self.write(user, presence.SAYS[lang]["busy"], lang)
 
     def allowed(self, order):
         """Whether whoever writes just now may order this."""
@@ -309,6 +319,11 @@ class Chat:
             if self.yes.search(text) or ANYWAY.search(text) or COME.search(text):
                 self.sure = None, 0
                 return self.come(True, **self.which)
+        if kind == "Text" and (one := presence.asked(text, self.names)):
+            self.sure = None, 0
+            presence.choose(self.keeper.home, one)
+            self.keeper.say(f"статус: {presence.NAMES[one]}")
+            return self.tell(presence.says(one, self.lang))
         if kind == "Text" and (one := circle.asked(text, self.names)) and (said := circle.do(self.keeper.home, one, rights.known(self.keeper.home), self.lang, self.sends)):
             self.sure = None, 0
             return self.tell(said)
@@ -318,6 +333,9 @@ class Chat:
                 return self.tell("asleep")
             self.tell(messenger.SAYS[self.lang]["go"].format(who=one["who"], world=messenger.SAYS[self.lang]["in"].format(one["world"]) if one["world"] else ""))
             return self.keeper.begin([{"call": {**one, "lang": self.lang}}])
+        if kind == "Text" and not self.keeper.asleep and (those := errand.tour(text, self.names)):  # only jumps: nothing to ask about
+            self.sure = None, 0
+            return self.keeper.begin(those)
         if kind == "Text" and self.sure[0] != "plan" and (those := errand.plan(text, self.names)):
             (self.steps, odd), self.sure = those, ("plan", now)
             wakes = not any(x.get("do") == "reboot" for x in self.steps) or self.keeper.wakes_again()

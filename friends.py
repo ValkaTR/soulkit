@@ -5,7 +5,7 @@ What a letter says goes to her mind as something between two people; nobody in t
 "friends" in the "features" of config.json: whether she may ask people to be friends. Whether she accepts requests by herself is a switch of its own, see orders.friends()."""
 import json, os, pathlib, re, time, wave
 
-import caretaker, circle, epic, features, letters, limits, listen, master, mouth, musicbox, rights, showing
+import caretaker, circle, epic, features, letters, limits, listen, master, mouth, musicbox, rights, showing, presence
 
 NAME, HOME = "add_friend", "invite_home"
 MAIL, TALK, SAID, BACK, OWN = "mail", "keeper_talk", "keeper_said", "keeper_heard", "friends.json"  # letters; touched when somebody talks to her; when she has said goodbye; words of the host that are an order; whom she has thought of asking
@@ -17,6 +17,8 @@ SOON, AGAIN = 6 * 3600, 3 * 24 * 3600  # seconds between two such thoughts, and 
 WANTED = re.compile(r"\bв (?:друзья|контакты)\b|заявк\w+|давай(?:те)? дружить|(?:будем|станем|будешь мо\w+) друз\w+|\bfriend request|\badd (?:me|him|her|them|\w+)\b.{0,20}\b(?:friends?|contacts?)\b|\b(?:be|become) (?:my )?friends?\b|\bbefriend", re.I)
 ALOUD = re.compile(r"голосов\w+|\bголосом\b|\bвслух\b|voice (?:message|note)|\b(?:say it|answer|reply) (?:aloud|out loud|with your voice|by voice)", re.I)
 
+
+HIDDEN = "Не отправлено: хост поставил тебе статус «Невидимый», и в Контактах тебя сейчас как будто нет. Скажи, что сделаешь это потом, когда статус сменят."
 
 # --- the letters
 
@@ -30,12 +32,14 @@ def post(home, letter):
     os.replace(tmp, file)
 
 
-def take(home, now=None):
-    """All that lie there, oldest first; several short ones of the same person in a row are one."""
+def take(home, now=None, waits=False):
+    """All that lie there, oldest first; several short ones of the same person in a row are one. waits: only those of the host, the others stay for later, see presence.py."""
     out, now = [], now or time.time()
     for f in sorted((pathlib.Path(home) / MAIL).glob("*.json")):
         try:
             d = json.loads(f.read_text())
+            if waits and not d.get("host") and now - d.get("at", now) <= OLD:
+                continue
             f.unlink()
         except (OSError, ValueError):
             continue
@@ -178,6 +182,8 @@ def wanted(text):
 
 def befriend(life, name, who):
     """What she reads after it."""
+    if presence.mode(life.flesh.home) == presence.INVISIBLE:
+        return HIDDEN
     name, those = " ".join(str(name or "").split()).casefold(), [(k, n) for k, n in life.others_known() if k.startswith("U-")]
     if not name or who and name == who.name.casefold():
         found = [(who.uid, who.name)] if who and who.uid and not who.host else []
@@ -226,6 +232,8 @@ def sends(user):
 
 def invite(life, name, who):
     """What her mind reads after it."""
+    if presence.mode(life.flesh.home) == presence.INVISIBLE and not (who and who.host):
+        return HIDDEN
     name, people = " ".join(str(name or "").split()), rights.known(life.flesh.home, life.others_known())
     found = [(who.uid, who.name)] if who and who.uid and (not name or letters.plain(name) == letters.plain(who.name)) else rights.find(name, people)
     if len(found) != 1:
@@ -263,7 +271,7 @@ def homeward(life):
 def likes(life, who, now=None):
     """Sometimes she may think of it herself: a line for her prompt, or "". What she does with it is her own decision."""
     now, isk, key = now or time.time(), life.isk, life.isk.people.key(who)
-    if not (who and not who.host and key and key.startswith("U-")) or not features.on(isk.cfg, "friends") or isk.limits.left(who) or isk.limits.asked(who) or isk.sulks.active(key):
+    if not (who and not who.host and key and key.startswith("U-")) or not features.on(isk.cfg, "friends") or presence.mode(life.flesh.home) != presence.SOCIABLE or isk.limits.left(who) or isk.limits.asked(who) or isk.sulks.active(key):
         return ""
     if sum(t.get("key") == key and not t.get("no") for t in isk.talk) < KNOWN:
         return ""

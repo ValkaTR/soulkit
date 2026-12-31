@@ -4,6 +4,7 @@ import datetime, json, pathlib, sys, tempfile, time
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 import around, live, mind, plate
 
+plate.HEARS = pathlib.Path(__file__)  # as if the model for sounds were there
 around.PAUSE, around.TWICE, around.TAP = .3, .1, 1
 home = pathlib.Path(tempfile.mkdtemp()); (home / "config.json").write_text('{"keep_recordings": true}')
 KOT, MILA = live.Who("Kot", "U-Kot"), live.Who("Mila", "U-Mila")

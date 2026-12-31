@@ -140,6 +140,7 @@ class World:
     def members(self, cid, ids=False): return {}
 
 
+for m in (live.plate, E.plate): m.HEARS = pathlib.Path(__file__)
 w, L, none = World(), live.Life.__new__(live.Life), lambda *a, **k: None
 codes = [*live.LABELS, live.LANG]; L.w, L.isk, L.selves, L.boxes, L.flesh = w, R, {"ru": R, "en": I}, {}, character.me
 I.limits.all = R.limits.all
