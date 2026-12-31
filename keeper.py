@@ -16,10 +16,14 @@ The host can also write to him in the Contacts tab of Resonite, see contact.py.
   keeper.py CHARACTER status | respawn | restart | update | "update all" | "auto on" | "auto off" | reboot | poweroff | on | off | autostart on | autostart off | sleep | wake     by hand, also while the character sleeps"""
 import datetime, json, math, os, pathlib, re, subprocess, sys, threading, time
 
-import bedside, caretaker, contact, orders, places, teleport, tongue
+import bedside, caretaker, contact, errand, friends, orders, places, teleport, tongue
 
-ORDERS = "restart", "on", "off", "reboot", "poweroff", "update", "update all", "auto on", "auto off", "respawn", "wake"  # update all: SoulKIT too; auto: whether Resonite takes a new version by itself
+ORDERS = "restart", "on", "off", "reboot", "poweroff", "update", "update all", "auto on", "auto off", "friends on", "friends off", "friends take", "respawn", "wake"  # update all: SoulKIT too; auto: whether Resonite takes a new version by itself
 LEAP, PATIENCE = "keeper_leap", 15  # a wish for his mind, see lend(); so many fifths of a second it may lie there
+PLAN = "keeper_plan"  # several orders in one, from live.py, see errand.py
+PLANNED, CALM = 3 * 3600, 60  # seconds: so long a list of orders holds; so long after his own start he goes on with it, for his mind has to wake first
+TALKS, STAYS = 300, 600  # seconds since somebody has talked to him: so long he is in the middle of a talk; so long he stays in a foreign world without whoever brought him there
+BYE = 25  # seconds he has to say goodbye
 AHEAD = 1.7          # metres in front of the host: there he appears
 STEP = 2             # seconds between two looks at the orders; the rest is looked after every fifth time
 LOADS, SILENT = 600, 180  # seconds: so long it may take until the first answer, and so long it may be silent later
@@ -158,12 +162,16 @@ class Keeper(threading.Thread):
         self.wants_reboot = None  # why; caretaker.py lets the character say good night first
         self.wants_engine = None  # the same for SoulKIT itself, a word of POWER in live.py: asked for in the chat
         self.both = False  # after the new Resonite, a new SoulKIT too
+        self.goal, self.woke = None, self.clock()  # the place where he appears when he comes to the host, as teleport.asked() says it; when this program began
         self.left = {}  # {a world he was a guest in: since when he is somewhere else}
         self.for_good = False  # the computer shall not start again after it
         self.pen = threading.Lock()
         self.asleep, self.woken = False, threading.Event()  # after good night, see dream()
         self.over = threading.Event()
         self.chat = contact.Chat(self, cfg.get("host_id"), lambda t: wanted(t, names(home)), YES, self.numbers) if cfg.get("host_id") else None
+        if self.chat:
+            self.chat.names = names(home)
+        self.cfg = cfg
 
     clock = staticmethod(time.time)
     ask = staticmethod(caretaker.ask)
@@ -182,6 +190,7 @@ class Keeper(threading.Thread):
                         self.chat.result(what)
                 if n % 5 == 0 and not (self.wants_reboot or self.wants_nap or self.wants_engine):
                     self.look()
+                    self.onward()
             except Exception as e:  # whoever looks after the others must not fall over
                 self.once(f"не вышло: {e!r}"[:300])
             n += 1
@@ -198,6 +207,12 @@ class Keeper(threading.Thread):
             write(self.home / "keeper.json", json.dumps(self.state))
 
     def obey(self):
+        for name, do in ((PLAN, lambda t: self.begin(json.loads(t))), (friends.BACK, lambda t: self.chat and self.chat.obey("Text", t, self.clock()))):  # from his mind: a list of orders; what the host has said in a voice message
+            file = self.home / name
+            if file.exists():
+                text = file.read_text()
+                file.unlink()
+                do(text)
         file = self.home / "keeper_order"
         try:
             what = file.read_text().strip()
@@ -223,8 +238,16 @@ class Keeper(threading.Thread):
         elif what in ("auto on", "auto off"):
             self.keep(auto=what == "auto on", **({} if what == "auto on" else {"new": 0}))
             self.say("Resonite обновляется сам, когда рядом никого нет" if what == "auto on" else "Resonite сам больше не обновляется")
-        elif what in ("engine", "engine new", "engine off"):
-            self.wants_engine = what
+        elif what in ("friends on", "friends off"):
+            self.keep(friends=what == "friends on")
+            self.say("заявки в друзья принимаю сам" if what == "friends on" else "о заявках в друзья сначала спрашиваю хоста")
+        elif what == "friends take":
+            if self.chat:
+                self.chat.accept()
+        elif what in ("engine", "engine new", "engine off", "sleep"):
+            self.wants_engine = "engine off" if what == "sleep" else what
+        elif what == "both":
+            self.do("update all")
         elif what in ("update", "update all"):
             self.both = what == "update all"
             self.hurry, self.asked_at = True, -ASKING
@@ -248,6 +271,66 @@ class Keeper(threading.Thread):
         done = bool(root) and self.ask("call_method", world=front, target=root, method="DestroyPreservingAssets", args=[]) is not None
         self.say("респавн: появляюсь заново" if done else "респавн не вышел")
         return done
+
+    def begin(self, steps):
+        """Several orders, see errand.py. They are done one after the other in onward()."""
+        self.keep(plan=steps, plan_at=self.clock())
+        self.say("задание: " + errand.told(steps, "ru"))
+
+    def onward(self):
+        """The next step of the list, once the one before it is done: his Resonite answers, his home is open, and his mind has had time to wake."""
+        steps, now = self.state.get("plan"), self.clock()
+        if not steps:
+            return
+        if now - self.state.get("plan_at", 0) > PLANNED:
+            self.say("задание устарело, дальше его не делаю: " + errand.told(steps, "ru"))
+            return self.keep(plan=[])
+        if self.hurry or self.both or self.wants_reboot or self.wants_nap or self.wants_engine or self.state["off"] or self.loading and self.loading.is_alive() or now - self.woke < CALM or not self.ok or now - self.ok > 60 or not (self.chat and self.chat.home()):
+            return
+        first, rest = steps[0], steps[1:]
+        self.keep(plan=rest)  # before it is done: it may end this program
+        self.say("задание, дальше: " + errand.told([first], "ru"))
+        if "do" in first:
+            if first["do"] in ("restart", "update", "both", "off"):
+                self.ok = None  # look() says when his Resonite is there again
+            return self.do(first["do"])
+        if first["go"] == "home":
+            self.chat.tell("plan done")
+            return self.chat.leave()
+        self.chat.arrives(first["go"])
+
+    def entertained(self, longest=TALKS):
+        """Whether somebody in the world he is in has talked with him lately, and is still there."""
+        try:
+            if self.clock() - (self.home / friends.TALK).stat().st_mtime > longest:
+                return False
+        except OSError:
+            return False
+        world = (self.ask("session_info") or {}).get("focusedWorld")
+        return bool(world) and any(not u.get("isLocal") and u.get("present", True) and u.get("rootSlot") for u in (self.ask("users", world=world) or {}).get("users", ()))
+
+    def goodbye(self):
+        """His mind tells those around him that he has to go. Waits until he has said it."""
+        said, world = self.home / friends.SAID, (self.ask("session_info") or {}).get("focusedWorld")
+        said.unlink(missing_ok=True)
+        if self.lend({"world": world, "bye": True}):
+            for _ in range(5 * BYE):
+                if said.exists():
+                    break
+                time.sleep(.2)
+            said.unlink(missing_ok=True)
+
+    def to_host(self):
+        """In the same world now: to the place that was asked for, or straight to the host."""
+        goal, self.goal = self.goal or teleport.HERE, None
+        how = self.jump(goal)[0]
+        if how in ("unknown", "where", "failed") and goal != teleport.HERE:
+            how = self.jump(teleport.HERE)[0]
+        self.say(f"иду прямо к хосту: {how}")
+
+    def wakes_again(self):
+        """Whether he comes back by himself after a restart of the computer."""
+        return bool(self.cfg.get("autostart")) and service("-q", "is-enabled", self.cfg["autostart"]).returncode == 0
 
     def with_host(self):
         """Whether the host stands in the world he is in, and looks at no other."""
@@ -516,11 +599,12 @@ class Keeper(threading.Thread):
         self.tired(now, own)
 
     def visit(self, now, info):
-        """In a world of somebody else he stays only as long as the host is there too."""
+        """In a world of somebody else he stays as long as the host is there, or the friend who has invited him, or people who talk with him. Then he goes home."""
         front = info.get("focusedWorld")
         w = next((w for w in info.get("worlds") or () if w["name"] == front), {})
         self.away = bool(w) and not w.get("isAuthority") and front not in caretaker.NOT_HIS
-        if not self.away or any(u.get("id") == self.host for u in (self.ask("users", world=front) or {}).get("users", ())):
+        whose = {self.host, self.state.get("friend")} - {None, ""}
+        if not self.away or any(u.get("id") in whose for u in (self.ask("users", world=front) or {}).get("users", ())) or self.entertained(STAYS):
             self.lonely = None
             if self.away and now - self.state.get("back", 0) > 60:
                 self.keep(back=now)
@@ -529,8 +613,8 @@ class Keeper(threading.Thread):
         self.lonely = self.lonely or now
         if now - self.lonely > SILENT and self.chat and (home := self.chat.home()):
             self.lonely = None
-            self.say("хост ушёл из этого мира, иду домой")
-            self.keep(back=0)
+            self.say("в этом мире со мной больше никого, иду домой")
+            self.keep(back=0, friend="")
             self.ask("contact_leave", world=home)
 
     def tidy(self, now, info):
@@ -554,7 +638,7 @@ class Keeper(threading.Thread):
         if not self.away:
             if self.coming and now - self.coming < COMES and self.with_host():  # the invitation led into his own world
                 self.coming = 0
-                self.say(f"иду прямо к хосту: {self.jump(teleport.HERE)[0]}")
+                self.to_host()
             return
         if not self.dressed(world):
             self.clad, self.bare = None, self.bare or now
@@ -566,7 +650,7 @@ class Keeper(threading.Thread):
             self.bare, self.clad = None, self.clad or now
             if self.coming and now - self.clad >= SETTLES:
                 if now - self.coming < COMES:
-                    self.say(f"иду прямо к хосту: {self.jump(teleport.HERE)[0]}")
+                    self.to_host()
                 self.coming = 0
 
     def dressed(self, world):
@@ -579,11 +663,14 @@ class Keeper(threading.Thread):
             return
         if now - back > BACK:
             self.keep(back=0)
-        elif (self.ask("contact_join", user=self.host) or {}).get("joined"):
+        elif self.state.get("plan") and any("go" in x for x in self.state["plan"]):  # the list of orders says where he goes
             self.keep(back=0)
-            self.coming = now
-            self.say("после перезапуска возвращаюсь к хосту в гости")
-            self.chat.tell("back")
+        elif (self.ask("contact_join", user=self.state.get("friend") or self.host) or {}).get("joined"):
+            self.keep(back=0)
+            self.say("после перезапуска возвращаюсь в гости")
+            if not self.state.get("friend"):
+                self.coming = now
+                self.chat.tell("back")
 
     def tired(self, now, own):
         """Whether it is time for a fresh Resonite, because of the memory it loses."""
@@ -624,7 +711,9 @@ class Keeper(threading.Thread):
                 caretaker.beat()
                 if self.wants_engine:
                     self.wish, self.wants_engine = self.wants_engine, None
-                    return False
+                    if self.wish != "engine off":  # that it is already
+                        return False
+                    self.wish = None
                 if self.wants_nap:  # a new version: he sleeps on in it
                     bed.away()
                     self.nap()
@@ -636,6 +725,8 @@ class Keeper(threading.Thread):
                     return True
                 if wish := board.look():
                     if caretaker.switched(wish):
+                        continue
+                    if wish == "engine off":
                         continue
                     if wish.startswith("engine"):
                         self.wish = wish

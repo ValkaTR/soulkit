@@ -11,6 +11,7 @@ class Played(keeper.Keeper):
         super().__init__(home or tempfile.mkdtemp(), {"host_id": "U-Host", "resonite": {"command": "x", "update": "u"}}, self.heard.append)
         self.chat.numbers = lambda: "Процессор: 5%"
     clock, seen, there = lambda self: self.t, False, ["U-Kamen"]
+    old, letters, requests, told = False, [], [], []
     body = True
     def dressed(self, world): return self.body
     def ask(self, tool, **a):
@@ -18,12 +19,18 @@ class Played(keeper.Keeper):
             those = self.box if a["user"] == "U-Host" else self.news
             assert a["markRead"] == (a["user"] == "U-Host")
             return {"messages": [m for m in those if contact.when(m["sent"]) > contact.when(a["after"])]}
+        if tool == "contact_news":
+            if self.old: return None
+            return {"messages": [m for m in self.letters if contact.when(m["sent"]) > contact.when(a["after"])], "requests": self.requests}
+        if tool == "contact_befriend": self.requests = [x for x in self.requests if x["user"] != a["user"]]; self.did.append(("friend", a["user"])); return {"state": "friend"}
         if tool == "session_info": return {"focusedWorld": self.worlds[0] if self.worlds else "Local", "worlds": [{"name": n, "isAuthority": n != "Чужой"} for n in ("Userspace", "Local", *self.worlds)]}
         if tool == "contact_leave": self.did.append("home " + a["world"]); return {"left": 1}
+        if tool == "contact_join" and a.get("dry"): return {"can": self.seen or bool(a.get("message"))}
+        if tool == "contact_join" and a["user"] != "U-Host": self.did.append(("visit", a["user"])); return {"joined": True}
         if tool == "contact_join": self.did.append(("join", a.get("message"))); return {"joined": bool(a.get("message")) or self.seen}
         if tool == "users": return {"users": [{"id": i, "isLocal": i == "U-Kamen", "rootSlot": {"$ref": "root of " + i}} for i in self.there]}
         if tool == "call_method": self.did.append((a["method"], a["target"], a["world"])); return {}
-        assert a["user"] == "U-Host", "nobody else is ever written to"
+        if a["user"] != "U-Host": self.told.append((a["user"], a["text"])); return {"sent": True}
         self.sent.append(a.get("text") or a["world"]); return {"sent": True}
     def again(self, why): self.did.append("restart")
     def stop(self): self.did.append("stop")
@@ -32,6 +39,7 @@ class Played(keeper.Keeper):
     def write(self, text, kind="Text", ago=0):
         self.box.append({"id": str(len(self.box)), "type": kind, "text": text if kind == "Text" else None, "sent": contact.stamp(self.t + 1.5 - ago)[:26] + "7Z"})
         return self.go()
+    def mail(self): return contact.friends.take(self.home, self.t)
     def go(self):
         self.t += 5; self.sent.clear(); self.did.clear(); self.chat.look()
         if self.outcome: self.outcome, what = None, self.outcome; self.chat.result(what)
@@ -45,17 +53,18 @@ assert k.write("invite me") == ["Stone Home", EN["invited"]] and k.write("", "In
 assert not k.go(), "each message counts once"
 k.worlds = ["Чужой"]; assert k.write("пригласи меня") == [RU["no home"]], "he can only invite into his own world"
 k.worlds = ["Stone Home"]
-assert k.write("Как ты?") == ["Процессор: 5%"] and k.write("о чём думаешь") == [RU["help"]] and not k.write("", "Sound") and not k.write("", "Object")
+assert k.write("статус") == ["Процессор: 5%"] and k.write("команды") == [RU["help"]] and not k.mail()
+assert not k.write("о чём думаешь") and not k.write("Как ты?") and not k.write("", "Sound") and not k.write("", "Object"); a, b = k.mail(); assert a["text"] == "о чём думаешь\nКак ты?" and a["host"] and a["user"] == "U-Host" and b["kind"] == "Sound" and b["message"], "a talk is for his mind"
 
 # after good night
 assert k.write("проснись") == [RU["awake"]] and not k.woken.is_set()
-k.asleep = True; assert k.write("о чём думаешь") == [RU["asleep"]] and k.write("Как ты?") == ["Процессор: 5%"] and k.write("Камень, просыпайся!") == [RU["wake"]] and k.woken.is_set()
-k.woken.clear(); assert k.write("wake up") == [EN["wake"]] and k.woken.is_set(); k.asleep = False; k.woken.clear(); k.write("Как ты?")
+k.asleep = True; assert k.write("о чём думаешь") == [RU["asleep"]] and k.mail()[0]["text"] == "о чём думаешь" and k.write("статус") == ["Процессор: 5%"] and k.write("Камень, просыпайся!") == [RU["wake"]] and k.woken.is_set()
+k.woken.clear(); assert k.write("wake up") == [EN["wake"]] and k.woken.is_set(); k.asleep = False; k.woken.clear(); k.write("статус")
 
 # a visit: an invitation is followed at once; words alone help only if it can be seen where the host is
-assert k.write("", "SessionInvite") == [RU["coming"]] and k.did == [("join", str(len(k.box) - 1))]
+assert k.write("", "SessionInvite") == [RU["idle"]] and k.did == [("join", str(len(k.box) - 1))]
 for text in ("приходи ко мне", "Камень, заходи в мой мир", "иди ко мне", "приглашаю тебя к себе"): assert k.write(text) == [RU["ask me"]] and k.did == [("join", None)], text
-k.seen = True; assert k.write("come to my world") == [EN["coming"]] and k.write("иди домой") == [RU["going"]] and k.did == ["home Stone Home"]
+k.seen = True; assert k.write("come to my world") == [EN["idle"]] and k.write("иди домой") == [RU["going"]] and k.did == ["home Stone Home"]
 guest = {"focusedWorld": "Чужой", "worlds": [{"name": "Чужой", "isAuthority": False}, {"name": "Stone Home", "isAuthority": True}]}
 k.did.clear(); k.there = ["U-Kamen", "U-Host"]; k.visit(k.t, guest); k.visit(k.t + 900, guest); assert k.away and not k.did, "with the host he stays"
 k.there = ["U-Kamen", "U-Other"]; k.visit(k.t + 901, guest); k.visit(k.t + 1000, guest); assert not k.did; k.visit(k.t + 1100, guest); assert k.did == ["home Stone Home"], "never alone among strangers"
@@ -126,7 +135,7 @@ assert not two.write("перезапустись", ago=0) == [] and two.did == [
 two.box.append({"id": "o", "type": "Text", "text": "перезапусти Resonite", "sent": contact.stamp(two.t + 1)}); two.t += 2000; assert not two.go() and not two.did
 
 # the computer: only after a «да», and that holds for the next message alone
-assert k.write("перезагрузи компьютер") == [RU["sure"]] and not k.wants_reboot; k.write("нет"); assert k.write("да") == [RU["help"]] and not k.wants_reboot
+assert k.write("перезагрузи компьютер") == [RU["sure"]] and not k.wants_reboot; k.write("нет"); assert not k.write("да") and not k.wants_reboot
 k.write("reboot your PC"); assert k.sent == [EN["sure"]] and k.write("yes") == [EN["reboot"]] and k.wants_reboot; k.wants_reboot = None
 
 # the update

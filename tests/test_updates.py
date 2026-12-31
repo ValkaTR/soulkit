@@ -74,7 +74,7 @@ RU, EN = contact.SAYS["ru"], contact.SAYS["en"]; k = test_contact.Played(); k.go
 out = k.write("обновись"); assert "Можно обновить движок до v1.0 + 7 · 02.01.2027. Что нового: Гуглю; Помню вещи" in out[0] and out[1] == RU["which"], out; assert k.write("и то и то") == [RU["update all"]] and not k.both and k.did == ["fetch"] and k.wants_engine == "engine new" and not k.outcome, "Resonite was fresh, so only the engine"
 k.wants_engine = None; k.words = "ready"; k.write("any updates?"); assert k.sent[1] == EN["which"]; assert k.write("both") == [EN["update all"]] and k.wants_nap and k.both; k.wants_nap = None; k.both = False
 assert k.write("обнови движок") == [RU["engine new"]] and k.wants_engine == "engine new"; k.wants_engine = None; now_.update(newer=""); assert k.write("обнови движок") == [RU["engine fresh"] + V["used"]] and not k.wants_engine
-for t, q, what in (("выключи компьютер", "sure poweroff", "poweroff"), ("закрой Resonite", "sure off", "off"), ("выключи движок", "sure engine off", "engine off")): assert k.write(t) == [RU[q]] and k.write("нет") == [RU["help"]] and k.write("да") == [RU["help"]]; k.write(t); assert k.write("да") == [RU[what]]
+for t, q, what in (("выключи компьютер", "sure poweroff", "poweroff"), ("закрой Resonite", "sure off", "off"), ("выключи движок", "sure engine off", "engine off")): assert k.write(t) == [RU[q]] and k.write("нет") == [RU["no"]] and not k.write("да"); k.write(t); assert k.write("да") == [RU[what]]
 assert k.wants_engine == "engine off" and k.wants_reboot and k.state["off"]; k.wants_engine = k.wants_reboot = None; k.keep(off=False)
 assert k.write("перезапусти движок") == [RU["engine"]] and k.wants_engine == "engine"; k.wants_engine = None
 assert k.write("перейди на стабильную ветку") == [RU["stable"] + RU["engine fresh"] + V["used"]] and R.note("branch") == "stable"
@@ -91,5 +91,5 @@ assert not seen(0, "Парк", "Парк") and not seen(10, "Дом", "Парк"
 assert not seen(850, "Парк", "Парк") and not seen(860, "Дом", "Парк") and not seen(1700, "Дом", "Парк"), "he was there again: it begins anew"
 assert seen(1761, "Дом", "Парк") == [("world_leave", "Парк")] and "закрыт" in tidied[-1] and not seen(1770, "Дом") and not k.left
 k.ask = lambda *a, **b: None; seen(0, "Дом", "Парк"); seen(901, "Дом", "Парк"); assert "McpLink" in tidied[-1]; k.how["tidy_minutes"] = 0; k.left.clear(); seen(0, "Дом", "Парк"); n = len(tidied); seen(9999, "Дом", "Парк"); assert len(tidied) == n
-assert [n for n, *_ in metrics.board(types.SimpleNamespace(read=lambda: []))] == ["SoulKIT", "Стабильная", "Разработка"]
+assert [n for n, *_ in metrics.board(types.SimpleNamespace(read=lambda: []))] == ["SoulKIT", "Стабильная", "Разработка", "Ум (текст)", "Глаза", "Голос", "Слух"]
 print("UPDATES OK")

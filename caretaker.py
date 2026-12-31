@@ -17,25 +17,26 @@ def say(*a):
     print(f"[{datetime.datetime.now():%H:%M:%S}] смотритель:", *a, flush=True)
 
 
-def ask(tool, **args):
-    """An answer of the mod, or None while Resonite or the world is not ready."""
+def ask(tool, _limit=20, **args):
+    """An answer of the mod, or None while Resonite or the world is not ready, or after so many seconds."""
     q = {"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": tool, "arguments": args}}
     try:
         r = urllib.request.Request(URL, json.dumps(q).encode(), {"Content-Type": "application/json"})
-        a = json.load(urllib.request.urlopen(r, timeout=20))["result"]
+        a = json.load(urllib.request.urlopen(r, timeout=_limit))["result"]
         return None if a.get("isError") else json.loads(a["content"][0]["text"])
     except (OSError, ValueError, KeyError, IndexError, TypeError):
         return None
 
 
 def world(own=False, host=None):
-    """The world in front, once its owner stands in it. own: only one that this Resonite hosts, or one where the host with this id is too: there he has been invited."""
+    """The world in front, once its owner stands in it. own: only one that this Resonite hosts, or one where the host is too, or the friend who has invited them. host: their id, or several."""
+    host = {host} if isinstance(host, str) else {x for x in host or () if x}
     info = ask("session_info") or {}
     name = info.get("focusedWorld")
     if own and name in NOT_HIS:
         return None
     there = (ask("users", world=name) or {}).get("users", []) if name else []
-    if own and not any(x["name"] == name and x.get("isAuthority") for x in info.get("worlds") or ()) and not (host and any(u.get("id") == host for u in there)):
+    if own and not any(x["name"] == name and x.get("isAuthority") for x in info.get("worlds") or ()) and not any(u.get("id") in host for u in there):
         return None
     me = [u for u in there if u.get("isLocal")]
     return name if me and me[0].get("headPosition") else None
@@ -135,7 +136,11 @@ class Caretaker:
                 self.keeper.wants_engine = None
                 if wish == "engine new":
                     renewed()
-                return ANEW if wish != "engine off" else 0
+                if wish != "engine off":
+                    return ANEW
+                code = 0
+            if code == OVER and self.keeper:  # nobody sits at his computer to start him again: his engine is off, but the keeper goes on listening
+                code = 0
             if code == NEWER and not self.end.is_set():
                 renewed()
                 return ANEW
@@ -153,7 +158,7 @@ class Caretaker:
                 if getattr(self.keeper, "wish", None) and not self.end.is_set():  # a button on his board
                     if self.keeper.wish == "engine new":
                         renewed()
-                    return ANEW if self.keeper.wish != "engine off" else 0
+                    return ANEW
                 if self.keeper.wants_reboot and not self.end.is_set():
                     self.keeper.reboot()
                     continue
@@ -200,7 +205,10 @@ class Caretaker:
                         keys = False
                         if not nest.root:
                             return False
-                if (wish := board.look()) and not switched(wish):
+                wish = board.look()
+                if wish == "wake":
+                    woken = True
+                elif wish and not switched(wish):
                     say({"engine": "начинаю заново", "engine new": "смотрю, есть ли новая версия", "engine off": "выключаюсь"}.get(wish, wish))
                     if wish == "engine new":
                         renewed()

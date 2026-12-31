@@ -14,15 +14,15 @@ E.both = types.SimpleNamespace(speaking=lambda who: who in speaks); E.eyes = typ
 press = lambda k, who=KOT: E.barred(None, who, k)
 E.guard(); assert not any(map(press, (*live.SENDS, live.SNAP_VOICE)))  # she is free
 busy[0] = True; E.guard(); assert bars == [False, True] and all(map(press, (*live.SENDS, live.SNAP_VOICE))) and not stopped and noted == [live.eyes.WAIT] * 2  # the second click of a double click stops nobody
-assert not any(map(press, (live.CAMERA, live.PLATE, live.CHAT, live.SLEEP, live.LANG, live.GAZE)))
+assert not any(map(press, (live.CAMERA, live.PLATE, live.CHAT, live.LANG, live.GAZE)))
 E.since -= live.TWICE; assert press(live.ADD) and not stopped and press(live.SEND, MILA) and stopped == [MILA]
 speaks.append(KOT); assert all(map(press, (live.TALK, live.TELL, live.SHOW, live.SNAP_VOICE)))  # who began before her answer cannot send it now either: first «Стоп»
 busy[0] = False; E.guard(); assert press(live.SEND) and not press(live.TALK) and stopped == [MILA]; E.since -= live.LATE; assert not press(live.SEND)  # «Стоп» a moment too late sends nothing
 
 # while she records only the button that ends it is open, and what is written stays; the camera's own shutter is open to the one who speaks alone
 rec[0] = {live.TALK}; speaks.clear(); assert all(press(k) for k in (*live.PANEL, live.SNAP_VOICE) if k != live.TALK) and not press(live.TALK) and not press(live.TOUCH) and not press(live.BACK) and noted[-1] == live.eyes.HEARS
-rec[0] = {live.TALK, live.SHOW, live.SNAP_VOICE}; speaks.append(KOT); assert not press(live.SHOW) and not press(live.SNAP_VOICE) and press(live.SHOW, MILA) and press(live.SLEEP)
-busy[0] = True; E.guard(); E.since -= live.TWICE; assert press(live.TALK) and press(live.SLEEP) and press(live.SEND) and stopped == [MILA, KOT]; busy[0], rec[0] = False, None; E.guard()  # both at once: only «Стоп»
+rec[0] = {live.TALK, live.SHOW, live.SNAP_VOICE}; speaks.append(KOT); assert not press(live.SHOW) and not press(live.SNAP_VOICE) and press(live.SHOW, MILA) and press(live.LANG)
+busy[0] = True; E.guard(); E.since -= live.TWICE; assert press(live.TALK) and press(live.LANG) and press(live.SEND) and stopped == [MILA, KOT]; busy[0], rec[0] = False, None; E.guard()  # both at once: only «Стоп»
 
 # the console is told which press of «Говорить» begins and which one ends
 def pressed_(k, before, after):

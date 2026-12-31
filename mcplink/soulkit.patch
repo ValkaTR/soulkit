@@ -211,17 +211,18 @@ index 44f2237..fe9a34f 100644
      private static void Add(ToolDef def)
 diff --git a/Source/ToolsContacts.cs b/Source/ToolsContacts.cs
 new file mode 100644
-index 0000000..be48ada
+index 0000000..d251775
 --- /dev/null
 +++ b/Source/ToolsContacts.cs
-@@ -0,0 +1,188 @@
+@@ -0,0 +1,355 @@
 +// ################################################################################################
 +// ##  LOCAL MODIFICATION - this whole file is new, it is not part of upstream McpLink.
 +// ##
 +// ##  What:  contact_messages / _send / _invite / _join / _leave - the chat with ONE named contact
 +// ##         of the account that is logged in here, invitations in both directions, and the way home; world_leave (2026-12-31), one world less in the memory.
++// ##         contact_news / _state / _befriend / _hear / _say (2026-12-31): what friends write, friend requests, voice messages.
 +// ##  Why:   so that the host can write to a character from the Contacts tab: "invite me",
-+// ##         "restart". Never lists contacts; whoever asks has to know the user id already.
++// ##         "restart". Never lists contacts: contact_news names only those who have written, or who ask to be friends.
 +// ##  For:   SoulKIT
 +// ##  AI:    written by Claude Opus 5.6 (Anthropic) in Claude Code
 +// ##  Date:  2026-12-30
@@ -229,6 +230,7 @@ index 0000000..be48ada
 +
 +using System.Globalization;
 +using System.Text.Json.Nodes;
++using Elements.Assets;
 +using FrooxEngine;
 +using SkyFrost.Base;
 +using MessageType = SkyFrost.Base.MessageType;
@@ -243,6 +245,7 @@ index 0000000..be48ada
 +    public static void Register(Action<ToolDef> add)
 +    {
 +        const string who = "\"user\":{\"type\":\"string\",\"description\":\"Id of an accepted contact, U-...\"}";
++        const string any = "\"user\":{\"type\":\"string\",\"description\":\"Id of a user, U-...\"}";
 +
 +        add(new ToolDef("contact_messages",
 +            "The newest chat messages one contact has sent to this account, oldest first, and whether that contact is online.",
@@ -263,13 +266,7 @@ index 0000000..be48ada
 +                var list = new JsonArray();
 +                foreach (var m in all.Where(m => m.SenderId == id && m.SendTime > after)
 +                             .OrderBy(m => m.SendTime).TakeLast(Math.Clamp(OptInt(args, "limit", 20), 1, 100)))
-+                    list.Add(new JsonObject
-+                    {
-+                        ["id"] = m.Id,
-+                        ["type"] = m.MessageType.ToString(),
-+                        ["text"] = m.MessageType == MessageType.Text ? m.Content : null,
-+                        ["sent"] = m.SendTime.ToUniversalTime().ToString("O", CultureInfo.InvariantCulture),
-+                    });
++                    list.Add(Shown(m));
 +                if (OptBool(args, "markRead", false) && list.Count > 0)
 +                    talk.MarkAllRead();
 +                return new JsonObject { ["messages"] = list };
@@ -310,7 +307,7 @@ index 0000000..be48ada
 +        add(new ToolDef("contact_join",
 +            "Go to where one contact is: into the session of an invitation they sent (message), or, without one, into the " +
 +            "session their status shows, or of an invitation not older than ten minutes. The worlds that are open here stay open.",
-+            $"{{\"type\":\"object\",\"properties\":{{{WorldProp},{who},\"message\":{{\"type\":\"string\",\"description\":\"Id of the invitation.\"}}}},\"required\":[\"user\"]}}",
++            $"{{\"type\":\"object\",\"properties\":{{{WorldProp},{who},\"message\":{{\"type\":\"string\",\"description\":\"Id of the invitation.\"}},\"dry\":{{\"type\":\"boolean\",\"default\":false,\"description\":\"Only say whether it could be done.\"}}}},\"required\":[\"user\"]}}",
 +            args =>
 +            {
 +                RequireWrites();
@@ -329,7 +326,9 @@ index 0000000..be48ada
 +                }
 +                var urls = info?.GetSessionURLs().ToList();
 +                if (urls == null || urls.Count == 0)
-+                    return new JsonObject { ["joined"] = false };
++                    return new JsonObject { ["joined"] = false, ["can"] = false };
++                if (OptBool(args, "dry", false))
++                    return new JsonObject { ["joined"] = false, ["can"] = true, ["name"] = info!.Name };
 +                WorldRunner.Run(Userspace.UserspaceWorld, () =>
 +                {
 +                    Userspace.OpenWorld(new WorldStartSettings
@@ -383,22 +382,190 @@ index 0000000..be48ada
 +                    return new JsonObject { ["left"] = 1 };
 +                });
 +            }));
++
++        add(new ToolDef("contact_news",
++            "What accepted contacts have sent to this account since a moment, oldest first, and who asks to become a contact. " +
++            "Names nobody else: contacts who are silent are not listed.",
++            $"{{\"type\":\"object\",\"properties\":{{{WorldProp}," +
++            "\"after\":{\"type\":\"string\",\"description\":\"Only messages sent later than this UTC time, ISO 8601.\"}," +
++            "\"except\":{\"type\":\"array\",\"items\":{\"type\":\"string\"},\"description\":\"Users whose messages are left out and stay unread.\"}," +
++            "\"limit\":{\"type\":\"integer\",\"default\":30,\"description\":\"1-100.\"}," +
++            "\"markRead\":{\"type\":\"boolean\",\"default\":false}},\"required\":[\"after\"]}",
++            args =>
++            {
++                var cloud = Cloud();
++                DateTime after = DateTime.Parse(RequireString(args, "after"), CultureInfo.InvariantCulture,
++                    DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal);
++                var except = (args["except"] as JsonArray)?.Select(x => x?.ToString()).ToHashSet() ?? new HashSet<string?>();
++                var found = new List<(string Name, Message Message)>();
++                var requests = new JsonArray();
++                var people = new List<Contact>();
++                cloud.Contacts.GetContacts(people);
++                foreach (var c in people)
++                {
++                    if (c.IsContactRequest)
++                        requests.Add(new JsonObject { ["user"] = c.ContactUserId, ["name"] = c.ContactUsername });
++                    if (c.IsSelfContact || except.Contains(c.ContactUserId) || !cloud.Contacts.IsContact(c.ContactUserId, mutuallyAccepted: true))
++                        continue;
++                    var all = new List<Message>();
++                    cloud.Messages.GetUserMessages(c.ContactUserId).GetMessages(all);
++                    found.AddRange(all.Where(m => m.SenderId == c.ContactUserId && m.SendTime > after).Select(m => (c.ContactUsername, m)));
++                }
++                var list = new JsonArray();
++                foreach (var (name, m) in found.OrderBy(x => x.Message.SendTime).Take(Math.Clamp(OptInt(args, "limit", 30), 1, 100)))
++                {
++                    var o = Shown(m);
++                    o["user"] = m.SenderId;
++                    o["name"] = name;
++                    list.Add(o);
++                    if (OptBool(args, "markRead", false))
++                        cloud.Messages.GetUserMessages(m.SenderId).MarkAllRead();
++                }
++                return new JsonObject { ["messages"] = list, ["requests"] = requests };
++            }));
++
++        add(new ToolDef("contact_state",
++            "How one user stands to this account: friend (accepted by both), asks (their request waits here), asked (ours waits there), " +
++            "ignored, blocked or none.",
++            $"{{\"type\":\"object\",\"properties\":{{{WorldProp},{any}}},\"required\":[\"user\"]}}",
++            args => new JsonObject { ["state"] = State(Cloud(), RequireString(args, "user")) }));
++
++        add(new ToolDef("contact_befriend",
++            "Accept the friend request of one user, or send them one. Refuses somebody who was ignored or blocked here by hand.",
++            $"{{\"type\":\"object\",\"properties\":{{{WorldProp},{any},\"name\":{{\"type\":\"string\"}}}},\"required\":[\"user\"]}}",
++            args =>
++            {
++                RequireWrites();
++                var cloud = Cloud();
++                string id = RequireString(args, "user");
++                string state = State(cloud, id);
++                if (id == cloud.CurrentUserID || state is "ignored" or "blocked")
++                    throw new InvalidOperationException("Not with this user: " + state);
++                if (state is "friend" or "asked")
++                    return new JsonObject { ["state"] = state, ["changed"] = false };
++                Task<bool> adding;
++                if (cloud.Contacts.GetContact(id) is { } known)
++                    adding = cloud.Contacts.AddContact(known);
++                else
++                {
++                    var asking = cloud.Users.GetUser(id);
++                    if (!asking.Wait(TimeSpan.FromSeconds(15)) || !asking.Result.IsOK)
++                        throw new ArgumentException("There is no such user");
++                    adding = cloud.Contacts.AddContact(id, asking.Result.Entity.Username);
++                }
++                if (!adding.Wait(TimeSpan.FromSeconds(15)))
++                    throw new TimeoutException("The cloud does not answer");
++                return new JsonObject { ["state"] = adding.Result ? state == "asks" ? "friend" : "asked" : state, ["changed"] = adding.Result };
++            }));
++
++        add(new ToolDef("contact_hear",
++            "Save one voice message a contact has sent as a WAV file (mono, 16 bit).",
++            $"{{\"type\":\"object\",\"properties\":{{{WorldProp},{who},\"message\":{{\"type\":\"string\"}},\"path\":{{\"type\":\"string\"}}," +
++            "\"most\":{\"type\":\"integer\",\"default\":120,\"description\":\"Seconds; the rest is cut off.\"}},\"required\":[\"user\",\"message\",\"path\"]}",
++            args =>
++            {
++                RequireWrites();
++                var (cloud, id) = Contact(args);
++                string wanted = RequireString(args, "message");
++                var all = new List<Message>();
++                cloud.Messages.GetUserMessages(id).GetMessages(all);
++                var m = all.FirstOrDefault(m => m.Id == wanted && m.SenderId == id && m.MessageType == MessageType.Sound)
++                        ?? throw new ArgumentException("There is no such voice message");
++                var url = new Uri(m.ExtractContent<SkyFrost.Base.Record>().AssetURI);
++                var gather = Engine.Current.AssetManager.GatherAssetFile(url, 10f).AsTask();
++                if (!gather.Wait(TimeSpan.FromSeconds(40)) || gather.Result == null)
++                    throw new TimeoutException("The voice message could not be fetched");
++                using var input = File.OpenRead(gather.Result);
++                using var sound = new AudioX(input, ".ogg");
++                int channels = sound.ChannelCount;
++                int count = Math.Min(sound.SampleCount, sound.SampleRate * Math.Clamp(OptInt(args, "most", 120), 1, 600));
++                sound.EnsureFullyDecoded();
++                var raw = sound.RawSamples;
++                var mono = new short[count];
++                for (int i = 0; i < count; i++)
++                {
++                    float sum = 0;
++                    for (int c = 0; c < channels; c++)
++                        sum += raw[i * channels + c];
++                    mono[i] = (short)(Math.Clamp(sum / channels, -1f, 1f) * short.MaxValue);
++                }
++                string path = Path.GetFullPath(RequireString(args, "path"));
++                WriteWav(path, mono, sound.SampleRate);
++                return new JsonObject { ["path"] = path, ["seconds"] = Math.Round((double)count / sound.SampleRate, 1) };
++            }));
++
++        add(new ToolDef("contact_say",
++            "Send a sound file to one contact as a voice message.",
++            $"{{\"type\":\"object\",\"properties\":{{{WorldProp},{who},\"path\":{{\"type\":\"string\"}}}},\"required\":[\"user\",\"path\"]}}",
++            args =>
++            {
++                RequireWrites();
++                var (cloud, id) = Contact(args);
++                var talk = cloud.Messages.GetUserMessages(id);
++                using var file = new AudioX(Path.GetFullPath(RequireString(args, "path")));
++                file.EnsureFullyDecoded();
++                var clip = new AudioX(file.RawSamples, file.Channels, file.SampleRate);  // forgets how the file was packed: the engine packs it as a voice message
++                return Sent(Task.Run(async () =>
++                {
++                    var data = await talk.CreateSoundMessage(Engine.Current, clip);
++                    if (data == null)
++                        return false;
++                    await data.uploadTask;
++                    return await talk.SendMessage(data.message);
++                }), 60);
++            }));
++    }
++
++    private static EngineSkyFrostInterface Cloud()
++    {
++        var cloud = Engine.Current.Cloud;
++        if (cloud.CurrentUser == null)
++            throw new InvalidOperationException("Nobody is logged in here");
++        return cloud;
++    }
++
++    private static JsonObject Shown(Message m) => new()
++    {
++        ["id"] = m.Id,
++        ["type"] = m.MessageType.ToString(),
++        ["text"] = m.MessageType == MessageType.Text ? m.Content : null,
++        ["sent"] = m.SendTime.ToUniversalTime().ToString("O", CultureInfo.InvariantCulture),
++    };
++
++    private static string State(EngineSkyFrostInterface cloud, string id)
++    {
++        var c = cloud.Contacts.GetContact(id);
++        return c == null ? "none"
++            : c.ContactStatus == ContactStatus.Blocked ? "blocked"
++            : c.ContactStatus == ContactStatus.Ignored ? "ignored"
++            : c.IsContactRequest ? "asks"
++            : cloud.Contacts.IsContact(id, mutuallyAccepted: true) ? "friend"
++            : c.ContactStatus == ContactStatus.Accepted ? "asked" : "none";
++    }
++
++    private static void WriteWav(string path, short[] mono, int rate)
++    {
++        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
++        using var w = new BinaryWriter(File.Create(path));
++        w.Write("RIFF"u8); w.Write(36 + 2 * mono.Length); w.Write("WAVEfmt "u8);
++        w.Write(16); w.Write((short)1); w.Write((short)1); w.Write(rate); w.Write(2 * rate); w.Write((short)2); w.Write((short)16);
++        w.Write("data"u8); w.Write(2 * mono.Length);
++        foreach (short s in mono)
++            w.Write(s);
 +    }
 +
 +    private static (EngineSkyFrostInterface, string) Contact(JsonObject args)
 +    {
 +        string id = RequireString(args, "user");
-+        var cloud = Engine.Current.Cloud;
-+        if (cloud.CurrentUser == null)
-+            throw new InvalidOperationException("Nobody is logged in here");
++        var cloud = Cloud();
 +        if (!cloud.Contacts.IsContact(id, mutuallyAccepted: true))
 +            throw new ArgumentException("Not an accepted contact");
 +        return (cloud, id);
 +    }
 +
-+    private static JsonObject Sent(Task<bool> sending)
++    private static JsonObject Sent(Task<bool> sending, int seconds = 15)
 +    {
-+        if (!sending.Wait(TimeSpan.FromSeconds(15)))
++        if (!sending.Wait(TimeSpan.FromSeconds(seconds)))
 +            throw new TimeoutException("The cloud does not answer");
 +        return new JsonObject { ["sent"] = sending.Result };
 +    }

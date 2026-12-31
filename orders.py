@@ -27,13 +27,15 @@ KINDS = {k: re.compile(x) for k, x in {
     "branch": r"ветк\w+|ветвь|канал\w?|branch|channel",
     "news": r"обновлени\w+|апдейт\w{0,2}|верси[юияей]\w?|updates|versions?|release",
     "go": r"перейди|переключи(?:сь)?|вернись|смени|останься|оставайся|switch|go|change|move|stay|return",
-    "not": r"не|никогда|don'?t|dont|never|stop|перестань|хватит",
+    "not": r"не|никогда|don'?t|dont|not|never|stop|перестань|хватит",
     "filler": r"пожалуйста|плиз|пж|ка|ну|давай(?:те)?|можешь|можете|можно|ты|теперь|сейчас|прямо|скорее|быстро|быстренько|эй|слушай|окей|ок|а|и|тогда|сво[йюеё]\w?|тво[йюеё]\w?|мой|моего|мо[её]|весь|целиком|полностью|на|до|к|для|в|у|тебя|меня|с|ещё|еще|раз|заново|проверь|посмотри|поставь|установи|скачай|есть|там|хочу|нужно|надо|хорошо|будь|добра|"
               r"please|pls|now|just|hey|ok|okay|can|could|would|will|you|your|the|my|a|an|to|for|of|and|check|if|there|is|are|any|install|get|download|do|it|let'?s|want|i|need|again|right|quickly|whole|of|in|completely"}.items()}
 TOGETHER = [(re.compile(a), b) for a, b in ((r"\bshut (?:yourself )?down\b", "shutdown"), (r"\b(?:turn|power|switch) (yourself |)off\b", r"\1 turnoff"), (r"\b(?:turn|power|switch) on\b", "turnon"), (r"\bturn\b(.{0,30})\boff\b", r"turnoff \1"), (r"\bturn\b(.{0,30})\bon\b", r"turnon \1"), (r"\bshut\b(.{0,30})\bdown\b", r"turnoff \1"),
                                               (r"\bbleeding[- ]edge\b", "bleedingedge"), (r"\bauto[- ]?updat(?:es?|ing)\b", "autoupdate"), (r"\b(?:all )?by (?:your|it)self\b|\bon your own\b", "autoself"), (r"\bавто[- ]обновлени", "автообновлени"), (r"\bсо?у?л[- ]кит", "соулкит"), (r"\bsoul[- ]kit\b", "soulkit"),
                                               (r"\b(?:и )?то,? и (?:то|другое)\b", "оба"))]
 LONGEST = 120  # letters
+POLITE = r"(?:пожалуйста|плиз|ну|давай|а|теперь|сейчас|уже|всё|все|тогда|пора|можешь|ты|и|спокойной ночи|доброй ночи|сладких снов|please|now|ok|okay|you can|can|could|you|time to|it's|its|and|good night|sweet dreams|so|then)"
+SLEEP = re.compile(rf"(?:{POLITE} )*(?:усни|уснуть|засни|засыпай|заснуть|спи|поспи|спать|(?:иди|ложись|отправляйся|марш) (?:уже )?(?:спать|поспать|баиньки|в кроватку)|(?:go to|fall) (?:sleep|bed)|(?:go )?(?:get|take) (?:some|a) (?:sleep|nap)|fall asleep|go to sleep|sleep)(?: {POLITE})*")
 NO = re.compile(r"^\W*(?:нет|не\b|no\b|nope|отмена|отбой|потом|позже|cancel|later|stop|стоп|never)", re.I)
 YES = re.compile(r"^\W*(?:да|ага|угу|точно|давай|конечно|yes|yeah|yep|sure|ok|okay|do it|go ahead)\b", re.I)
 VERSIONS = re.compile(r"\bверси[яюиейо]|обновлени|обновил|что (?:у тебя |в тебе )?нового\b|soulkit|соулкит|движ(?:ок|ка)\b|\bversion|\bupdate|what'?s new|\bengine\b", re.I)  # talk about it, for the note
@@ -63,14 +65,25 @@ def kinds(text, names=()):
     return out - {"filler"}
 
 
+def sleeps(text, names=()):
+    """«Усни», «Душа, иди спать»: nothing else may be in the message. «Спокойной ночи» alone is only a kind word, for people say it to each other as well."""
+    text = re.sub(r"<[^>]*>", "", str(text or "")).casefold().strip()
+    stems = [n.casefold()[:max(3, len(n) - 1)] for n in names if len(n) > 2]
+    words = [w for w in re.findall(r"[\w'-]+", text) if not any(w.startswith(s) for s in stems)]
+    return len(text) <= LONGEST and not text.endswith("?") and bool(SLEEP.fullmatch(" ".join(words)))
+
+
 def asked(text, names=()):
     """What this message orders, or None:
+      sleep                                       good night: she writes her diary and sleeps
       engine | engine new | engine off            her own program, SoulKIT: anew, updated, ended
       restart | off | on | update                 Resonite
       reboot | poweroff                           the computer
       which | both                                an update, without saying of what; of everything
       branch stable | branch latest               which versions of SoulKIT she takes
       auto WHAT on | auto WHAT off | auto status  updates without being asked; WHAT: engine, resonite, both, or ? if it was not said"""
+    if sleeps(text, names):
+        return "sleep"
     k = kinds(text, names)
     if not k:
         return None
@@ -99,6 +112,22 @@ def asked(text, names=()):
         if verb in verbs:
             return computer if "computer" in k else resonite if what == "resonite" else engine if what or itself else None
     return None
+
+
+FRIENDS = re.compile(r"\bзаявк\w*|\bавтопри[её]м\w*|\bзапрос\w* (?:в друзья|дружб\w+)|\bfriend requests?\b", re.I)
+TAKES = re.compile(r"\bпринима\w+|\bодобря\w+|\bвключ\w+|\bвыключ\w+|\bотключ\w+|автопри[её]м|\baccept\w*|\bapprov\w+|\benable|\bdisable|\bturn (?:on|off)|\bauto", re.I)
+TAKE = re.compile(r"\bприми(?:те)?\b|\baccept (?:the|this|that|all|my|his|her|their)\b", re.I)
+NOT = re.compile(r"\bне\b|\bхватит|\bперестань|\bпрекрати|\bвыключ|\bотключ|\bdon'?t|\bnot\b|\bnever\b|\bникогда\b|\bstop\b|\bdisable|\bturn off|\bno longer", re.I)
+
+
+def friends(text):
+    """Friend requests in the Contacts tab: "friends on" (accept them by yourself), "friends off", "friends take" (those that wait now), "friends status", or None."""
+    text = str(text or "")
+    if len(text) > LONGEST or not FRIENDS.search(text) or not (TAKES.search(text) or TAKE.search(text)):
+        return None
+    if text.rstrip(" )").endswith("?"):
+        return "friends status"
+    return "friends take" if TAKE.search(text) and not NOT.search(text) else "friends off" if NOT.search(text) else "friends on"
 
 
 def picks(text):

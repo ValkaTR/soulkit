@@ -7,7 +7,7 @@ Without Resonite (with the McpLink mod), or with --console, she lives in the ter
 She can only chat: nothing said to her is ever run as a command.
 """
 import argparse, contextlib, datetime, json, math, os, pathlib, queue, random, re, signal, subprocess, sys, threading, time, traceback, types, urllib.error, urllib.request
-import album, around, avatar, bedside, blank, board, body, calculator, care, caretaker, character, chat, compass, console, epic, eyes, facts, flash, font, forget, formula, gaze, grim, growth, hands, hologram, homeworld, keeper, letters, lids, listen, master, metrics, mind, mini, models, mouth, musicbox, names, orders, pages, places, roam, papers, people, plate, plot, reminders, renew, showing, sulk, teacher, teleport, things, together, tongue, turntable, wakes, wiki, junk
+import album, around, avatar, bedside, blank, board, body, calculator, care, caretaker, character, chat, compass, console, contact, epic, errand, eyes, facts, flash, font, forget, formula, friends, gaze, grim, growth, hands, hologram, homeworld, keeper, letters, lids, listen, master, metrics, mind, mini, models, mouth, musicbox, names, orders, pages, places, roam, papers, people, plate, plot, reminders, renew, showing, sulk, teacher, teleport, things, together, tongue, turntable, wakes, wiki, junk
 from trouble import trouble
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -15,14 +15,15 @@ URL = "http://localhost:7357/mcp"
 NAME = "Soul Spirit"  # see dress()
 WORKS = {"calculate": "Считаю на калькуляторе...", "roll": "Бросаю кости...", "row": "Составляю ряд...", "remember": "Вспоминаю...", "picture_info": "Изучаю картинку...", "formula": "Пишу формулы на доске...", "plot": "Рисую график...", "ask_claude": "Зову Claude на помощь...", "wikipedia": "Ищу в Википедии...", "web_search": "Гуглю...", "watch": "Завожу секундомер...", "story": "Открываю книгу историй...", "change_size": "Меняю размер...", "pass_on": "Записываю, что передать...", "look_around": "Оглядываюсь...", "wake_skill": "Вспоминаю, что я умею...", "look_at_plate": "Смотрю на тарелку...", "inventory": "Роюсь в инвентаре...", "read_manual": "Листаю инструкцию..."}  # what the bubble says while she uses a tool: see waits()
 SEND, SHOW, CAMERA, SWITCH, SLEEP, FORGET, BACK, FORTH, CLOSE, TALK, TOUCH, PLATE, CHAT, ADD, REPLY, AROUND, LANG, TELL, GAZE, SNAP_VOICE, HOLD, TIMER, FLASH, MIRROR, MINI, METRICS, RESTART, REBOOT, UPDATE, ENGINE, ENGINE_OFF, RESTART_OFF, REBOOT_OFF, ENGINE_NEW, ENGINE_BRANCH, ENGINE_AUTO = 100, 101, 4, 1, 2, 3, 5, 6, 7, 8, 9, 10, 12, 103, 104, 13, 14, 15, 16, 105, 17, 106, 107, 108, 109, 18, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39  # 20 to 26 belong to board.py
-POWER = {ENGINE: "engine", ENGINE_NEW: "engine new", ENGINE_BRANCH: "engine branch", ENGINE_AUTO: "engine auto", ENGINE_OFF: "engine off", RESTART: "restart", RESTART_OFF: "off", UPDATE: "update", REBOOT: "reboot", REBOOT_OFF: "poweroff"}  # the buttons on the board of metrics.py that one has to hold, and what each asks for
+POWER = {SLEEP: "sleep", ENGINE: "engine", ENGINE_NEW: "engine new", ENGINE_BRANCH: "engine branch", ENGINE_AUTO: "engine auto", ENGINE_OFF: "engine off", RESTART: "restart", RESTART_OFF: "off", UPDATE: "update", REBOOT: "reboot", REBOOT_OFF: "poweroff"}  # the buttons on the board of metrics.py that one has to hold, and what each asks for
 LOOKS, QUIET = 6 * 3600, 1800  # seconds between two looks for a new version of SoulKIT; so long nobody has spoken to her: a good moment to take it
 LABELS = {SEND: "Отправить", TALK: "Говорить", TELL: "Говорить\nбез ответа", ADD: "Отправить без ответа", REPLY: "Ответь сейчас", CHAT: "Беседа\nавто", CAMERA: "Камера", PLATE: "Тарелка",
           AROUND: around.LISTEN, GAZE: "Сама смотрю\nвыкл", METRICS: metrics.BUTTON, ENGINE: "Перезапустить", ENGINE_OFF: "Выключить", ENGINE_NEW: "Обновить", ENGINE_BRANCH: "Ветка", ENGINE_AUTO: "Автообновление", RESTART: "Перезапустить", RESTART_OFF: "Выключить", UPDATE: "Обновить", REBOOT: "Перезагрузить", REBOOT_OFF: "Выключить", SLEEP: "Спокойной ночи", SWITCH: "Сменить ум", FORGET: "Забудь это"}  # as they stand on the panel at first
+WAKE = "Разбудить"  # what the button SLEEP says on the board of a sleeper
 REPLY_ON = "a4582c"
 AHEAD = 1.7  # metres in front of the host: there she appears
 SENDS = SEND, ADD, REPLY, TALK, TELL, SHOW, AROUND  # (SHOW is only on the camera) all that gives her something to answer: shut while she answers, and SEND is «Стоп» then
-PANEL = *SENDS, CHAT, CAMERA, PLATE, LANG, GAZE, SLEEP, SWITCH, FORGET  # all buttons of the panel: while she records, only the one that ends the recording is open
+PANEL = *SENDS, CHAT, CAMERA, PLATE, LANG, GAZE, SWITCH, FORGET  # all buttons of the panel: while she records, only the one that ends the recording is open
 HOLDS, GOES_ON, AGAIN = "Пауза", "Продолжить", "Повторить"  # the button HOLD in her bubble: the first two while she speaks, the third when she is silent
 HALT, HALTS, SENDING = "Стоп", "e0142c", "d2481c"
 TWICE = 1.5  # seconds: the second half of a double click on «Отправить» does not stop her
@@ -599,7 +600,7 @@ def build(w, real=True, ears=False, dish=False, lang=None, chatty=True, sees=Tru
     if chatty:
         buttons += [(LABELS[ADD], ADD, .03, y0, .335, y1, "3a4690"), (LABELS[REPLY], REPLY, .3475, y0, .6525, y1, REPLY_ON), (LABELS[CHAT], CHAT, .665, y0, .97, y1, VOICE_OFF)]
     y0, y1 = rows(high - 124 - low, 94)
-    wide = (.94 if ears or EXTRA else .6875) + .0125
+    wide = (.94 if ears or EXTRA or gauges and not lang else .6875) + .0125  # good night is on the board of metrics.py, or here if there is none
     buttons += [(t, v, .03 + k * wide / len(row), y0, .03 + (k + 1) * wide / len(row) - .0125, y1, c) for k, (t, v, c) in enumerate(row)]
     if EXTRA:
         z0, z1 = rows(high - 190, 160)
@@ -609,15 +610,19 @@ def build(w, real=True, ears=False, dish=False, lang=None, chatty=True, sees=Tru
         z0, z1 = rows(high - 114, 84) if ears else (y0, y1)
         left = .63 if ears else .73
         if lang:
-            buttons.append((tongues(lang), LANG, left, z0, left + .08, z1, VOICE_OFF))
+            buttons.append((tongues(lang), LANG, *((left, z0, left + .08) if not gauges else (.665 if ears else .73, z0, .97)), z1, VOICE_OFF))
             left += .095
-        buttons.append((LABELS[SLEEP], SLEEP, left, z0, .97, z1, "6a4fa0"))
+        if not gauges:
+            buttons.append((LABELS[SLEEP], SLEEP, left, z0, .97, z1, "6a4fa0"))
         if ears and dish:  # both of her ways to listen are needed for it
-            buttons += [(LABELS[AROUND], AROUND, .03, z0, .335, z1, around.DEAF), (LABELS[GAZE], GAZE, .3475, z0, .615, z1, VOICE_OFF)]
+            buttons += [(LABELS[AROUND], AROUND, .03, z0, .335, z1, around.DEAF), (LABELS[GAZE], GAZE, .3475, z0, .615 if not gauges else .6525 if lang else .97, z1, VOICE_OFF)]
     for t, v, x0, y0, x1, y1, c in buttons:
         rect(f"k{v}", "Language" if v == LANG else t, panel, x0, y0, x1, y1)
         add(f"k{v}", f"k{v}_i", "FrooxEngine.UIX.Image", Tint=col(c))
         add(f"k{v}", f"k{v}_b", "FrooxEngine.UIX.Button")
+        if v == SLEEP:  # fills up while it is held
+            rect(f"k{v}_f", "Fill", f"k{v}", 0, 0, .001, 1)
+            add(f"k{v}_f", f"k{v}_fi", "FrooxEngine.UIX.Image", Tint=col("d2641c"))
         text(f"k{v}_t", f"k{v}", t, col("ffffff"), 44)
         if v in PANEL:  # lies over the button while it is shut; so whoever paints it need not know
             rect(f"k{v}_v", "Veil", f"k{v}", 0, 0, 1, 1)
@@ -719,7 +724,7 @@ def wire(w, ids, field, shutter=None):
     if lasting:
         nodes.append({"id": "power", "type": core + "ValueSource<int>"})
         links.append(("power", "Source", "IValue<int>", field("power", "Value")))
-    pressed = [(v, f"k{v}_b") for v in (SEND, CAMERA, SWITCH, SLEEP, FORGET, TALK, TELL, PLATE, CHAT, ADD, REPLY, AROUND, LANG, GAZE, HOLD, METRICS, *POWER) if f"k{v}_b" in ids] + [(BACK, "back_b"), (FORTH, "forth_b"), (CLOSE, "close_b")] + ([(TOUCH, "skin_b")] if "skin_b" in ids else []) + ([(MINI, "mini_b")] if "mini_b" in ids else [])
+    pressed = [(v, f"k{v}_b") for v in (SEND, CAMERA, SWITCH, FORGET, TALK, TELL, PLATE, CHAT, ADD, REPLY, AROUND, LANG, GAZE, HOLD, METRICS, *POWER) if f"k{v}_b" in ids] + [(BACK, "back_b"), (FORTH, "forth_b"), (CLOSE, "close_b")] + ([(TOUCH, "skin_b")] if "skin_b" in ids else []) + ([(MINI, "mini_b")] if "mini_b" in ids else [])
     buttons = [*([("boop", ids["touch"], "booper")] if "touch" in ids else []), *((f"k{v}", ids[part], "chooser") for v, part in pressed)] if not shutter else [(v, b, "booper") if v == "boop" else (f"k{v}_{n}", b, "chooser") for n, (v, b) in enumerate(shutter)]  # two buttons may mean the same
     for b, comp, person in buttons:
         nodes += [{"id": b + "_ev", "type": node + "FrooxEngine.Interaction.ButtonEvents"}, {"id": b + "_who", "type": node + "ObjectWrite<FrooxEngineContext,User>"}]
@@ -801,7 +806,7 @@ class Life:
         self.both = together.Together(lambda: self.ears, lambda *a: self.send(*a))
         self.chat = chat.Chat(isk.cfg.get("chat", "авто") if isk.can("chat") else chat.MODES[-1], lambda: self.setting("chat_minutes", chat.MINUTES), isk.same)
         real = avatar.Avatar(w) if getattr(w, "host", None) is not None else None
-        (self.ids, self.body), self.mouth, self.quiet_at, self.asleep = build(w, ears=self.can_hear(), dish=self.can_taste(), lang=self.lang if len(self.selves) > 1 else None, chatty=isk.can("chat"), sees="vision" in isk.senses() or isk.mind != "ollama", user=real, gauges=(("Движок", (ENGINE, ENGINE_OFF)), ("Версия", (ENGINE_NEW, ENGINE_BRANCH, ENGINE_AUTO)), *((("Resonite", (RESTART, RESTART_OFF, *((UPDATE,) if isk.cfg["resonite"].get("update") else ()))), ("Система", (REBOOT, REBOOT_OFF))) if real and isk.cfg.get("resonite") else ())) if isk.has("metrics") else ()), None, 0, False  # quiet_at: without a voice, when her hands stop
+        (self.ids, self.body), self.mouth, self.quiet_at, self.asleep = build(w, ears=self.can_hear(), dish=self.can_taste(), lang=self.lang if len(self.selves) > 1 else None, chatty=isk.can("chat"), sees="vision" in isk.senses() or isk.mind != "ollama", user=real, gauges=(("Сон", (SLEEP,)), ("Движок", (ENGINE, ENGINE_OFF)), ("Версия", (ENGINE_NEW, ENGINE_BRANCH, ENGINE_AUTO)), *((("Resonite", (RESTART, RESTART_OFF, *((UPDATE,) if isk.cfg["resonite"].get("update") else ()))), ("Система", (REBOOT, REBOOT_OFF))) if real and isk.cfg.get("resonite") else ())) if isk.has("metrics") else ()), None, 0, False  # quiet_at: without a voice, when her hands stop
         w.home = self.ids["root"], NAME
         self.rover = roam.Roam() if isk.cfg.get("roam") is True else None
         self.felt = self.body.slots.get("CenteredRoot") if real else None  # the body whose touches are felt, see together()
@@ -859,6 +864,7 @@ class Life:
             if n := facts.catch_up(mine.album):
                 print("сведения о файле записаны к старым картинкам:", n, flush=True)
             mine.hangs = bool(self.eyes)
+            mine.befriend = (lambda name, who: self.befriends(name, who)) if self.real else None
             mine.easel = lambda picture, title, change: self.gallery.pin(picture, title, change, plot.size(picture))
         self.know()
         if self.body:
@@ -1456,16 +1462,22 @@ class Life:
             return self.by_itself("engine", not renew.auto())
         if what == "engine new":
             return threading.Thread(target=self.renewal, args=(who,), daemon=True).start()
+        if what == "sleep":
+            return self.events.put((datetime.datetime.now().astimezone(), who, "good night", None))
         if what in ("engine", "engine off"):
-            self.tell("Перезапускаюсь. Сначала запишу дневник, вернусь через пару минут." if what == "engine" else "Выключаюсь совсем, только сначала запишу дневник. Включить меня снова можно будет только на компьютере, где я живу.", polite=True)
+            self.tell("Перезапускаюсь. Сначала запишу дневник, вернусь через пару минут." if what == "engine" else "Выключаю движок, только сначала запишу дневник. Тело останется здесь. Разбудить меня: нажать на меня и держать 3 секунды, или написать «проснись» в Контактах." if self.kept() else "Выключаюсь совсем, только сначала запишу дневник. Включить меня снова можно будет только на компьютере, где я живу.", polite=True)
             if self.mouth:
                 self.mouth.finish(12, patient=False)
-            self.ends = ANEW if what == "engine" else OVER
+            self.ends = ANEW if what == "engine" else 0 if self.kept() else OVER
             return self.events.put((datetime.datetime.now().astimezone(), who, "good night", None))
         self.tell("Закрываю Resonite, и он останется закрытым. Я не сплю и жду в консоли, оттуда его можно снова включить." if what == "off" else "Выключаю компьютер. Сначала запишу дневник. Включить его снова можно будет только кнопкой на нём самом." if what == "poweroff" else "Посмотрю, есть ли новая версия Resonite. Если есть, скачаю её, немного посплю и сам вернусь уже в новой." if what == "update" else "Обновляю и Resonite, и свой движок. Сначала запишу дневник, потом немного посплю и вернусь." if what == "update all" else "Включаю Resonite, это около минуты." if what == "on" else "Перезапускаю Resonite. Вернусь минуты через две." if what == "restart" else "Перезагружаю компьютер. Сначала запишу дневник, вернусь через несколько минут.", polite=True)
         if self.mouth:
             self.mouth.finish(12, patient=False)
         keeper.order(self.flesh.home, what)
+
+    def kept(self):
+        """Whether keeper.py looks after this character: then nothing ends for good, he only sleeps."""
+        return bool((self.isk.cfg.get("resonite") or {}).get("command"))
 
     def renewal(self, who):
         """Is there newer code? Then she says good night, caretaker.py puts it in place, and she wakes up with it."""
@@ -1586,6 +1598,18 @@ class Life:
             self.respawn()
             return True
         may, own, me = who.host or people.is_console(who), self.isk.cfg.get("resonite"), character.me
+        if who.host and own and not self.isk.stories.inside(self.isk.people.key(who), text):
+            if one := orders.friends(text):
+                if one == "friends status":
+                    one = "friends on" if keeper.state(self.flesh.home).get("friends", own.get("friends", True)) else "friends off"
+                else:
+                    keeper.order(self.flesh.home, one)
+                self.tell({"friends on": "Заявки в друзья принимаю без вопросов.", "friends off": "О каждой заявке в друзья сначала спрашиваю тебя, в Контактах.", "friends take": "Принимаю всех, кто сейчас просится в друзья."}[one], polite=True)
+                return True
+            if those := errand.plan(text, (*me.cases, me.latin)):
+                (self.steps, odd), self.asked_for = those, ("plan", time.time())
+                self.tell("Вот как понимаю задание: " + errand.told(self.steps, self.lang) + ("" if not odd else ". Остальное не понимаю и пропущу: " + ", ".join(odd)) + ". Всё верно? Скажи «да».", polite=True)
+                return True
         sure, self.asked_for = (self.asked_for, (None, 0)) if may else ((None, 0), self.asked_for)
         if sure[0] and time.time() - sure[1] < 120:
             if sure[0] in ("which", "auto on?", "auto off?"):
@@ -1598,6 +1622,10 @@ class Life:
                     else:
                         self.by_itself(one, sure[0] == "auto on?")
                     return True
+            elif keeper.YES.search(text) and sure[0] == "plan":
+                self.tell("Приступаю! Список записан, перезагрузку он переживёт.", polite=True)
+                keeper.write(pathlib.Path(self.flesh.home) / keeper.PLAN, json.dumps(self.steps, ensure_ascii=False))
+                return True
             elif keeper.YES.search(text):
                 self.renew(sure[0], who)
                 return True
@@ -1608,7 +1636,9 @@ class Life:
                 self.tell("Это может только мой хост.", polite=True)
                 return True
             return False
-        if what == "auto status":
+        if what == "sleep":  # no question: to wake her is easy
+            self.renew(what, who)
+        elif what == "auto status":
             self.tell(self.itself(), polite=True)
         elif what.startswith("auto"):
             _, which, on = what.split()
@@ -1630,7 +1660,7 @@ class Life:
             threading.Thread(target=self.offer, args=("engine" if what == "engine new" else None,), daemon=True).start()
         elif what in ("engine", "engine off"):
             self.asked_for = what, time.time()
-            self.tell("Перезапустить мой движок? Я запишу дневник и вернусь через пару минут. Скажи «да»." if what == "engine" else "Выключить меня совсем? Включить снова можно будет только на компьютере, где я живу. Скажи «да».", polite=True)
+            self.tell("Перезапустить мой движок? Я запишу дневник и вернусь через пару минут. Скажи «да»." if what == "engine" else "Выключить мой движок? Ум и голос выключатся, а моё тело останется здесь. Разбудить: нажать на меня и держать 3 секунды, или написать «проснись» в Контактах. Скажи «да»." if own else "Выключить меня совсем? Включить снова можно будет только на компьютере, где я живу. Скажи «да».", polite=True)
         elif not own or what == "update" and not self.resonite():
             self.tell("Этого я не могу: я живу в твоём Resonite, на твоём компьютере, и управляю только своим движком. Его я умею перезапустить, обновить и выключить.", polite=True)
         elif what == "on":
@@ -1644,6 +1674,9 @@ class Life:
 
     def ail(self, what, much):
         self.tell(metrics.complaint(what, much), polite=True)
+
+    def gotta_go(self):
+        self.tell("Мне пора телепортироваться, меня зовёт хост. Увидимся!", polite=False)
 
     def explain(self, t, what="", who=None):
         """What a button on her panel does, or did. It never takes away an answer that she is still saying or somebody may still be reading: the button shows its state by itself.
@@ -2132,12 +2165,15 @@ class Life:
         else:
             self.bubble(said, polite=True)
 
-    def pieces(self, said, who, signs, shows, shot=None, voice=None, group=False):
+    def pieces(self, said, who, signs, shows, shot=None, voice=None, group=False, alone=None):
         """Her answer as it comes, without the signs for the music box and for what she shows. Where her epic voice begins and ends stands a mark, see epic.py."""
         grand = epic.Signs()
-        for p in self.isk.say(said, who, self.whisper(who), album.encoded(shot["file"]) if shot else None, shot, voice, group):
+        for p in self.isk.say(said, who, self.whisper(who) if alone is None else alone, album.encoded(shot["file"]) if shot else None, shot, voice, group):
             yield grand.feed(shows.feed(signs.feed(p)))
         yield grand.feed(shows.feed(signs.feed("", final=True), final=True), final=True)
+
+    def befriends(self, name, who):
+        return friends.befriend(self, name, who)
 
     def bring(self, who, asked_for, wishes):
         """After her answer: show, play or take down what was asked for, or what she offers with a sign. Returns whether a sound begins."""
@@ -2485,6 +2521,8 @@ class Life:
             self.isk.aside += plate.note(lies)
             if lies["before"] and not lies.get("hidden") and not lies["before"].get("why"):
                 self.isk.dish = plate.tool(), lambda: self.plate.once_more(lies["before"])
+        wish_ = friends.likes(self, who) if here and self.real and not (aside or noted or shot or wish or asked_for or text == chat.NOW) else ""
+        self.isk.liking, self.isk.aside = bool(wish_), self.isk.aside + wish_
         if self.isk.talk and self.isk.talk[-1].get("cut"):
             self.isk.aside += "Твой прошлый ответ остановили командой «Стоп», и он оборвался. Это не обида и не ошибка. Сама его не договаривай, ответь на то, что говорят теперь.\n"
         if self.mouth and here and not aside and self.isk.can("epic") and epic.wanted(text):
@@ -3338,6 +3376,11 @@ class Life:
         if action == "door":
             self.leaving = True
             return True
+        if action == "letter":  # from the Contacts tab, see friends.py
+            self.letter(now, who, data)
+            return False
+        if self.real and not people.is_console(who) and action in ("send", "said", "show", "given", "boop"):
+            friends.talked(self.flesh.home)  # keeper.py asks before it takes him away from people
         if action == "said":  # spoken words are a message like any other
             action, data, voice = "add" if data.get("quiet") else "send", data["text"], data["voice"]
         if isinstance(data, dict) and isinstance(data.get("text"), str):
@@ -3349,6 +3392,28 @@ class Life:
             if lang := tongue.of(words, [who.name, character.me.name, character.me.latin, character.me.get("full_name", ""), *character.me.get("also", ())]):
                 self.become(lang)
         return self.handle(now, who, action, data, voice)
+
+    isk_error, steps = mind.MindError, []
+
+    def letter(self, now, who, d):
+        """Somebody has written in the Contacts tab, or sent a voice message. The self whose language it is answers, and then she is again whoever she was in the world."""
+        if d["kind"] == "Sound":
+            d = {**d, **friends.heard(self, d)}
+            if who.host and d["text"] and contact.is_order(d["text"], names=(*character.me.cases, character.me.latin)):  # «телепортируйся ко мне», said aloud
+                return keeper.write(pathlib.Path(self.flesh.home) / friends.BACK, d["text"])
+        was = self.lang
+        lang = tongue.of(d.get("text") or "", [who.name, character.me.name, character.me.latin]) if len(self.selves) > 1 else None
+        if lang and lang != was:
+            self.become(lang)
+        try:
+            self.reply_to(now, who, d)
+            self.last = self.talked = time.time()
+        finally:
+            if self.lang != was:
+                self.become(was)
+
+    def reply_to(self, now, who, d):
+        friends.answer(self, now, who, d)
 
     def handle(self, now, who, action, data, voice=None):
         self.last = time.time()
@@ -3525,7 +3590,9 @@ class Life:
                 self.w.call("run_batch", ops=[{"tool": "update_slot", "args": {"id": self.ids[k], "active": False}} for k in ("metrics", "plate_at", *(("tag",) if self.real else ())) if k in self.ids])
             else:
                 board_ = {}
-            bedside.lies(self.w.name, self.ids["root"], NAME, round(y("tag") - y("root") + .55, 2), board_, {k: (what, self.label(k), *([self.label(k, True)] if k in (ENGINE_BRANCH, ENGINE_AUTO) else [])) for k, what in POWER.items() if f"k{k}_t" in board_})
+            if f"k{SLEEP}_t" in board_:  # now it wakes her
+                self.w.call("update_component", id=self.ids[f"k{SLEEP}_t"], members={"Content": WAKE})
+            bedside.lies(self.w.name, self.ids["root"], NAME, round(y("tag") - y("root") + .55, 2), board_, {k: ("wake", WAKE) if k == SLEEP else (what, self.label(k), *([self.label(k, True)] if k in (ENGINE_BRANCH, ENGINE_AUTO) else [])) for k, what in POWER.items() if f"k{k}_t" in board_})
         except (Gone, OSError, KeyError, TypeError) as e:
             trouble("сон в мире, не вышло:", e)
             return self.vanish()
@@ -3822,7 +3889,7 @@ class House:
             events, self.events = self.events, None
             while events is not None and not events.empty():
                 e = events.get()
-                if isinstance(e, tuple) and people.is_console(e[1]) and e[2] in ("send", "paper"):
+                if isinstance(e, tuple) and people.is_console(e[1]) and e[2] in ("send", "paper") or isinstance(e, tuple) and e[2] == "letter":
                     self.waiting.append(e)
 
     def queued(self):
@@ -3841,7 +3908,7 @@ class House:
                 before = None
                 self.ails()
                 self.renews()
-                if self.real and not self.moving and self.life and not self.life.w.lost and (front := caretaker.world(own=True, host=self.selves["ru"].cfg.get("host_id"))) and front != self.life.w.name:
+                if self.real and not self.moving and self.life and not self.life.w.lost and (front := caretaker.world(own=True, host=self.hosts())) and front != self.life.w.name:
                     away = away + 1 if front == elsewhere else 1  # another world came to the front: seen twice, for it may only have been renamed
                     elsewhere = front
                     if away == 2:
@@ -3859,7 +3926,7 @@ class House:
                     self.give((datetime.datetime.now().astimezone(), Who(console.WHO, people.CONSOLE), "paper", lambda: self.life.tell("Мне скоро нужно перезапустить Resonite, иначе ему не хватит памяти. Через пару минут этот мир закроется, а минуты через две после этого я вернусь.", polite=True)))
             else:
                 self.renews()
-                now = caretaker.world(own=True, host=self.selves["ru"].cfg.get("host_id")) if self.real else caretaker.world()
+                now = caretaker.world(own=True, host=self.hosts()) if self.real else caretaker.world()
                 if self.real and now and now != self.ready and not caretaker.dressed(now):  # his body is still on its way, or the keeper gets him a new one
                     bare = bare or time.time()
                     now = now if time.time() - bare > caretaker.BARE else None
@@ -3881,7 +3948,36 @@ class House:
         """Its own thread: wishes from the Contacts tab."""
         while not self.done:
             self.summoned()
+            self.mail()
             time.sleep(.4)
+
+    def mail(self):
+        """Letters from the Contacts tab, for whatever life she has just now."""
+        home = getattr(self.selves["ru"], "home", None)
+        if not home or not self.life or self.life.asleep or self.events is None:
+            return
+        try:
+            for d in friends.take(home):
+                cfg = self.selves["ru"].cfg
+                self.give((datetime.datetime.now().astimezone(), Who(cfg.get("host_name", character.HOST) if d["host"] else d["name"], d["user"], bool(d["host"])), "letter", d))
+        except (OSError, KeyError, TypeError) as e:
+            trouble("контакты:", e, 300)
+
+    def hosts(self):
+        """Who may bring him into a foreign world: the host, and the friend whose invitation he follows."""
+        return [x for x in (self.selves["ru"].cfg.get("host_id"), keeper.state(getattr(self.selves["ru"], "home", ".")).get("friend")) if x]
+
+    def farewell(self, life):
+        """He is called away and tells those around him, see Keeper.goodbye()."""
+        end = time.time() + 8
+        while life.busy() and time.time() < end:
+            time.sleep(.2)
+        life.gotta_go()
+        if life.mouth and not life.mouth.dead:
+            life.mouth.finish(12, patient=False)
+        else:
+            time.sleep(3)
+        (pathlib.Path(self.selves["ru"].home) / friends.SAID).touch()
 
     def summoned(self):
         """«Телепорт ко мне» in the Contacts tab: keeper.py reads it, and he does it here, with all that belongs to it."""
@@ -3893,6 +3989,8 @@ class House:
             if wish["world"] != life.w.name:
                 return
             file.unlink()
+            if wish.get("bye"):
+                return self.farewell(life)
             if life.rover:
                 life.rover.put()
             host = next((u for u in life.w.call("users")["users"] if u["id"] and u["id"] == life.w.host), None)

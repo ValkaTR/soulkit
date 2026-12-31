@@ -14,6 +14,12 @@
 - A character with an account of its own closes a world it was a guest in, fifteen minutes after leaving it (`"tidy_minutes"`). Needs the McpLink that comes with this version.
 - The character explains from README, SETUP and the manual how to set up SoulKIT, one step at a time.
 - The README says what to say for each skill, and gives the launch options for Steam.
+- A character with an account of its own lives more by itself: it accepts friend requests (or asks the host, as you like), may send some of its own, talks with every friend in Contacts in writing and by voice message, and visits friends who invite it. Needs the McpLink that comes with this version.
+- Called away from company, it asks first, says goodbye and only then goes.
+- «Shut down the engine» no longer leaves such a character out of reach: it sleeps and can be woken from Contacts.
+- Several orders in one message, done one after the other, even across a restart of the computer.
+- «Go to sleep» by word; «Good night» is now on the board «Metrics» and has to be held for three seconds.
+- The board shows the models for text, eyes, voice and hearing.
 
 ## 1.0 (2026-12-31)
 

@@ -4,7 +4,7 @@ import contextlib, io, pathlib, queue, subprocess, sys, tempfile, time, types, u
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 import bedside, board, caretaker, keeper, live, metrics
 quiet = lambda: contextlib.redirect_stdout(io.StringIO())
-assert not set(live.POWER) & {*board.BUTTONS, *live.PANEL, live.METRICS, live.MINI} and set(live.POWER.values()) - {"engine", "engine off", "engine new", "engine branch", "engine auto"} <= set(keeper.ORDERS)
+assert not set(live.POWER) & {*board.BUTTONS, *live.PANEL, live.METRICS, live.MINI} and set(live.POWER.values()) - {"sleep", "engine", "engine off", "engine new", "engine branch", "engine auto"} <= set(keeper.ORDERS)
 
 # --- the button
 bedside.HOLD, bedside.STEP = .5, .05
@@ -17,7 +17,7 @@ class W:
     def call(self, tool, ops): self.seen.append((ops[0]["args"]["members"]["Content"], ops[1]["args"]["members"]["AnchorMax"]["x"]))
 def life():
     L = live.Life.__new__(live.Life); L.w, L.events, L.asleep, L.mouth, L.flesh = W(), queue.Queue(), False, None, types.SimpleNamespace(home="home"); L.said = []
-    L.ids = {"power": "p", **{f"k{k}_{x}": f"{k}{x}" for k in live.POWER for x in ("t", "f_rt")}}; L.tell = lambda t, **k: L.said.append(t); return L
+    L.isk = types.SimpleNamespace(cfg={}); L.ids = {"power": "p", **{f"k{k}_{x}": f"{k}{x}" for k in live.POWER for x in ("t", "f_rt")}}; L.tell = lambda t, **k: L.said.append(t); return L
 def hold(L, k, seconds, who=HOST):
     L.w.power = k; L.gauge(who, k); time.sleep(seconds); L.w.power = 0; time.sleep(.2)
 L = life(); hold(L, live.REBOOT, .2); assert L.events.empty() and "Держи" in L.w.seen[0][0] and L.w.seen[-1][1] < .01, L.w.seen
@@ -32,17 +32,19 @@ with unittest.mock.patch.object(keeper, "order", lambda home, what: done.append(
         if what == "engine new": L.renewal = lambda who: done.append(who.host)  # it looks first: see test_renew.py
         job()
         if what == "engine new": time.sleep(.1); assert done.pop() and not L.said and L.events.empty() and not L.ends; continue
+        if what == "sleep": assert not L.said and L.events.get()[2] == "good night" and not L.ends; continue
         assert len(L.said) == 1
         if what.startswith("engine"): assert L.events.get()[2] == "good night" and L.ends == (live.ANEW if what == "engine" else live.OVER)
         else: assert done.pop() == what and L.events.empty() and not L.ends
     assert not done
 
-# --- the program around it: anew from the beginning, or over, even where a keeper would let him sleep
-class Keeper: wants_reboot = wants_nap = None; dream = lambda self, over: 1 / 0
+# --- the program around it: anew from the beginning, or over; where a keeper looks after him he only sleeps, for nobody sits there to start him again
+class Keeper: wants_reboot = wants_nap = None; dream = lambda self, over: slept.append(1) and None or over.set() or False
+slept = []
 def ended(code):
     c = caretaker.Caretaker([]); c.keeper = Keeper(); c.wait = lambda: code
     with quiet(), unittest.mock.patch.object(subprocess, "Popen", lambda *a, **k: None): return c.run()
-assert (caretaker.ANEW, caretaker.OVER) == (live.ANEW, live.OVER) and ended(live.ANEW) == live.ANEW and ended(live.OVER) == 0
+assert (caretaker.ANEW, caretaker.OVER) == (live.ANEW, live.OVER) and ended(live.ANEW) == live.ANEW and not slept and ended(live.OVER) == 0 and slept
 
 # --- the computer: off, or only started again
 def night(what):

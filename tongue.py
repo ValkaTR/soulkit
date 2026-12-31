@@ -10,7 +10,7 @@ import ast, builtins, importlib, json, pathlib, re, sys, types
 
 HERE = pathlib.Path(__file__).resolve().parent
 RUSSIAN = re.compile("[а-яё]", re.I)
-MODULES = ("models", "character", "album", "around", "beliefs", "board", "body", "calculator", "care", "chance", "rows", "chat", "chronicle", "claims", "compass", "dictionary", "dnd", "epic", "exam", "eyes", "facts", "photo", "places", "forget", "formula", "gaze", "grim", "growth", "guards", "guide", "gulp", "ham", "healing", "homeworld", "junk", "letters", "limits", "listen", "live", "mini", "locator", "looks", "master", "metrics", "memes", "mind", "mouth", "musicbox", "newname", "pages", "people", "plate", "plot", "recordings", "red", "remember", "reminders", "renew", "roam", "showing", "state", "stories", "street", "sulk", "teacher", "teleport", "together", "wakes", "watch", "web", "things", "wiki", "wisdom")
+MODULES = ("models", "character", "album", "around", "beliefs", "board", "body", "calculator", "care", "chance", "rows", "chat", "chronicle", "claims", "compass", "dictionary", "dnd", "epic", "exam", "eyes", "facts", "photo", "places", "forget", "formula", "friends", "gaze", "grim", "growth", "guards", "guide", "gulp", "ham", "healing", "homeworld", "junk", "letters", "limits", "listen", "live", "mini", "locator", "looks", "master", "metrics", "memes", "mind", "mouth", "musicbox", "newname", "pages", "people", "plate", "plot", "recordings", "red", "remember", "reminders", "renew", "roam", "showing", "state", "stories", "street", "sulk", "teacher", "teleport", "together", "wakes", "watch", "web", "things", "wiki", "wisdom")
 
 
 def book(lang, module):

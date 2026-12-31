@@ -52,7 +52,9 @@ diary*.md
 /.bed
 /characters/*/keeper.json
 /characters/*/keeper_order
-/characters/*/keeper_leap
+/characters/*/keeper_*
+/characters/*/mail/
+/characters/*/friends.json
 /tools/skin_undo.json
 __pycache__/
 .venv/

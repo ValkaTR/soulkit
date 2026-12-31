@@ -71,7 +71,7 @@ def asked(wish, keeper=None):
     with contextlib.redirect_stdout(io.StringIO()), unittest.mock.patch.object(caretaker.bedside, "Nest", Wish), unittest.mock.patch.object(caretaker.bedside, "Board", lambda ask: types.SimpleNamespace(look=lambda: wish, close=lambda: None)), \
          unittest.mock.patch.object(caretaker, "ask", lambda *a, **k: None), unittest.mock.patch.object(subprocess, "Popen", lambda a, env: None): return c.run()
 assert asked("engine off") == 0 and not bedside.FILE.exists() and asked("engine") == caretaker.ANEW
-for wish, code in (("engine", caretaker.ANEW), ("engine off", 0)): assert asked(None, types.SimpleNamespace(wants_reboot=None, wants_nap=None, wish=wish, dream=lambda over: False)) == code
+for wish, code in (("engine", caretaker.ANEW), ("engine new", caretaker.ANEW)): assert asked(None, types.SimpleNamespace(wants_reboot=None, wants_nap=None, wish=wish, dream=lambda over: False)) == code
 bedside.FILE.unlink(missing_ok=True)
 
 # in a real terminal: Enter wakes her, there where she was; what was typed before does not; Ctrl+C ends it

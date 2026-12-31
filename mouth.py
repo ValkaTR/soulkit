@@ -75,6 +75,13 @@ class Players:
         pass
 
 
+class Take:
+    """Sentences for a voice message: they go into files and are not said aloud."""
+
+    def __init__(self, folder):
+        self.folder, self.files, self.over = pathlib.Path(folder), [], threading.Event()
+
+
 class Mouth:
     held = 0  # since when somebody holds her voice, 0: nobody does
     now = None  # what sounds: (its words, since when, for how long)
@@ -161,6 +168,26 @@ class Mouth:
                 self.busy += 1
             self.todo.put((self.talk, text.strip(), keep, epic, again))
 
+    def record(self, those, folder, limit=90):
+        """The sentences as WAV files in this folder, or [] if it did not work. Waits for it; what she says aloud meanwhile goes first."""
+        take = Take(folder)
+        those = [t.strip() for t in those if t.strip()]
+        for i, t in enumerate(those):
+            if self.dead:
+                break
+            with self.lock:
+                self.busy += 1
+            self.todo.put((self.talk, t, take, False, i == len(those) - 1))
+        end = time.time() + limit
+        while not take.over.wait(.1) and time.time() < end and not self.dead:
+            pass
+        if take.over.is_set() and len(take.files) == len(those):
+            return take.files
+        for f in take.files:
+            f.unlink(missing_ok=True)
+        take.files = None  # whatever still comes is thrown away
+        return []
+
     def hush(self):
         """Stop at once and drop everything that was still to be said."""
         self.talk += 1
@@ -246,6 +273,19 @@ class Mouth:
                     continue
                 self.hand += 1
             rest = None
+            if isinstance(keep, Take):
+                file = keep.folder / f"{time.time_ns()}.wav"
+                if keep.files is not None:
+                    self.p.stdin.write(json.dumps({"text": text, "out": str(file)}) + "\n")
+                    self.p.stdin.flush()
+                    if self.ask().get("out") and keep.files is not None:
+                        keep.files.append(file)
+                    else:
+                        file.unlink(missing_ok=True)
+                if again:  # the last one
+                    keep.over.set()
+                self.skip()
+                continue
             if talk != self.talk:
                 self.skip()
                 continue

@@ -16,6 +16,7 @@ ALL = {"diary": "she writes one, and rereads its end before each answer",
        "music": "her music box", "showing": "she hangs pictures and plays sounds in the world", "epic": "the voice with the echo", "reminders": "reminders",
        "web": "searching the internet, if the host has set it up, see web.py",
        "calculator": "the calculator", "dice": "the fair draw", "remember": "looking for something in her own memory", "watch": "stopwatch and countdown", "letters": "messages for others", "manual": "she explains SoulKIT from its own papers and helps others to set it up", "inventory": "she keeps things from her plate and takes them out again", "size": "she grows and shrinks when somebody asks",
+       "friends": "she asks people to be friends in the Contacts tab of Resonite, see friends.py; only with an account of her own",
        "metrics": "the button that shows how her computer is, and the numbers when somebody asks",
        "jokes": "the joy of numbers and pieces of Wikipedia she brings up by herself", "chat": "the talk of several people, and the buttons that belong to it", "claims": "she checks big claims before she agrees"}
 

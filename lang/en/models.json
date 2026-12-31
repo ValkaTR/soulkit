@@ -41,5 +41,10 @@
 "выключить": "nothing",
 "ничего": "no",
 "без": "without",
-"Картинку показали, но твои глаза сейчас выключены в настройках. Скажи честно, что не видишь её.": "A picture was shown, but your eyes are switched off in the settings just now. Say honestly that you cannot see it."
+"Картинку показали, но твои глаза сейчас выключены в настройках. Скажи честно, что не видишь её.": "A picture was shown, but your eyes are switched off in the settings just now. Say honestly that you cannot see it.",
+"Ум (текст)": "Mind (text)",
+"Глаза": "Eyes (look)",
+"тот же ум": "the mind itself",
+"Голос": "Voice (talk)",
+"Слух": "Ears (hearing)"
 }

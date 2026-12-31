@@ -50,7 +50,7 @@ def main():
             seconds = len(w) / rate
             if q.get("epic"):
                 w = cathedral.echo(w, rate)
-            sf.write(q["out"], w, rate, format="OGG", subtype="VORBIS")
+            sf.write(q["out"], w, rate, **({"format": "WAV", "subtype": "PCM_16"} if q["out"].endswith(".wav") else {"format": "OGG", "subtype": "VORBIS"}))
             print(json.dumps({"out": q["out"], "seconds": seconds, "rings": len(w) / rate - seconds}), file=answers)
         except Exception as e:  # one bad sentence must not end her voice
             torch.cuda.empty_cache()

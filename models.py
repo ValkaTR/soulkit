@@ -236,6 +236,15 @@ def lay(cfg):
     return cfg
 
 
+def used(cfg):
+    """[(what for, the model)]: what she thinks, sees, speaks and hears with now, for the board with the numbers."""
+    c, name = cfg.get("ollama") or {}, lambda c: "нет" if c.get("off") else (c.get("called") or c.get("model") or "нет").removesuffix(":latest").rsplit("/", 1)[-1].replace("-GGUF", "").split(", ")[0]
+    eyes, voice, heard = c.get("eyes"), cfg.get("voice_model") or VOICE, cfg.get("hearing_model")
+    ears_ = None if heard == NONE or not cfg.get("hearing") else ears(heard)[0]
+    return [("Ум (текст)", name(c)), ("Глаза", name(eyes) if eyes else "нет" if c.get("off") or not can(c, "vision") else "тот же ум"),
+            ("Голос", "нет" if voice == NONE or not cfg.get("voice") else voice if voice in voices() else "нет"), ("Слух", ears_.name if ears_ else "нет")]
+
+
 def find(cfg, kind, said):
     """The choice somebody means by a number of the list, a name or a piece of one. ValueError: none, or several."""
     those, s = choices(cfg, kind), " ".join(said.split()).casefold()

@@ -3,11 +3,11 @@ Between questions she feels it like a body: Vitals looks every half minute, feel
 It only reads what the system tells everybody, with the names of processor, card and system; the name of the computer and its address are never shown."""
 import collections, os, pathlib, platform, re, shutil, subprocess, threading, time
 
-import renew
+import character, models, renew
 
 BUTTON = "Метрики"
 SWITCH = "/метрики", "/metrics"  # typed in the console
-ROWS, EVERY = 15, 2  # lines there is room for; seconds between two looks
+ROWS, ABOVE, EVERY = 19, 7, 2  # lines there is room for; so many of them above the numbers; seconds between two looks
 FINE, HIGH, BAD = "3fae7a", "e0a030", "d8403a"
 HOT = {"cpu": 85, "gpu": 84, "disk": 70}  # degrees from which on it is written in red
 ABOUT = re.compile(r"операционн\w+ систем|\bядр[оа] (?:линукс|linux|систем)|linux|линукс|\bkernel|operating system|температур|перегре|процессор|видеокарт|видеопамят|оператив|\bпамят[иь]\b.{0,20}(?:занят|свобод|остал)|\bдиск|нагру[зж]|метрик|temperature|overheat|\bcpu\b|\bgpu\b|\bv?ram\b|\bdisk|metrics", re.I)
@@ -111,13 +111,18 @@ class Reader:
             if at and mb is not None:
                 out.append(("Resonite", f"{gb(mb * 2 ** 20)} ГБ · работает {ago(time.time() - at)}", None, False))
         out.append(("Включён", ago(float(read("/proc/uptime").split()[0])), None, False))
-        return out[:ROWS - 3]
+        return out[:ROWS - ABOVE]
 
 
 def board(reader):
-    """What stands on the board: which SoulKIT this is and which there are, then the computer."""
+    """What stands on the board: which SoulKIT this is and which there are, the models she uses, then the computer."""
     v = renew.versions()
-    return [(n, x, None, False) for n, x in (renew.rows(v) if v else [("SoulKIT", "смотрю на GitHub...")])] + reader.read()
+    try:
+        with_ = models.used(character.settings(character.me.home))
+    except Exception as e:  # the numbers are there without them
+        with_ = []
+        print("метрики, модели:", repr(e)[:200], flush=True)
+    return [(n, x, None, False) for n, x in [*(renew.rows(v) if v else [("SoulKIT", "смотрю на GitHub...")]), *with_]] + reader.read()
 
 
 class Vitals(threading.Thread):

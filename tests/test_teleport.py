@@ -104,7 +104,7 @@ dark = flash.frame(ids, "in", 1.3, embers); assert not any(o["args"]["active"] f
 # --- keeper.py and contact.py: the same from the Contacts tab
 home = pathlib.Path(tempfile.mkdtemp()) / "flint_ru"; home.mkdir(); (home.parent / "flint_en").mkdir()
 (home / "places.json").write_text(json.dumps([{**P("ёлка", at=(30, 3.6, 40)), "at": "", "by": {"key": "host", "name": "V"}, "was": []}]))
-k = keeper.Keeper.__new__(keeper.Keeper); k.home, k.host, k.say, k.thread, there = home, "U-H", lambda t: None, lambda f: f(), [{"id": "U-K", "isLocal": True, "rootSlot": {"$ref": "me"}}, {"id": "U-H", **asker}]
+k = keeper.Keeper.__new__(keeper.Keeper); k.pen, k.state, k.home, k.host, k.say, k.thread, there = threading.Lock(), {}, home, "U-H", lambda t: None, lambda f: f(), [{"id": "U-K", "isLocal": True, "rootSlot": {"$ref": "me"}}, {"id": "U-H", **asker}]
 k.ask = lambda tool, **a: {"focusedWorld": "Дом"} if tool == "session_info" else {"users": there} if tool == "users" else sent.append(a["text"]) or {"sent": 1} if tool == "contact_send" else came.append(1) or {"joined": 1} if tool == "contact_join" else w.call(tool, **a)
 k.asleep = True; sent, came = [], []; C = contact.Chat(k, "U-H", keeper.asked, keeper.YES, lambda: "")
 def say(t): sent.clear(); C.obey("Text", t, 0); return sent[-1]

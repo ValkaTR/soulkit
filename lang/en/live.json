@@ -338,5 +338,17 @@
 "Этого я не могу: я живу в твоём Resonite, на твоём компьютере, и управляю только своим движком. Его я умею перезапустить, обновить и выключить.": "I cannot do that: I live in your Resonite, on your computer, and control only my own engine. That I can restart, update and shut down.",
 "Обновить и мой Resonite, и мой движок? Я ненадолго усну и вернусь. Скажи «да».": "Update both my Resonite and my engine? I sleep a little and come back. Say \"yes\".",
 "Закрыть мой Resonite? Из этого мира я тогда исчезну и буду ждать в консоли. Скажи «да».": "Close my Resonite? Then I disappear from this world and wait in the console. Say \"yes\".",
-"Выключить весь компьютер, на котором я живу? Включить его потом можно только кнопкой на нём самом. Скажи «да».": "Shut down the whole computer I live on? Only the button on its case turns it on again. Say \"yes\"."
+"Выключить весь компьютер, на котором я живу? Включить его потом можно только кнопкой на нём самом. Скажи «да».": "Shut down the whole computer I live on? Only the button on its case turns it on again. Say \"yes\".",
+"Разбудить": "Wake up",
+"Сон": "Sleep",
+"Выключаю движок, только сначала запишу дневник. Тело останется здесь. Разбудить меня: нажать на меня и держать 3 секунды, или написать «проснись» в Контактах.": "I am switching my engine off, I only write my diary first. My body stays here. To wake me: press on me and hold for 3 seconds, or write \"wake up\" in Contacts.",
+"Заявки в друзья принимаю без вопросов.": "I accept friend requests without asking.",
+"О каждой заявке в друзья сначала спрашиваю тебя, в Контактах.": "I ask you about every friend request first, in Contacts.",
+"Принимаю всех, кто сейчас просится в друзья.": "I accept everybody who is asking to be friends now.",
+"Вот как понимаю задание: ": "This is how I understand the task: ",
+". Остальное не понимаю и пропущу: ": ". The rest I do not understand and will skip: ",
+". Всё верно? Скажи «да».": ". Is that right? Say \"yes\".",
+"Приступаю! Список записан, перезагрузку он переживёт.": "Starting! The list is saved and survives a reboot.",
+"Выключить мой движок? Ум и голос выключатся, а моё тело останется здесь. Разбудить: нажать на меня и держать 3 секунды, или написать «проснись» в Контактах. Скажи «да».": "Switch my engine off? Mind and voice end, and my body stays here. To wake me: press on me and hold for 3 seconds, or write \"wake up\" in Contacts. Say \"yes\".",
+"Мне пора телепортироваться, меня зовёт хост. Увидимся!": "I gotta teleport, my host is calling me. See ya!"
 }
