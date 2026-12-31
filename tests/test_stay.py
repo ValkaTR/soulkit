@@ -33,6 +33,10 @@ def until(fd, words, limit=5):
 sys.path.insert(0, str(ROOT)); import stay
 one, a = view(); stay.size(a, 40, 120); os.kill(one, signal.SIGWINCH); until(a, b"WOKE True")  # said before anybody looked
 os.write(a, b"hello\r"); until(a, b"GOT hello 120 40")
+big, g = view(); stay.size(g, 60, 230); os.kill(big, signal.SIGWINCH); until(g, b"GOT hello"); time.sleep(.4); os.write(a, b"wide\r"); until(a, b"GOT wide 120 40")  # a larger window beside it does not break the lines here
+small, h = view(); stay.size(h, 20, 80); os.kill(small, signal.SIGWINCH); until(h, b"GOT hello"); time.sleep(.4); os.write(a, b"tight\r"); until(a, b"GOT tight 80 20")
+for who, x in ((big, g), (small, h)): os.write(x, b"\x03"); until(x, "не спит".encode()); os.waitpid(who, 0)
+time.sleep(.4); os.write(a, b"back\r"); until(a, b"120 40")  # and when they are gone it is as before
 two, b = view(); assert b"GOT hello" in until(b, b"GOT hello"); os.write(b, b"\x03"); until(b, "не спит".encode()); os.waitpid(two, 0); assert P.poll() is None  # one leaves, he and the other stay
 os.write(a, b"again\r"); until(a, b"GOT again")
 time.sleep(.5); P.terminate(); until(a, b"GOOD NIGHT"); until(a, "уснул".encode()) if False else None; assert P.wait(5) == 7 and not at.exists(); os.waitpid(one, 0)

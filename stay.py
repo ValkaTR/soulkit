@@ -4,7 +4,7 @@
   stay.py serve SOCKET COMMAND...    runs the command in it (a user service does that)
   stay.py look SOCKET                shows it here, for example through ssh -t. Ctrl+C only closes the view: the character stays awake
 
-The socket belongs to the user alone. Several people can look at once; the window is as large as the last one says."""
+The socket belongs to the user alone. Several people can look at once; then the window is as large as the smallest of theirs, for lines that are too long for one of them would break his whole screen, and it grows again when that one leaves."""
 import fcntl, os, pathlib, pty, select, signal, socket, struct, sys, termios, time, tty
 
 KEPT = 200_000  # so many bytes of the past somebody who comes sees again
@@ -45,12 +45,23 @@ def serve(at, command):
         os.execvp(command[0], command)
     size(fd, 30, 100)
     signal.signal(signal.SIGTERM, lambda *_: os.kill(child, signal.SIGTERM))  # it says good night first
-    past, open_, long, fresh = bytearray(), {}, False, set()  # long: more has been shown than is kept; fresh: who has just come
+    past, open_, sizes, long, fresh = bytearray(), {}, {}, False, set()  # sizes: how large everybody's window is; long: more has been shown than is kept; fresh: who has just come
     calm = None  # when the program is asked to paint everything anew: a moment after the last change of size, for a terminal forgets with every change, and there and back again looks to the program like no change
 
+    def fit():
+        """Returns whether somebody looks."""
+        if sizes:
+            high, wide = (min(x) for x in zip(*sizes.values()))
+            size(fd, high - 1, wide)  # a change in any case, so that everything is painted anew
+            size(fd, high, wide)
+        return bool(sizes)
+
     def bye(c):
+        nonlocal calm
         open_.pop(c, None)
         c.close()
+        if sizes.pop(c, None) and fit():
+            calm = time.monotonic() + .2
     while True:
         ready = select.select([door, fd, *open_], [], [], None if calm is None else max(0, calm - time.monotonic()))[0]
         if calm is not None and time.monotonic() >= calm:
@@ -93,8 +104,8 @@ def serve(at, command):
                 if kind == b"s" and len(data) == 4:
                     high, wide = struct.unpack("!HH", data)
                     if 5 < high < 1000 and 20 < wide < 2000:
-                        size(fd, high - 1, wide)  # a change in any case, so that everything is painted anew
-                        size(fd, high, wide)
+                        sizes[c] = high, wide
+                        fit()
                     if long or c not in fresh:  # the program knows its history better than the bytes do: they are mostly its bottom lines, again and again
                         calm = time.monotonic() + .2
                     fresh.discard(c)
