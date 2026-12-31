@@ -54,14 +54,25 @@ assert "не выдумывай, где оно" in card("где библиоте
 def soul(name, pos, part="", away=False, *names): return {"name": name, "names": {name, *names}, "pos": pos, "away": away, "part": lambda: part}
 crowd = [soul("NotSoWiseCrow", v(30, 0, 1)), soul("demonlisa", v(0, -9, 20), "Garnet hub"), soul("Mila", None), soul("Pavlik", v(-9, 0, 0), away=True)]
 seek = lambda t, look=0, eye=o, who=crowd: P.people(t, who, "Дом", eye, look)
-c = seek("где Нот со вайз кроу?"); assert "NotSoWiseCrow: 30 м, справа, у фонтана" in c and "demonlisa" not in c and "не связывай" not in c, c
+c = seek("где Нот со вайз кроу?"); assert "NotSoWiseCrow: 30 м, справа, на востоке, у фонтана" in c and "demonlisa" not in c and "не связывай" not in c, c
 c = seek("я потерял демонлису"); assert "demonlisa: в другой части мира, «Garnet hub»" in c and "20 м" not in c and "Pavlik" not in c, c
-assert "demonlisa: 20 м, прямо впереди, ниже" in seek("где демонлиса?", who=[soul("demonlisa", v(0, -9, 20))])
-c = seek("где мой друг?"); assert all(n in c for n in ("NotSoWiseCrow", "demonlisa", "Pavlik: 9 м, слева", "отошёл от шлема")) and "Mila" not in c and "не связывай" in c, c
+assert "demonlisa: 20 м, прямо впереди, на севере, ниже" in seek("где демонлиса?", who=[soul("demonlisa", v(0, -9, 20))])
+c = seek("где мой друг?"); assert all(n in c for n in ("NotSoWiseCrow", "demonlisa", "Pavlik: 9 м, слева, на западе", "отошёл от шлема")) and "Mila" not in c and "не связывай" in c, c
 assert all(n in seek("где Антон?") for n in ("demonlisa", "Pavlik", "не связывай")) and "впереди" not in seek("где мой друг?", None)
 for t in ("где фонтан?", "где мы?", "какие места ты знаешь?", "привет", "найди мем про кота", "демонлиса хороший"): assert seek(t) == "", t
 assert seek("где мой друг?", who=[]) == seek("где мой друг?", eye=None) == "" and "Спрашивают о другом" not in card("где мой друг?", folk=True)
-c = E.Places(pathlib.Path(tempfile.mkdtemp())).people("I lost my friend, where is he?", crowd, "Home", o, 0); c += E.Places(pathlib.Path(tempfile.mkdtemp())).people("where is demonlisa?", crowd, "Home", o, 0); assert "30 m, to the right" in c and "Garnet hub" in c and "Do not change" in c and not tongue.RUSSIAN.search(c), c
+c = E.Places(pathlib.Path(tempfile.mkdtemp())).people("I lost my friend, where is he?", crowd, "Home", o, 0); c += E.Places(pathlib.Path(tempfile.mkdtemp())).people("where is demonlisa?", crowd, "Home", o, 0); assert "30 m, to the right, to the east" in c and "Garnet hub" in c and "Do not change" in c and not tongue.RUSSIAN.search(c), c
+# as a compass says it, in numbers, and where north is: Z grows to the north, X to the east
+for to, want in ((v(0, 0, 9), "на севере"), (v(9, 0, 9), "на северо-востоке"), (v(9, 0, 0), "на востоке"), (v(0, 5, -9), "на юге"), (v(-9, 0, 0), "на западе"), (v(-9, 0, 9), "на северо-западе")): assert places.point(o, to) == want
+assert places.xyz(v(0, 20, -.04)) == "X = 0; Y = 20; Z = 0" and places.xyz(v(-3.25, 1.26, 100)) == "X = -3.2; Y = 1.3; Z = 100"
+c = seek("какие координаты у демонлисы?", who=[soul("demonlisa", v(0, 0, 20)), crowd[0]]); assert "20 м, прямо впереди, на севере, точно на X = 0; Y = 0; Z = 20" in c and "Crow" not in c and P.aimed == 20, c
+assert "на севере" in seek("где демонлиса?", None, who=[soul("demonlisa", v(0, 0, 20))]) and "X =" not in seek("где демонлиса?") and seek("какие у меня координаты?") == seek("где север?") == "" and P.aimed == 0
+c = card("где фонтан?", v(9, 0, 9), o, 0); assert "30 м, справа, на востоке" in c and P.aimed == 30 and "точно на X = 30; Y = 0; Z = 0" in card("координаты фонтана", o, o, 0)
+P.aimed = 0; card("фонтан красивый", v(9, 0, 9), o, 0); assert P.aimed == 0, "only spoken of, not looked for"
+b = places.bearings; c = b("какие у меня координаты?", v(1, 2, 3), v(4, 5, 6), 0); assert "собеседник сейчас на X = 4; Y = 5; Z = 6" in c and "ты сейчас на X = 1; Y = 2; Z = 3" in c and "север" not in c
+c = b("где север?", o, o, 90); assert "север слева, восток прямо впереди, юг справа, запад прямо за спиной" in c and "X =" not in c, c
+for t in ("привет", "где Мила?", "я живу на севере", "какие координаты у этого фото?", "координаты города Тарту", "сотри gps-координаты"): assert b(t, o, o, 0) == "", t
+c = E.bearings("where is north, and what are my coordinates?", o, v(1, 0, 0), 180); assert "north is right behind" in c.replace("straight behind", "right behind") and "X = 1; Y = 0; Z = 0" in c and not tongue.RUSSIAN.search(c), c
 import teleport
 tree = {"root": ("Root", 1, None), "zone": ("WorldZone", 1, "root"), "a": ("Old Island", 1, "zone"), "b": ("<b>Garnet hub</b>", 0, "zone"), "u1": ("User", 1, "a"), "u2": ("User", 1, "b"), "u3": ("User", 1, "b"), "car": ("Car", 1, "a"), "u4": ("User", 1, "car")}
 def slots(tool, id, depth): return {"name": tree[id][0], "active": bool(tree[id][1]), "parent": tree[id][2]}

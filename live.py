@@ -7,7 +7,7 @@ Without Resonite (with the McpLink mod), or with --console, she lives in the ter
 She can only chat: nothing said to her is ever run as a command.
 """
 import argparse, contextlib, datetime, json, math, os, pathlib, queue, random, re, signal, subprocess, sys, threading, time, traceback, types, urllib.error, urllib.request
-import album, around, avatar, bedside, blank, board, body, calculator, care, caretaker, character, chat, console, epic, eyes, facts, flash, font, forget, formula, gaze, grim, growth, hands, hologram, homeworld, keeper, letters, lids, listen, master, metrics, mind, mini, models, mouth, musicbox, names, pages, places, roam, papers, people, plate, plot, reminders, showing, sulk, teacher, teleport, together, tongue, turntable, wakes, wiki, junk
+import album, around, avatar, bedside, blank, board, body, calculator, care, caretaker, character, chat, compass, console, epic, eyes, facts, flash, font, forget, formula, gaze, grim, growth, hands, hologram, homeworld, keeper, letters, lids, listen, master, metrics, mind, mini, models, mouth, musicbox, names, pages, places, roam, papers, people, plate, plot, reminders, showing, sulk, teacher, teleport, together, tongue, turntable, wakes, wiki, junk
 from trouble import trouble
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -782,6 +782,7 @@ class Life:
     gazing, glanced, remarked = False, 0, 0  # whether she may look around by herself, see gaze.py; when she last did so for no reason, and when she last said something about it
     counting = False  # a countdown is running
     growth = None  # see growth.py
+    compass = None  # see compass.py; made with the body
     spot, placed, world_was = "", None, None  # the place where she is, for her diary; the one she has just been shown; the name of her world when she last looked
     heard_at, quiet_at, hinted = 0, 0, frozenset()  # when she was last busy answering; until when somebody reads her without a voice; the hints somebody has seen, see explain()
     here, came, gone = None, {}, {}  # who is in the world: {id: username}; when somebody came or left: {id: (username, when)}. See census()
@@ -825,6 +826,7 @@ class Life:
         # whispering: to whom she says something others must not hear
         self.answered = datetime.datetime.now().astimezone()  # when her last answer was ready
         self.box = self.boxes[self.lang] = musicbox.Box(w, self.ids)
+        self.compass = compass.Compass(w)
         self.eyes = None
         if "vision" in isk.senses():
             try:
@@ -2491,13 +2493,27 @@ class Life:
             if not out:
                 look = self.looks(u)[1] if places.seeks(text) else None
                 folk = mine.people(text, [self.sought(x, who, u) for x in users if x is not u and self.person(x)] if places.seeks(text) else [], world, them, look, key, alone)
-                out = mine.card(text, world, me, them, look if asks else None, key, alone, bool(folk)) + folk
+                bearings = places.bearings(text, me, them, look)
+                out = bearings + mine.card(text, world, me, them, look if asks else None, key, alone, bool(folk or bearings)) + folk
+                gift = self.gift(key, text, them, u, mine.aimed)
+                out, folk = out + gift, folk or gift
             open_ = mine.at(me, mine.known(world))
             self.spot = (open_["phrase"] or open_["place"]) if open_ else ""
             return self.isk.tell(out) if self.placed or asks or folk or goal is not None or stays is not None else out
         except (Gone, mind.MindError, OSError, ValueError, KeyError, TypeError, AttributeError) as e:
             trouble("места:", e, 300)
             return ""
+
+    def gift(self, key, text, eye, u, far):
+        """A compass for somebody who asks for one, or, once, for the way to somebody or something far off. Returns what she should know of it."""
+        wish = compass.asked(text)
+        if not self.compass or not eye or not self.setting("compass", True) or not (wish or far >= compass.FAR and self.compass.due(key)):
+            return ""
+        try:
+            return character.me.gender(compass.GIVEN if self.compass.give(key, eye, self.looks(u)[1], compass.SIDES) else compass.HAS)
+        except Exception as e:  # a world where she may not build
+            trouble("компас:", e, 300)
+            return character.me.gender(compass.FAILED) if wish else ""
 
     def sought(self, u, who, asker):
         """A user as places.people() wants them."""

@@ -34,6 +34,8 @@
   "still_angle": 120,
   "_photo_waits": "Minutes until a photo that came out of her camera is gone if nobody has touched it. 0: it stays",
   "photo_waits": 5,
+  "_compass": "She gives a small compass to whoever asks for one, and once to whoever asks for the way to somebody or something more than 10 m away",
+  "compass": true,
   "_camera_size": "How large her camera is when it comes out; 1 is 27 cm wide",
   "camera_size": 1.67,
   "secret_question_minutes": 60,

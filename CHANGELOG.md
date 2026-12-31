@@ -1,5 +1,11 @@
 # Changes
 
+## Not yet a version: on the way to 1.1
+
+- Directions as a compass says them («25 m to your left, to the north»), exact coordinates when somebody asks, and where north is.
+- A small compass for whoever asks for the way.
+- The README says what to say for each skill, and gives the launch options for Steam.
+
 ## 1.0 (2026-12-31)
 
 The first public version.

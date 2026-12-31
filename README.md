@@ -61,7 +61,7 @@ There are no commands to learn. Talk as you would to somebody, in your own words
 | *Remind me in half an hour about the kettle* | Reminds you, by your own clock. Also *every day at nine* |
 | *"Floof" means very fluffy fur* | Learns your word and uses it |
 | *Do you know the meme "It's over 9000"? It is said when a number is huge* | Learns the joke, and knows it when somebody quotes it |
-| *Forget me* | Asks once, then wipes what is kept about you |
+| *Forget me* | Asks whether you are sure. Only after your *yes* it wipes what is kept about you |
 
 ### Eyes, pictures and sounds
 
@@ -72,8 +72,9 @@ There are no commands to learn. Talk as you would to somebody, in your own words
 | Press **Plate**, put a picture or a sound on it: *what do you think of this?* | Looks at the picture itself, or listens to the sound |
 | *Who drew this picture?* | Tells the artist, if the name of the file says it |
 | *What's wrong with this photo?* | Measures it and gives a tip for the next one |
-| *Wipe the hidden data from this photo* | Hangs up a clean copy without place, name and camera |
-| *Show me the photo with the cat* | Hangs it up in a frame for everybody. *Take them down* clears it away |
+| *Is there hidden data in this photo?* | Photo files carry hidden notes, called EXIF: camera, date, sometimes a name and even the GPS position. Шорох warns you if a position or a name is in there, but does not say which; whoever brought the photo can ask to see it |
+| *Wipe the hidden data from this photo* | Hangs up a clean copy without any of that |
+| *Show me the photo with the cat* | Remembers the picture, takes it out of the album and hangs it in the world in a frame, for everybody to see. *Take them down* clears it away |
 | Press **Hear the world** | Hears the things around for 15 seconds, never the people |
 
 ### In the world
@@ -82,7 +83,9 @@ There are no commands to learn. Talk as you would to somebody, in your own words
 |---|---|
 | *I'm at the tree now, remember this place* | Learns the place |
 | *Teleport to the tree* · *Teleport to me* | Flash, bang, there |
-| *Where is Mila?* | Says how far, and in which direction from you |
+| *Where is Mila?* | “25 m to your left, to the north”. If it is far, you get a small compass to take along |
+| *What are Mila's coordinates?* · *What are my coordinates?* | Exact numbers: X = 0; Y = 20; Z = 0 |
+| *Where is north?* · *Give me a compass* | North is where Z grows, east is where X grows. The compass is yours: take it, save it |
 | *Grow twice as big* · *Become your normal size* | From 20 to 300 percent, if in the mood |
 | *Respawn* | For the host, when the character is stuck or lost |
 | **Touch the nose** | Boop! |

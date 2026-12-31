@@ -1,0 +1,11 @@
+{
+"\\b(?:дай|дайте|дашь|подари|одолжи|хочу|нужен|можно|есть|принеси|сделай|покажи|потерял\\w*)\\b.{0,30}\\bкомпас|\\bкомпас\\w*\\b.{0,20}\\b(?:дай|дашь|можно|нужен|пожалуйста)\\b": "\\b(?:give|get|lend|want|need|have|bring|make|show|lost)\\b.{0,30}\\bcompass|\\bcompass\\b.{0,20}\\bplease\\b",
+"\\bне (?:надо|нужен|нужно|хочу|давай)\\b": "\\b(?:don't|do not) (?:need|want|give)\\b|\\bno need\\b",
+"С": "N",
+"В": "E",
+"Ю": "S",
+"З": "W",
+"Программа только что повесила перед собеседником маленький медный компас от тебя: красная стрелка всегда показывает на север. Его можно взять в руку, унести с собой и сохранить в инвентарь. Скажи об этом одной короткой фразой.\n": "The program has just hung a small copper compass from you in front of this person: the red needle always points north. They can take it in the hand, carry it away and save it to their inventory. Say so in one short sentence.\n",
+"Компас ты этому человеку только что дала, он ещё где-то рядом. Скажи об этом.\n": "You have only just given this person a compass, it is still somewhere near. Say so.\n",
+"Человек просит компас, но здесь у тебя не вышло его сделать. Честно скажи об этом.\n": "The person asks for a compass, but here you could not make one. Say so honestly.\n"
+}

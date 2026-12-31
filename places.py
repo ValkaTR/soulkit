@@ -77,6 +77,10 @@ READ = """Ты программа разбора. Ты ни с кем не ра�
 Большое: нет"""
 SELF = re.compile(r"\b(?:меня|мной|мне|тебя|тобой|тебе|нас|нами|вас)\b", re.I)  # a person is no place
 NO = re.compile(r"^\W*(?:нет|неизвестно|—|-)?\W*$", re.I)
+POINTS = ("на севере", "на северо-востоке", "на востоке", "на юго-востоке", "на юге", "на юго-западе", "на западе", "на северо-западе")  # north is where Z grows, east where X grows
+EXACT = re.compile(r"координат|\bкоорд\w*|\bx\W{0,3}y\W{0,3}z\b|\bикс\W+игрек", re.I)
+PHOTOS = re.compile(r"фот|сним|снят|картин|кадр|скрин|\bgps\b|\bexif|локатор|\bгород|\bстран[аеуы]\b", re.I)  # these have coordinates of the real world: facts.py, locator.py
+POLES = re.compile(r"\b(?:север|юг|восток|запад|компас\w*)\b|сторон\w* света", re.I)
 SIDES = ("прямо впереди", "впереди справа", "справа", "сзади справа", "прямо за спиной", "сзади слева", "слева", "впереди слева")
 
 
@@ -99,6 +103,39 @@ def side(eye, look, to):
     return SIDES[round(a % 360 / 45) % 8]
 
 
+def point(eye, to):
+    """The same as a compass says it, whichever way somebody looks."""
+    return POINTS[round(math.degrees(math.atan2(to["x"] - eye["x"], to["z"] - eye["z"])) % 360 / 45) % 8]
+
+
+def ways(eye, look, to):
+    """Both, for a line in her mind."""
+    return "".join(f", {x}" for x in (side(eye, look, to) if look is not None else "", point(eye, to)) if x) if math.hypot(to["x"] - eye["x"], to["z"] - eye["z"]) >= 1 else ""
+
+
+def exact(text):
+    """Whether somebody wants numbers and means this world."""
+    return bool(EXACT.search(text)) and not PHOTOS.search(text)
+
+
+def xyz(p):
+    return "; ".join(f"{k.upper()} = {round(p[k], 1) + 0:g}" for k in "xyz")
+
+
+def bearings(text, me, them, look):
+    """Where the one who asks stands, in numbers, and where north is for them. "" if nobody wants that."""
+    out = ""
+    if exact(text) and (them or me):
+        out += "Точные координаты: " + ", ".join(f"{who} сейчас на {xyz(p)}" for who, p in (("твой собеседник", them), ("ты", me)) if p) + ". Числа называй так, как они здесь написаны, и только те, о которых спросили.\n"
+    if POLES.search(text) and (ASK.search(text) or POLES.search(text)[0].casefold().startswith("компас")):
+        out += "Стороны света в Resonite: север там, куда растёт Z, восток там, куда растёт X."
+        if look is not None:
+            at = lambda x, z: side({"x": 0, "z": 0}, look, {"x": x, "z": z})
+            out += f" Для твоего собеседника, как он сейчас стоит и смотрит: север {at(0, 1)}, восток {at(1, 0)}, юг {at(0, -1)}, запад {at(-1, 0)}. Это посчитала программа, верь ей."
+        out += "\n"
+    return out
+
+
 def within(x):
     return WIDE if x["wide"] else NEAR
 
@@ -114,7 +151,7 @@ def bare(text):
 
 def wanted(text):
     """Whether these words ask for a place. A cheap look."""
-    return bool(ASK.search(bare(text)))
+    return bool(ASK.search(bare(text))) or exact(text)
 
 
 def sound(text):
@@ -144,6 +181,7 @@ def seeks(text):
 
 class Places:
     def __init__(self, home):
+        self.aimed = 0  # metres to what the last words asked for by name
         self.doubt = None  # (who, words, world, where she was, where they were, when, whether it was a secret): it may have shown a place, or asked
         self.file, self.broken, self.before, self.last = pathlib.Path(home) / "places.json", False, None, False  # before: as it was when this conversation began to change it; last: where she was found the last time, False if nobody has looked yet
 
@@ -259,12 +297,13 @@ class Places:
     def people(self, text, folk, world, eye, look=None, key=None, alone=False):
         """«Где мой друг?»: where the others are for the one who asks. folk: [{"name": what to call them, "names": all names they go by, "pos", "away": the headset is off, "part": a function that names the other part of the world they are in, or ""}].
         Asked for by name, it is that one; else all, and her mind sees who is meant. Resonite shows everybody where the others are, so this is no secret; who whispers with whom she does not say, see where()."""
+        self.aimed = 0  # metres to what was asked for by name; card() may raise it
         folk = [f for f in folk if f["pos"]]
         if not folk or not eye or not seeks(text):
             return ""
         may, sure = self.known(world, key, alone), [named(text, f["names"]) for f in folk]
         one = [f for f, n in zip(folk, sure) if n and n == max(sure)]
-        if not one and (ALL.search(bare(text)) or self.called(text, may) or not wanted(text) and not FOLK.search(text)):
+        if not one and (ALL.search(bare(text)) or (exact(text) or POLES.search(text)) and not FOLK.search(text) or self.called(text, may) or not wanted(text) and not FOLK.search(text)):
             return ""
         def way(f):
             if part := f["part"]():  # left and right are of no use there
@@ -272,13 +311,15 @@ class Places:
             d, up = far(eye, f["pos"]), f["pos"]["y"] - eye["y"]
             at = self.at(f["pos"], may)
             near = None if at else min((x for x in may if far(x, f["pos"]) <= ABOUT), key=lambda x: far(x, f["pos"]), default=None)
-            return (f"- {f['name']}: {metres(d)}" + (f", {side(eye, look, f['pos'])}" if look is not None and d >= 1 else "") + (f", {'выше' if up > 0 else 'ниже'}" if abs(up) > 4 else "")
+            if f in one:
+                self.aimed = max(self.aimed, d)
+            return (f"- {f['name']}: {metres(d)}" + ways(eye, look, f["pos"]) + (f", точно на {xyz(f['pos'])}" if exact(text) else "") + (f", {'выше' if up > 0 else 'ниже'}" if abs(up) > 4 else "")
                     + (f", {at['phrase'] or at['place']}" if at else f", недалеко от места «{near['place']}»" if near else "") + ("; отошёл от шлема" if f["away"] else ""))
         show = sorted(one or folk, key=lambda f: far(eye, f["pos"]))
         if one and look is not None:  # a small mind mixes up the sides less when the sentence is ready
-            return "Программа нашла, где этот человек. Скажи собеседнику:\n" + "\n".join(map(way, show[:FEW])) + "\nСкажи это одной короткой фразой, своими словами. Сторону и расстояние не меняй и ничего к ним не добавляй.\n"
+            return "Программа нашла, где этот человек. Скажи собеседнику:\n" + "\n".join(map(way, show[:FEW])) + "\nСкажи это одной короткой фразой, своими словами. Сторону, расстояние и числа не меняй и ничего к ним не добавляй.\n"
         return ("Где сейчас люди, " + ("если смотреть, как стоит и смотрит твой собеседник" if look is not None else "и как далеко они от твоего собеседника") + ":\n" + "\n".join(map(way, show[:FEW])) + (f"\nИ ещё людей: {len(show) - FEW}." if len(show) > FEW else "")
-                + "\nЭто посчитала программа, верь ей: «справа» значит справа от собеседника. Скажи это одной-двумя фразами: в какой стороне, как далеко, у какого места; а кто в другой части мира, о том скажи, в какой."
+                + "\nЭто посчитала программа, верь ей: «справа» значит справа от собеседника, «на севере» это как по компасу. Скажи это одной-двумя фразами: в какой стороне, как далеко, у какого места; а кто в другой части мира, о том скажи, в какой."
                 + ("" if one else " Кого именно ищут, по этим словам не понять. Если просто «друг» или «все», скажи о каждом из списка коротко, кто где, и спроси, кого ищут. Если названо имя, которого в списке нет, ни с кем его не связывай: скажи, что такого здесь не видишь, и спроси ник. Если ищут не человека, а место, которого ты не знаешь, скажи, что его тебе не показывали.") + "\n")
 
     def card(self, text, world, me, them=None, look=None, key=None, alone=False, folk=False):
@@ -304,8 +345,10 @@ class Places:
             show = found or (sorted(may, key=lambda x: far(eye, x)) if all_ else [])
             def way(x):
                 d = far(eye, x)
+                if found and wanted(text):
+                    self.aimed = max(self.aimed, d)
                 up = x["y"] - eye["y"]
-                return f"- «{x['place']}»: " + ("собеседник сейчас там" if d <= within(x) and them else metres(d) + (f", {side(eye, look, x)}" if look is not None and d >= 1 else "") + (f", {'выше' if up > 0 else 'ниже'}" if abs(up) > 4 else "")) + (f". {x['about']}" if x["about"] else "")
+                return f"- «{x['place']}»: " + ("собеседник сейчас там" if d <= within(x) and them else metres(d) + ways(eye, look, x) + (f", точно на {xyz(x)}" if exact(text) else "") + (f", {'выше' if up > 0 else 'ниже'}" if abs(up) > 4 else "")) + (f". {x['about']}" if x["about"] else "")
             if show:
                 out += ("\nМеста, которые ты знаешь, " + ("если смотреть, как сейчас стоит и смотрит твой собеседник" if look is not None else "и как далеко они") + ":\n" + "\n".join(map(way, show[:SHOWN])) + (f"\nИ ещё мест: {len(show) - SHOWN}." if len(show) > SHOWN else "")
                         + "\nРасстояния и стороны посчитала программа, им верь: «справа» значит справа от собеседника.")
