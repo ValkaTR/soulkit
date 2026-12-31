@@ -4,7 +4,7 @@ Then nobody hears an answer before the program has read all of it: tidy() makes 
 Tools are only offered when the words call for them (called_for), and where there is something to calculate it is reminded of its calculator. A larger mind needs none of this."""
 import difflib, re
 
-import calculator, care, chance, character, letters, remember, rows, watch, wiki
+import calculator, care, chance, character, letters, remember, rows, watch, web, wiki
 
 TRIES = 3
 MIXED = re.compile(r"[a-z][\u0430-\u044f\u0451]|[\u0430-\u044f\u0451][a-z]", re.I)  # two alphabets in one word
@@ -18,6 +18,7 @@ HINTS = {calculator.NAME: re.compile(r"\d"),
          remember.NAME: re.compile(r"помни|вспомн|запомн|забыл|раньше|вчера|недавно|тогда|говорил|рассказывал|в прошл|дневник|remember|forg[eo]t|yesterday|earlier|\bbefore\b|\blast\b|told you|\bsaid\b|diary", re.I),
          watch.NAME: re.compile(r"секундомер|зас[её]к|таймер|отсч[её]т|прошло|stopwatch|timer|count ?down|elapsed", re.I),
          letters.NAME: re.compile(r"переда|скажи|\bпривет\b|напиши|сообщ|\btell\b|pass on|message|let .* know", re.I),
+         web.NAME: re.compile(r"гугл|интернет|инете|поищи|найди|новост|погод|google|internet|online|search|look (?:it )?up|\bnews\b|weather", re.I),
          wiki.NAME: re.compile(r"википеди|\bкто так|\bчто так|wikipedia|\bwho (?:is|was)|\bwhat (?:is|was)", re.I)}
 NUDGE = "\n\n[Это не слова человека, а сведения от программы: сначала посчитай на калькуляторе то, о чём речь, потом ответь.]"
 GIVEN = "\n\n[Это не слова человека, а сведения от программы: калькулятор уже посчитал, {sum}. Ответь этим числом и напиши его цифрами.]"

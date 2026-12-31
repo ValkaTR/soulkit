@@ -7,7 +7,7 @@ import bedside, character, console
 
 HERE = pathlib.Path(__file__).resolve().parent
 URL = "http://localhost:7357/mcp"
-LEFT, BROKE, ANEW, OVER = 3, 4, 5, 6  # see live.py
+LEFT, BROKE, ANEW, OVER, NEWER = 3, 4, 5, 6, 7  # see live.py
 NOT_HIS = "Local", "Userspace"  # worlds that every Resonite has at first, while the Home still loads
 BEAT, HANGS = HERE / ".beat", 20 * 60  # live.py touches this file; after so many seconds without it it hangs
 PAUSES = 10, 30, 120, 600  # after failures in a row
@@ -58,6 +58,15 @@ def beat():
         pass
 
 
+def renewed():
+    """The newest code, see renew.py. Whatever happens there, she wakes up again."""
+    try:
+        import renew
+        renew.now(say)
+    except Exception as e:
+        say(f"не обновилась: {e!r}"[:300])
+
+
 class Caretaker:
     keeper = None  # looks after the Resonite of a real user, see keeper.py
 
@@ -104,6 +113,9 @@ class Caretaker:
             if self.keeper and self.keeper.wants_nap and not self.end.is_set():
                 self.keeper.nap()
                 continue
+            if code == NEWER and not self.end.is_set():
+                renewed()
+                return ANEW
             if code == ANEW and not self.end.is_set():
                 return code
             if code == OVER:  # not even asleep: this program ends too
@@ -113,7 +125,9 @@ class Caretaker:
                     say("просыпается")
                     continue
                 if getattr(self.keeper, "wish", None) and not self.end.is_set():  # a button on his board
-                    return ANEW if self.keeper.wish == "engine" else 0
+                    if self.keeper.wish == "engine new":
+                        renewed()
+                    return ANEW if self.keeper.wish != "engine off" else 0
                 if self.keeper.wants_reboot and not self.end.is_set():
                     self.keeper.reboot()
                     continue
@@ -159,8 +173,10 @@ class Caretaker:
                         if not nest.root:
                             return False
                 if wish := board.look():
-                    say({"engine": "начинаю заново", "engine off": "выключаюсь"}.get(wish, wish))
-                    if wish == "engine":
+                    say({"engine": "начинаю заново", "engine new": "смотрю, есть ли новая версия", "engine off": "выключаюсь"}.get(wish, wish))
+                    if wish == "engine new":
+                        renewed()
+                    if wish != "engine off":
                         woken = ANEW
                         nest.stirs()
                         return ANEW

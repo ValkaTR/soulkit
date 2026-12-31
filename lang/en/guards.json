@@ -42,5 +42,6 @@
 "\\bлюбит|\\bнрав[ия]тся|\\bобожает|\\blikes?\\b|\\bloves?\\b|\\benjoys?\\b": "\\blikes?\\b|\\bloves?\\b|\\benjoys?\\b",
 "я": "I",
 "|\\bя\\b": "|\\bI\\b",
-"\\b(?:HOSTNAMES)\\w*[^.!?]{0,25}\\b(?:тоже|too|also)\\b": "\\b(?:HOSTNAMES)\\w*[^.!?]{0,25}\\b(?:too|also)\\b"
+"\\b(?:HOSTNAMES)\\w*[^.!?]{0,25}\\b(?:тоже|too|also)\\b": "\\b(?:HOSTNAMES)\\w*[^.!?]{0,25}\\b(?:too|also)\\b",
+"гугл|интернет|инете|поищи|найди|новост|погод|google|internet|online|search|look (?:it )?up|\\bnews\\b|weather": "google|internet|online|search|look (?:it )?up|\\bnews\\b|weather"
 }

@@ -83,6 +83,9 @@ There are no commands to learn. Talk as you would to somebody, in your own words
 |---|---|
 | *I'm at the tree now, remember this place* | Learns the place |
 | *Teleport to the tree* · *Teleport to me* | Flash, bang, there |
+| *Teleport 5 meters north* · *Teleport two meters to the left* | So far and no further; stops at a wall |
+| Put a thing on the **plate** and say: *save this to your inventory* | Keeps it, in an inventory of its own, not in yours |
+| *Take out the lamp* · *What's in your inventory?* | A copy appears in front of you, in any world |
 | *Where is Mila?* | “25 m to your left, to the north”. If it is far, you get a small compass to take along |
 | *What are Mila's coordinates?* · *What are my coordinates?* | Exact numbers: X = 0; Y = 20; Z = 0 |
 | *Where is north?* · *Give me a compass* | North is where Z grows, east is where X grows. The compass is yours: take it, save it |
@@ -114,6 +117,7 @@ There are no commands to learn. Talk as you would to somebody, in your own words
 | *How long will my tea take to cool down?* | Formulas on one side, the curve on the other |
 | *Start the stopwatch* | Counts for you. *Count down from ten* works, too |
 | *Look it up in Wikipedia: how many hearts does an octopus have?* | Reads the article and tells you |
+| *Google it: when is the next solar eclipse?* | Searches the internet and names the site. Needs a free key, see [below](#searching-the-internet) |
 | *Teach me maths* | Lessons with tasks; begins with a check of your level |
 | *Hint* · *Skip this topic* · *Enough for today* | During a lesson. *Let's continue the maths lesson* goes on later |
 
@@ -192,6 +196,19 @@ Then wake your character with `./start.sh --console`, or `./start.sh` for the wo
     .venv/bin/python tools/first_steps.py
 
 and on with the mind, the voice and Resonite in [SETUP.md](SETUP.md).
+
+### Searching the internet
+
+There is no web browser in VR, so let your character look things up. Pick one of two ways; without either, the character simply does not have this skill.
+
+- **With a free key.** Sign up at [app.tavily.com](https://app.tavily.com): 1000 searches a month, no card. Put the key alone into the file `~/.config/soulkit/tavily_key` (`mkdir -p ~/.config/soulkit` makes the folder).
+- **Without any key, on your own computer.** Install [SearXNG](https://docs.searxng.org/admin/installation-searxng.html), a small search server that asks DuckDuckGo, Brave and others for you. Add `json` to `search: formats:` in its `settings.yml`, and write its address into `config.json`: `"search_url": "http://127.0.0.1:8888"`.
+
+Then say "google it". Everybody calls it that, but it is not Google, and if you ask, the character will tell you so. Only the words of the search leave your computer: nothing from secret talks and no names of people it knows.
+
+### Updating
+
+The host opens **Metrics** and holds **Update** next to **Engine** for three seconds. If there is a new version on GitHub, the character writes the diary, updates and comes back in a few minutes. Your settings, your characters and everything they remember stay as they are; the files that were replaced are kept in `.update/`. Without Resonite: `.venv/bin/python renew.py now` while nobody is awake.
 
 ## A character of your own
 

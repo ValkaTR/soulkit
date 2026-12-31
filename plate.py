@@ -254,7 +254,7 @@ class Plate:
             trouble("тарелка, слова:", e)
 
     def find(self):
-        """What lies on the plate: (its name, "sound", "player" or "picture", the id of its file, the id of the thing), (its name, None, None, None) for something else, or None. The nearest thing that people can grab counts."""
+        """What lies on the plate: (its name, "sound", "player" or "picture", the id of its file, the id of the thing), (its name, None, None, its id) for something else, or None. The nearest thing that people can grab counts."""
         if self.table:
             with self.table.lock:  # it may still be on its way
                 on = self.table.on
@@ -264,7 +264,7 @@ class Plate:
         p, middle = here["position"], here["position"]["y"] + turntable.MIDDLE * here["scale"]["y"]
         mine = self.w.call("get_slot", id=self.ids["root"], depth=0)["name"]
         near = self.w.call("find_slots", near=[p["x"], middle, p["z"]], radius=NEAR, limit=400)["matches"]
-        paths, silent = set(), None
+        paths, silent = set(), (None, None)
         for s in sorted((s for s in near if s.get("active", True)), key=lambda s: (s["path"].count("/"), s["distance"])):
             path = s["path"]
             if "/User " in path or f"/{mine}" in path or any(path.startswith(q + "/") for q in paths):  # worn or held; a part of her; a part of something seen already
@@ -275,10 +275,10 @@ class Plate:
             paths.add(path)
             if has := self.has(parts):
                 return clean(s["name"]), *has, s["id"]
-            silent = silent or clean(s["name"])
+            silent = silent if silent[1] else (clean(s["name"]), s["id"])
         if big := self.big(p, mine):
             return big
-        return (silent, None, None, None) if silent is not None else None
+        return (silent[0], None, None, silent[1]) if silent[1] else None
 
     def parts(self, slot):
         r = self.w.call("find_components", rootId=slot, typePattern="^(Grabbable|StaticAudioClip|StaticTexture2D|TextureExportable|VideoTextureProvider)$", limit=400)

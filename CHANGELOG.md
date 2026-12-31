@@ -4,6 +4,10 @@
 
 - Directions as a compass says them («25 m to your left, to the north»), exact coordinates when somebody asks, and where north is.
 - A small compass for whoever asks for the way.
+- «Google it»: a search on the internet, with a free Tavily key or your own SearXNG.
+- An inventory: the character keeps things from its plate and takes them out again in any world.
+- «Teleport 5 meters north», and all other points of the compass.
+- The button «Update» for the engine on the board «Metrics», which keeps your own settings and characters.
 - The README says what to say for each skill, and gives the launch options for Steam.
 
 ## 1.0 (2026-12-31)

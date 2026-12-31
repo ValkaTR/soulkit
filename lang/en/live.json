@@ -270,5 +270,12 @@
 "Скоро вернусь!": "Back soon!",
 "До встречи!": "See you!",
 "Не получилось: имя не записалось, подробности в консоли.": "That did not work: the name could not be written down, the console says why.",
-"Готово, теперь я {0}!": "Done, now I am {0}!"
+"Готово, теперь я {0}!": "Done, now I am {0}!",
+"Гуглю...": "Googling...",
+"Роюсь в инвентаре...": "Looking through my inventory...",
+"Обновиться не получилось: {0}.": "The update did not work: {0}.",
+"Обновиться не получилось, подробности в консоли. Всё осталось как было.": "The update did not work, the details are in the console. Everything is as it was.",
+"Обновлять нечего: у меня уже самая новая версия движка.": "Nothing to update: I already have the newest version of my engine.",
+"Есть новая версия моего движка. Запишу дневник, обновлюсь и вернусь через пару минут.": "There is a new version of my engine. I will write my diary, update and be back in a couple of minutes.",
+"Новая версия движка уже лежит здесь. Запишу дневник и вернусь с ней через пару минут.": "The new version of my engine is here already. I will write my diary and be back with it in a couple of minutes."
 }

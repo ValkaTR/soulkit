@@ -7,7 +7,7 @@
 In the chat: /mind ollama, /mind claude, /bye (writes a diary entry).
 """
 import argparse, contextlib, datetime, json, os, pathlib, re, sys, threading, time, types, urllib.error, urllib.request
-import models, album, beliefs, board, calculator, care, chance, character, chat, chronicle, claims, console, dictionary, facts, features, forget, formula, gaze, growth, guards, gulp, ham, healing, letters, limits, looks, master, memes, mistakes, newname, people, photo, places, plot, remember, reminders, roam, rows, state, stories, sulk, teacher, wakes, watch, wiki, wisdom
+import models, album, beliefs, board, calculator, care, chance, character, chat, chronicle, claims, console, dictionary, facts, features, forget, formula, gaze, growth, guards, gulp, ham, healing, letters, limits, looks, master, memes, mistakes, newname, people, photo, places, plot, remember, reminders, roam, rows, state, stories, sulk, teacher, things, wakes, watch, web, wiki, wisdom
 
 HERE = pathlib.Path(__file__).resolve().parent
 MAX_TURNS = 40  # messages kept in the running conversation
@@ -220,7 +220,7 @@ class Unmarked:
         return out
 
 
-TOOLS = {calculator.NAME: "calculator", chance.NAME: "dice", rows.NAME: "dice", remember.NAME: "remember", watch.NAME: "watch", letters.NAME: "letters", growth.NAME: "size", wiki.NAME: "wikipedia", plot.NAME: "plots", formula.NAME: "formulas", stories.NAME: "stories"}  # which skill a tool belongs to
+TOOLS = {calculator.NAME: "calculator", chance.NAME: "dice", rows.NAME: "dice", remember.NAME: "remember", watch.NAME: "watch", letters.NAME: "letters", growth.NAME: "size", wiki.NAME: "wikipedia", web.NAME: "web", plot.NAME: "plots", formula.NAME: "formulas", things.NAME: "inventory", stories.NAME: "stories"}  # which skill a tool belongs to
 
 
 class Soul:
@@ -249,6 +249,7 @@ class Soul:
         self.reminders = reminders.Reminders(self.people)
         self.joy = calculator.Joy(self.home)
         self.wiki = wiki.Wiki(self.home, lambda: self.people.all_names())
+        self.web = web.Web(self.home, self.wiki.forbidden)
         self.wakes, self.up, self.chosen = wakes.Wakes(self.cfg.get("skill_minutes", wakes.MINUTES)), set(), set()  # up: the sleepers that are awake; chosen: those she woke herself for the present answer
         self.wiki.awake = lambda: self.wakes.awake("wikipedia")
         self.explain, self.renew = lambda name: None, lambda: None  # lent by live.py. explain(name): what she should know about a skill, "" if it is not possible here; renew(): writes her note anew
@@ -257,6 +258,7 @@ class Soul:
         self.live, self.others, self.gaze, self.asked_at = False, lambda: [], None, None
         self.nearby = lambda: []  # [(key, username)] of those who are in the world now
         self.stories.near = lambda: [(k, n, self.people.load(k)["call"]) for k, n in self.nearby()]
+        self.things, self.keeping = None, False  # her inventory, see things.py, lent by live.py; keeping: whether the talk is about it
         self.growth = None  # changes how big she is, see growth.py
         self.apart = None  # apart(who): whether nobody else at all, not even the host, is within earshot
         self.dish = None  # (a tool, what it does): once more what lies on her plate, lent by live.py for one answer
@@ -458,7 +460,7 @@ class Soul:
                         self.sums.append(told if " → " in told else f"{x.get('expression') if isinstance(x, dict) else x} → {told}")
                         print("калькулятор:", told if " → " in told else f"{x.get('expression') if isinstance(x, dict) else x} → {told}", flush=True)
                         trace["sums"] = [*trace.get("sums", []), told if " → " in told else f"{x.get('expression') if isinstance(x, dict) else x} → {told}"]
-                    elif name == wiki.NAME:  # it has told the console by itself
+                    elif name in (wiki.NAME, web.NAME):  # it has told the console by itself
                         trace["tools"] = [*trace.get("tools", []), [name, x, told]]
                     else:
                         if name == wakes.NAME:  # what has just woken is there at once
@@ -511,8 +513,9 @@ class Soul:
         if self.grave or self.heard[0] and self.heard[0].get("game"):
             return []  # there the program rolls the dice, not she
         solving = self.school.solving(self.people.key(self.asking[0]))  # then she could give the answer away
-        out = [*([calculator.tool()] if self.can("calculator") and calculator.ready() and not solving else []), *([formula.tool()] if self.writing and not solving else []), *([chance.tool(), rows.tool()] if self.can("dice") else []), *([remember.tool()] if self.can("remember") else []), *([wiki.tool()] if self.wiki.on() else []), *([watch.tool()] if self.live and self.can("watch") else []), *([letters.tool()] if self.live and self.can("letters") else []), *([board.tool()] if self.builder else []), *([plot.tool()] if self.drafting else []), *([facts.tool()] if self.inquiring else []), *([self.dish[0]] if self.dish else [])]
+        out = [*([calculator.tool()] if self.can("calculator") and calculator.ready() and not solving else []), *([formula.tool()] if self.writing and not solving else []), *([chance.tool(), rows.tool()] if self.can("dice") else []), *([remember.tool()] if self.can("remember") else []), *([wiki.tool()] if self.wiki.on() else []), *([web.tool()] if self.can("web") and self.web.ready() else []), *([watch.tool()] if self.live and self.can("watch") else []), *([letters.tool()] if self.live and self.can("letters") else []), *([board.tool()] if self.builder else []), *([plot.tool()] if self.drafting else []), *([facts.tool()] if self.inquiring else []), *([self.dish[0]] if self.dish else [])]
         out += [growth.tool(self.growth.now)] if self.live and self.growth and self.can("size") else []
+        out += [things.tool()] if self.keeping and self.things else []
         out += [stories.Stories.tool()] if self.heard[1] == "wants" else []
         if self.cfg.get("small_mind"):
             out = [t for t in out if guards.called_for(t[0], self.spoken) or TOOLS.get(t[0]) in self.chosen]
@@ -567,10 +570,14 @@ class Soul:
                     return self.builder(given.get("task"), who, secret, given.get("keep"))
                 case wiki.NAME:
                     return self.wiki.use(given, secret)
+                case web.NAME:
+                    return self.web.use(given, secret)
                 case watch.NAME:
                     return self.watch.use(given, self.people.key(who) or who and who.name, self.asked_at or time.time())
                 case stories.NAME:
                     return self.stories.use(given, who, self.people.key(who), alone and self.by_ourselves(who), lambda key, name: self.people.called(key, name, who), self.people.personas)
+                case things.NAME:
+                    return self.things.use(given, who, self.people.key(who), secret, alone)
                 case growth.NAME:
                     return self.growth.use(given)
                 case letters.NAME:
@@ -791,6 +798,7 @@ class Soul:
         self.owing = "board" if reckons else ""  # her calculator reminds her of it
         self.curving = bool(self.drafting and reckons and (formula.course(plain) or formula.course(before)))  # formulas and a plot belong together then
         pictures = self.mind == "ollama" and self.can("album")
+        self.keeping = bool(self.things and self.can("inventory") and not story and not care_ and (things.called(plain) or any(things.called(t["message"].partition("] ")[2]) and self.same(t["who"], who) for t in self.talk[-1:])))
         self.spoken, self.inquiring = plain, bool(pictures and facts.ready() and not story and not grave and (facts.wanted(plain) or not shot and photo.wanted(plain) or any(facts.wanted(t["answer"]) for t in self.talk[-1:] if not t["private"])))
         self.shown_now = shot
         known_already = ""

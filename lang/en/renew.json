@@ -1,0 +1,16 @@
+{
+"на этом компьютере нет программы git": "this computer has no program called git",
+"GitHub не отвечает": "GitHub does not answer",
+"в этой папке есть свои изменения, записанные в git, их нужно соединить вручную": "this folder has changes of its own in git, they have to be merged by hand",
+"файл {0} здесь свой, такого на GitHub никогда не было. Я ничего не трогаю": "the file {0} here is somebody's own, GitHub has never had one like it. I leave everything as it is",
+"это папка разработки, обновления приходят в неё не с GitHub": "this is the folder where the code is written, its updates do not come from GitHub",
+"в новой версии сломан файл {0}": "the file {0} is broken in the new version",
+"новой версии нужны новые части: запусти на компьютере ./setup.sh": "the new version needs new parts: run ./setup.sh on the computer",
+"новые части для Python не установились": "the new parts for Python could not be installed",
+"обновлять нечего: здесь самая новая версия": "nothing to update: this is the newest version",
+"не обновилась: {0}": "not updated: {0}",
+"не обновилась, всё осталось как было: {0}": "not updated, everything is as it was: {0}",
+"новая версия на месте, файлов: {0}": "the new version is in place, files: {0}",
+", старые лежат в .update": ", the old ones are in .update",
+"  {0}: оставлен твой, новый от него слишком отличается": "  {0}: yours is kept, the new one differs too much from it"
+}

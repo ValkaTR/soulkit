@@ -62,7 +62,15 @@
 "там нет пола, ты бы провалилась": "there is no floor, you would fall through",
 ". Ты остаёшься, где была. Скажи это коротко.\n": ". You stay where you were. Say so in a few words.\n",
 "Программа только что телепортировала тебя, как просили: «": "The program has just teleported you, as you were asked: \"",
-"Дальше стена, поэтому получилось ближе. ": "\\b(?:closer|nearer)\\b",
+"Дальше стена, поэтому получилось ближе. ": "A wall is in the way, so it is nearer than you were asked. ",
 "Ты уже на новом месте. Скажи об этом одной короткой живой фразой.\n": "You are at the new spot already. Say so in one short lively sentence.\n",
-"без названия": "without a name"
+"без названия": "without a name",
+"\\bсеверо-?\\s?восток\\b|\\bnorth-?\\s?east\\b": "\\bnorth-?\\s?east\\b",
+"\\bюго-?\\s?восток\\b|\\bsouth-?\\s?east\\b": "\\bsouth-?\\s?east\\b",
+"\\bюго-?\\s?запад\\b|\\bsouth-?\\s?west\\b": "\\bsouth-?\\s?west\\b",
+"\\bсеверо-?\\s?запад\\b|\\bnorth-?\\s?west\\b": "\\bnorth-?\\s?west\\b",
+"\\bсевер\\b|\\bnorth\\b": "\\bnorth\\b",
+"\\bвосток\\b|\\beast\\b": "\\beast\\b",
+"\\bюг\\b|\\bsouth\\b": "\\bsouth\\b",
+"\\bзапад\\b|\\bwest\\b": "\\bwest\\b"
 }

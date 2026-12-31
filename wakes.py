@@ -10,7 +10,7 @@ NAME, MINUTES = "wake_skill", 30
 # name: what it is for. These the mind may wake by itself
 CHOICE = {
     "calculator": "точный счёт, уравнения, даты", "dice": "честный жребий: монетка, кубики, выбрать наугад; ряд из ровно стольких букв, слогов или повторов", "remember": "поиск в своих записях о прошлом", "watch": "секундомер и обратный отсчёт",
-    "letters": "передать слова другому человеку", "wikipedia": "найти или проверить факт в Википедии", "plots": "начертить график", "formulas": "написать формулы на доске",
+    "letters": "передать слова другому человеку", "wikipedia": "найти или проверить факт в Википедии", "web": "загуглить, то есть поискать в интернете: новости, погода, что угодно свежее", "plots": "начертить график", "formulas": "написать формулы на доске",
     "music": "сыграть мелодию на шкатулке", "showing": "повесить снимок или включить записанный звук", "epic": "сказать голосом с эхом, как в соборе", "reminders": "напомнить о чём-то в нужное время", "size": "стать больше или меньше ростом",
     "stories": "сыграть с человеком в историю, в роли", "teacher": "учить математике по шагам", "wisdom": "чему ты научилась у людей", "beliefs": "во что ты веришь сама"}
 # these only help the program to understand the person, so words alone wake them
@@ -23,6 +23,7 @@ HINTS = {k: re.compile(x, re.I) for k, x in {
     "watch": r"секундомер|зас[её]к|таймер|отсч[её]т|stopwatch|\btimer|count ?down",
     "letters": r"передай|передашь|весточк|напиши (?:ему|ей|им)\b|скажи (?:ему|ей|им)\b|pass (?:it )?on|\btell (?:him|her|them)\b|give .{0,20}message",
     "wikipedia": r"википеди|\bкто так(?:ой|ая|ие)|\bчто такое|проверь|погугли|wikipedia|\bwho (?:is|was)|\bwhat (?:is|was) an?\b|look (?:it )?up|google",
+    "web": r"гугл|в (?:интернете|инете|сети)\b|поищи|найди мне|новост|погод[аеуы]|google|internet|\bonline\b|search (?:for|the web)|look (?:it )?up|\bnews\b|weather",
     "plots": r"график|начерти|чертёж|чертеж|осциллограмм|\bplot|\bgraph|\bchart|oscillogram",
     "formulas": r"формул|уравнени|на доск|интеграл|производн|formula|equation|integral|derivative|on the board",
     "music": r"музык|мелоди|шкатулк|сыграй|\bmusic|melody|\btune|\bsong|play (?:me|something)",

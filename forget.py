@@ -113,6 +113,7 @@ class Forget:
         step("словарь", lambda: isk.dictionary.unname(key))
         step("мемы", lambda: isk.memes.unname(key))
         step("места", lambda: isk.places.unname(key))
+        step("инвентарь", lambda: isk.things and isk.things.forget(key, who.uid))
 
         def state():
             d = isk.state.load()

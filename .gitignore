@@ -22,6 +22,7 @@
 /characters/*/clicks.jsonl
 /characters/*/recordings/
 /characters/*/sounds/
+/characters/*/things/
 /characters/*/plots/
 /characters/*/talk.jsonl
 /characters/*/dictionary.json
@@ -42,6 +43,7 @@ unsaved_*
 diary*.md
 
 # state of this PC
+/.update/
 /.lock
 /.world
 /.console

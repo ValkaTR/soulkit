@@ -23,6 +23,9 @@ TO = re.compile(r"(?:(?:обратно|назад|прямо|куда-нибуд
 # «влево на пару метров»: a way instead of a place. Left and right are those of whoever says it and looks at her, unless they say «от себя»; forward and back are her own
 WAYS = (("left", re.compile(r"\b(?:в?лево|налево|левее|left)\b", re.I)), ("right", re.compile(r"\b(?:в?право|направо|правее|right)\b", re.I)), ("back", re.compile(r"\b(?:назад|back(?:wards?)?)\b", re.I)), ("ahead", re.compile(r"\b(?:впер[её]д|прямо|forwards?|ahead|straight)\b", re.I)),
         ("near", re.compile(r"\b(?:(?:по)?ближе|closer|nearer)\b", re.I)), ("away", re.compile(r"\b(?:(?:по)?дальше|в сторону|further|farther|away|aside)\b", re.I)))
+# as a compass says it: north is where Z grows, east where X grows; the longer names first
+POLES = {"north-east": 45, "south-east": 135, "south-west": 225, "north-west": 315, "north": 0, "east": 90, "south": 180, "west": 270}
+WAYS += (("north-east", re.compile(r"\bсеверо-?\s?восток\b|\bnorth-?\s?east\b", re.I)), ("south-east", re.compile(r"\bюго-?\s?восток\b|\bsouth-?\s?east\b", re.I)), ("south-west", re.compile(r"\bюго-?\s?запад\b|\bsouth-?\s?west\b", re.I)), ("north-west", re.compile(r"\bсеверо-?\s?запад\b|\bnorth-?\s?west\b", re.I)), ("north", re.compile(r"\bсевер\b|\bnorth\b", re.I)), ("east", re.compile(r"\bвосток\b|\beast\b", re.I)), ("south", re.compile(r"\bюг\b|\bsouth\b", re.I)), ("west", re.compile(r"\bзапад\b|\bwest\b", re.I)))
 OWN = re.compile(r"\b(?:от себя|от тебя|тво\w+|сво\w+|your)\b", re.I)
 MUCH = tuple((re.compile(rf"\b(?:{r})\b", re.I), n) for r, n in ((r"полметра|half a met(?:er|re)", .5), (r"полтора|one and a half", 1.5), (r"пар[аыу]|дв[ае]|двух|two|couple", 2), (r"три|тр[её]х|three|несколько|a few|several", 3), (r"четыре|четыр[её]х|four", 4), (r"пять|пяти|five", 5), (r"шесть|шести|six", 6), (r"семь|семи|seven", 7), (r"восемь|восьми|eight", 8),
         (r"девять|девяти|nine", 9), (r"десять|десяти|десяток|ten", 10), (r"пятнадцать|fifteen", 15), (r"двадцать|twenty", 20), (r"чуть|чуть-чуть|немно\w+|капельку|a (?:bit|little)|slightly", 1), (r"метр|метра|один|одного|one|a met(?:er|re)", 1)))
@@ -37,13 +40,18 @@ WALL = .45  # metres kept from a wall
 
 def ways(goal):
     """[(which way, metres)] if a way is meant and not a place, else []. «Влево на два метра и вперёд на метр» are two."""
-    met = sorted((m.start(), m.end(), way) for way, rule in WAYS for m in rule.finditer(goal))
+    met = []
+    for a, b, way in sorted((m.start(), m.end(), way) for way, rule in reversed(WAYS) for m in rule.finditer(goal)):
+        if met and a < met[-1][1]:  # «северо-восток» is one way, not two
+            met[-1] = max(met[-1], (a, b, way), key=lambda x: x[1] - x[0])
+        else:
+            met.append((a, b, way))
     if not met or re.search(r"\b(?:от|of|from)\s+(?!себя|тебя|you)\w", goal, re.I):
         return []  # «слева от ёлки»
-    out = []
+    out, before = [], bool(metres(goal[:met[0][0]]))  # «два метра на север и метр влево»: the number stands before each way, else after it
     for n, (a, b, way) in enumerate(met):
         parts = goal[b:met[n + 1][0] if n + 1 < len(met) else None], goal[met[n - 1][1] if n else 0:a]
-        far = next((d for p in parts if (d := metres(p))), USUAL)
+        far = next((d for p in (parts[::-1] if before else parts) if (d := metres(p))), USUAL)
         out.append((way, min(far, FARTHEST)))
     left = goal
     for rule in (*(r for _, r in WAYS), *(r for r, _ in MUCH), STEP, OWN, SMALL):
@@ -64,7 +72,7 @@ def walk(call, goal, me, look, eye=None):
         seen = math.degrees(math.atan2(me["x"] - eye["x"], me["z"] - eye["z"]))
     side, note = look if OWN.search(goal) else seen, ""
     for way, far in ways(goal):
-        a = math.radians({"left": side - 90, "right": side + 90, "ahead": look, "back": look + 180, "near": seen + 180, "away": seen}[way])
+        a = math.radians({"left": side - 90, "right": side + 90, "ahead": look, "back": look + 180, "near": seen + 180, "away": seen, **POLES}[way])
         if way == "near" and eye:
             far = min(far, max(0, math.hypot(x - eye["x"], z - eye["z"]) - 1))  # not into their face
         dx, dz = math.sin(a), math.cos(a)

@@ -14,7 +14,8 @@ ALL = {"diary": "she writes one, and rereads its end before each answer",
        "dictionary": "words people have explained to her", "memes": "jokes everybody knows, which people teach her", "places": "where things are in the world, and where she is", "looks": "how people look, from pictures", "album": "the pictures she was shown, what she thinks of them, and what their files tell",
        "stories": "role play and games with rules", "teacher": "lessons", "radio": "ham radio: the exam, callsigns, locators", "plots": "curves from gnuplot", "formulas": "boards with formulas",
        "music": "her music box", "showing": "she hangs pictures and plays sounds in the world", "epic": "the voice with the echo", "reminders": "reminders",
-       "calculator": "the calculator", "dice": "the fair draw", "remember": "looking for something in her own memory", "watch": "stopwatch and countdown", "letters": "messages for others", "size": "she grows and shrinks when somebody asks",
+       "web": "searching the internet, if the host has set it up, see web.py",
+       "calculator": "the calculator", "dice": "the fair draw", "remember": "looking for something in her own memory", "watch": "stopwatch and countdown", "letters": "messages for others", "inventory": "she keeps things from her plate and takes them out again", "size": "she grows and shrinks when somebody asks",
        "metrics": "the button that shows how her computer is, and the numbers when somebody asks",
        "jokes": "the joy of numbers and pieces of Wikipedia she brings up by herself", "chat": "the talk of several people, and the buttons that belong to it", "claims": "she checks big claims before she agrees"}
 

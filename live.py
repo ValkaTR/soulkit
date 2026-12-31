@@ -7,17 +7,17 @@ Without Resonite (with the McpLink mod), or with --console, she lives in the ter
 She can only chat: nothing said to her is ever run as a command.
 """
 import argparse, contextlib, datetime, json, math, os, pathlib, queue, random, re, signal, subprocess, sys, threading, time, traceback, types, urllib.error, urllib.request
-import album, around, avatar, bedside, blank, board, body, calculator, care, caretaker, character, chat, compass, console, epic, eyes, facts, flash, font, forget, formula, gaze, grim, growth, hands, hologram, homeworld, keeper, letters, lids, listen, master, metrics, mind, mini, models, mouth, musicbox, names, pages, places, roam, papers, people, plate, plot, reminders, showing, sulk, teacher, teleport, together, tongue, turntable, wakes, wiki, junk
+import album, around, avatar, bedside, blank, board, body, calculator, care, caretaker, character, chat, compass, console, epic, eyes, facts, flash, font, forget, formula, gaze, grim, growth, hands, hologram, homeworld, keeper, letters, lids, listen, master, metrics, mind, mini, models, mouth, musicbox, names, pages, places, roam, papers, people, plate, plot, reminders, renew, showing, sulk, teacher, teleport, things, together, tongue, turntable, wakes, wiki, junk
 from trouble import trouble
 
 HERE = pathlib.Path(__file__).resolve().parent
 URL = "http://localhost:7357/mcp"
 NAME = "Soul Spirit"  # see dress()
-WORKS = {"calculate": "Считаю на калькуляторе...", "roll": "Бросаю кости...", "row": "Составляю ряд...", "remember": "Вспоминаю...", "picture_info": "Изучаю картинку...", "formula": "Пишу формулы на доске...", "plot": "Рисую график...", "ask_claude": "Зову Claude на помощь...", "wikipedia": "Ищу в Википедии...", "watch": "Завожу секундомер...", "story": "Открываю книгу историй...", "change_size": "Меняю размер...", "pass_on": "Записываю, что передать...", "look_around": "Оглядываюсь...", "wake_skill": "Вспоминаю, что я умею...", "look_at_plate": "Смотрю на тарелку..."}  # what the bubble says while she uses a tool: see waits()
-SEND, SHOW, CAMERA, SWITCH, SLEEP, FORGET, BACK, FORTH, CLOSE, TALK, TOUCH, PLATE, CHAT, ADD, REPLY, AROUND, LANG, TELL, GAZE, SNAP_VOICE, HOLD, TIMER, FLASH, MIRROR, MINI, METRICS, RESTART, REBOOT, UPDATE, ENGINE, ENGINE_OFF, RESTART_OFF, REBOOT_OFF = 100, 101, 4, 1, 2, 3, 5, 6, 7, 8, 9, 10, 12, 103, 104, 13, 14, 15, 16, 105, 17, 106, 107, 108, 109, 18, 30, 31, 32, 33, 34, 35, 36  # 20 to 26 belong to board.py
-POWER = {ENGINE: "engine", ENGINE_OFF: "engine off", RESTART: "restart", RESTART_OFF: "off", UPDATE: "update", REBOOT: "reboot", REBOOT_OFF: "poweroff"}  # the buttons on the board of metrics.py that one has to hold, and what each asks for
+WORKS = {"calculate": "Считаю на калькуляторе...", "roll": "Бросаю кости...", "row": "Составляю ряд...", "remember": "Вспоминаю...", "picture_info": "Изучаю картинку...", "formula": "Пишу формулы на доске...", "plot": "Рисую график...", "ask_claude": "Зову Claude на помощь...", "wikipedia": "Ищу в Википедии...", "web_search": "Гуглю...", "watch": "Завожу секундомер...", "story": "Открываю книгу историй...", "change_size": "Меняю размер...", "pass_on": "Записываю, что передать...", "look_around": "Оглядываюсь...", "wake_skill": "Вспоминаю, что я умею...", "look_at_plate": "Смотрю на тарелку...", "inventory": "Роюсь в инвентаре..."}  # what the bubble says while she uses a tool: see waits()
+SEND, SHOW, CAMERA, SWITCH, SLEEP, FORGET, BACK, FORTH, CLOSE, TALK, TOUCH, PLATE, CHAT, ADD, REPLY, AROUND, LANG, TELL, GAZE, SNAP_VOICE, HOLD, TIMER, FLASH, MIRROR, MINI, METRICS, RESTART, REBOOT, UPDATE, ENGINE, ENGINE_OFF, RESTART_OFF, REBOOT_OFF, ENGINE_NEW = 100, 101, 4, 1, 2, 3, 5, 6, 7, 8, 9, 10, 12, 103, 104, 13, 14, 15, 16, 105, 17, 106, 107, 108, 109, 18, 30, 31, 32, 33, 34, 35, 36, 37  # 20 to 26 belong to board.py
+POWER = {ENGINE: "engine", ENGINE_NEW: "engine new", ENGINE_OFF: "engine off", RESTART: "restart", RESTART_OFF: "off", UPDATE: "update", REBOOT: "reboot", REBOOT_OFF: "poweroff"}  # the buttons on the board of metrics.py that one has to hold, and what each asks for
 LABELS = {SEND: "Отправить", TALK: "Говорить", TELL: "Говорить\nбез ответа", ADD: "Отправить без ответа", REPLY: "Ответь сейчас", CHAT: "Беседа\nавто", CAMERA: "Камера", PLATE: "Тарелка",
-          AROUND: around.LISTEN, GAZE: "Сама смотрю\nвыкл", METRICS: metrics.BUTTON, ENGINE: "Перезапустить", ENGINE_OFF: "Выключить", RESTART: "Перезапустить", RESTART_OFF: "Выключить", UPDATE: "Обновить", REBOOT: "Перезагрузить", REBOOT_OFF: "Выключить", SLEEP: "Спокойной ночи", SWITCH: "Сменить ум", FORGET: "Забудь это"}  # as they stand on the panel at first
+          AROUND: around.LISTEN, GAZE: "Сама смотрю\nвыкл", METRICS: metrics.BUTTON, ENGINE: "Перезапустить", ENGINE_OFF: "Выключить", ENGINE_NEW: "Обновить", RESTART: "Перезапустить", RESTART_OFF: "Выключить", UPDATE: "Обновить", REBOOT: "Перезагрузить", REBOOT_OFF: "Выключить", SLEEP: "Спокойной ночи", SWITCH: "Сменить ум", FORGET: "Забудь это"}  # as they stand on the panel at first
 REPLY_ON = "a4582c"
 AHEAD = 1.7  # metres in front of the host: there she appears
 SENDS = SEND, ADD, REPLY, TALK, TELL, SHOW, AROUND  # (SHOW is only on the camera) all that gives her something to answer: shut while she answers, and SEND is «Стоп» then
@@ -32,7 +32,7 @@ VOICE_OFF, VOICE_IS_ON = "3b3f55", "2e6fd6"  # switches that are off and on: nei
 VOICE = 25  # metres her voice carries
 REMIND = 12  # so near somebody must be for her to remind them, or to pass a message on
 NEWS = 10 * 60  # seconds in which somebody counts as just come or just gone
-LEFT, BROKE, ANEW, OVER = 3, 4, 5, 6  # exit codes for caretaker.py: Resonite or the world is gone; something unexpected happened; the whole program shall begin anew, or end for good. 0: she was asked to sleep
+LEFT, BROKE, ANEW, OVER, NEWER = 3, 4, 5, 6, 7  # NEWER: as ANEW, with the newest code, see renew.py; exit codes for caretaker.py: Resonite or the world is gone; something unexpected happened; the whole program shall begin anew, or end for good. 0: she was asked to sleep
 EXTRA = False  # the buttons "Сменить ум" and "Забудь это": taken off the panel for now, all behind them still works
 BOOPS = ["Ой!", "Буп получен. Буп одобрен.", "Эй, щекотно!", "Ещё!"]  # unless the character has their own
 TOO_MANY_BOOPS = ["Может, хватит?", "Буп принят. Без восторга, но принят.", "Ты точно не дятел?"]
@@ -783,6 +783,7 @@ class Life:
     counting = False  # a countdown is running
     growth = None  # see growth.py
     compass = None  # see compass.py; made with the body
+    things = None  # her inventory, see things.py; made with the plate
     spot, placed, world_was = "", None, None  # the place where she is, for her diary; the one she has just been shown; the name of her world when she last looked
     heard_at, quiet_at, hinted = 0, 0, frozenset()  # when she was last busy answering; until when somebody reads her without a voice; the hints somebody has seen, see explain()
     here, came, gone = None, {}, {}  # who is in the world: {id: username}; when somebody came or left: {id: (username, when)}. See census()
@@ -799,7 +800,7 @@ class Life:
         self.both = together.Together(lambda: self.ears, lambda *a: self.send(*a))
         self.chat = chat.Chat(isk.cfg.get("chat", "авто") if isk.can("chat") else chat.MODES[-1], lambda: self.setting("chat_minutes", chat.MINUTES), isk.same)
         real = avatar.Avatar(w) if getattr(w, "host", None) is not None else None
-        (self.ids, self.body), self.mouth, self.quiet_at, self.asleep = build(w, ears=self.can_hear(), dish=self.can_taste(), lang=self.lang if len(self.selves) > 1 else None, chatty=isk.can("chat"), sees="vision" in isk.senses() or isk.mind != "ollama", user=real, gauges=(("Движок", (ENGINE, ENGINE_OFF)), *((("Resonite", (RESTART, RESTART_OFF, *((UPDATE,) if isk.cfg["resonite"].get("update") else ()))), ("Система", (REBOOT, REBOOT_OFF))) if real and isk.cfg.get("resonite") else ())) if isk.has("metrics") else ()), None, 0, False  # quiet_at: without a voice, when her hands stop
+        (self.ids, self.body), self.mouth, self.quiet_at, self.asleep = build(w, ears=self.can_hear(), dish=self.can_taste(), lang=self.lang if len(self.selves) > 1 else None, chatty=isk.can("chat"), sees="vision" in isk.senses() or isk.mind != "ollama", user=real, gauges=(("Движок", (ENGINE, ENGINE_NEW, ENGINE_OFF)), *((("Resonite", (RESTART, RESTART_OFF, *((UPDATE,) if isk.cfg["resonite"].get("update") else ()))), ("Система", (REBOOT, REBOOT_OFF))) if real and isk.cfg.get("resonite") else ())) if isk.has("metrics") else ()), None, 0, False  # quiet_at: without a voice, when her hands stop
         w.home = self.ids["root"], NAME
         self.rover = roam.Roam() if isk.cfg.get("roam") is True else None
         self.felt = self.body.slots.get("CenteredRoot") if real else None  # the body whose touches are felt, see together()
@@ -1108,7 +1109,9 @@ class Life:
             case "calculator":
                 return calculator.note()
             case "wikipedia":
-                return wiki.note()
+                return wiki.note(self.isk.web.ready() and self.isk.has("web"))
+            case "web":
+                return self.isk.web.note() if self.isk.web.ready() else ""
             case "plots":
                 return plot.note() if self.gallery else ""
             case "formulas":
@@ -1146,7 +1149,7 @@ class Life:
         if len(self.selves) > 1:
             out += character.me.gender(character.me.retell("Ты говоришь по-русски. В этом же теле живёт другая Душа, английская: она отвечает тем, кто пишет или говорит по-английски. Тело, голос и панель у вас общие, а дневник, воспоминания и карточки людей у каждой свои: что рассказали ей, ты не знаешь. "
                     "Если человек уверен, что уже говорил тебе что-то, а у тебя этого нет, возможно, он говорил это ей: так и скажи. Вас переключает язык сообщения или кнопка RU/EN на панели.\n"))
-        out += ((homeworld.read(self.lang)[0] if self.isk.cfg.get("world_notes", True) else "") + "\n").lstrip() + told("reminders") + told("calculator") + (wiki.note() if self.isk.wiki.on() else "") + (board.note() if self.hands else "") + told("plots") + told("formulas") + told("teacher")
+        out += ((homeworld.read(self.lang)[0] if self.isk.cfg.get("world_notes", True) else "") + "\n").lstrip() + told("reminders") + told("calculator") + (wiki.note(self.isk.web.ready() and self.isk.has("web")) if self.isk.wiki.on() else "") + (self.isk.web.note() if self.isk.can("web") and self.isk.web.ready() else "") + (board.note() if self.hands else "") + told("plots") + told("formulas") + told("teacher")
         out += self.tools_note(dice="честный жребий", remember="поиск в своей памяти", watch="секундомер с обратным отсчётом", letters="сообщения, которые ты передаёшь другим людям")
         if self.growth and self.isk.has("size"):
             out += growth.note(self.growth.now)
@@ -1171,6 +1174,8 @@ class Life:
                           + (f"Есть и кнопка «Послушать мир»: когда человек её нажмёт, твои уши на {around.SECONDS} секунд открываются для всего, что звучит вокруг: вещи, музыка, природа. Людей ты при этом не слышишь. " if self.around and self.around.can else "")
                           + "В остальное время ты звуков мира не слышишь, так и говори. "
                           + (f"Подаренные звуки остаются на компьютере {character.HOST}. Скажи об этом, если спросят.\n" if self.isk.cfg.get("keep_recordings", True) else "\n"))
+        if self.things and self.isk.can("inventory"):
+            out += things.note()
         return out
 
     def greeting(self):
@@ -1425,6 +1430,8 @@ class Life:
 
     def renew(self, what, who=None):
         """The host wants this program, Resonite or the whole computer started anew or switched off, or a new version of Resonite. She says so, and keeper.py does it; with her own program it is a good night after which caretaker.py begins anew, or ends."""
+        if what == "engine new":
+            return threading.Thread(target=self.renewal, args=(who,), daemon=True).start()
         if what in ("engine", "engine off"):
             self.tell("Перезапускаюсь. Сначала запишу дневник, вернусь через пару минут." if what == "engine" else "Выключаюсь совсем, только сначала запишу дневник. Включить меня снова можно будет только на компьютере, где я живу.", polite=True)
             if self.mouth:
@@ -1435,6 +1442,25 @@ class Life:
         if self.mouth:
             self.mouth.finish(12, patient=False)
         keeper.order(self.flesh.home, what)
+
+    def renewal(self, who):
+        """Is there newer code? Then she says good night, caretaker.py puts it in place, and she wakes up with it."""
+        try:
+            new, there = renew.look(), renew.waits()
+        except renew.Stuck as e:
+            new, there = None, renew.waits()
+            if not there:
+                return self.tell(f"Обновиться не получилось: {e}.", polite=True)
+        except Exception as e:
+            trouble("обновление:", e, 300)
+            return self.tell("Обновиться не получилось, подробности в консоли. Всё осталось как было.", polite=True)
+        if not new and not there:
+            return self.tell("Обновлять нечего: у меня уже самая новая версия движка.", polite=True)
+        self.tell("Есть новая версия моего движка. Запишу дневник, обновлюсь и вернусь через пару минут." if new else "Новая версия движка уже лежит здесь. Запишу дневник и вернусь с ней через пару минут.", polite=True)
+        if self.mouth:
+            self.mouth.finish(12, patient=False)
+        self.ends = NEWER if new else ANEW
+        self.events.put((datetime.datetime.now().astimezone(), who, "good night", None))
 
     def respawn(self):
         """She was stuck or got lost. A user gets a new body at the start of the world; one of her kind comes to the host."""
@@ -1635,7 +1661,20 @@ class Life:
         self.plate = plate.Plate(self.w, self.ids, self.isk.home, hear, lambda: bool(self.eyes))
         self.plate.table = turntable.Turntable(self.w, self.ids["plate"], self.ids.get("rim_m"), lambda: self.plate.out)
         self.plate.table.gone, self.plate.shows = self.plate.sign, self.may_show
+        self.things = things.Things(self.w, self.flesh.home, lambda: self.plate, self.before_eyes)
+        for mine in self.minds():
+            mine.things = self.things
         self.start_around(hear)
+
+    def before_eyes(self, who):
+        """Where to put a thing for this person: within reach, a little below the eyes. None if they are not in the world."""
+        users = self.w.call("users")["users"]
+        u = next((u for u in users if (u["isLocal"] if who.host or people.is_console(who) else who.uid and u["id"] == who.uid)), None)
+        at, turn = self.looks(u)
+        if not at:
+            return None
+        a = math.radians(turn or 0)
+        return {"x": at["x"] + math.sin(a) * things.REACH, "y": at["y"] - things.DOWN, "z": at["z"] + math.cos(a) * things.REACH}
 
     def start_around(self, hear):
         """Returns whether she can listen to the world."""
@@ -1686,6 +1725,9 @@ class Life:
         named = not text or plate.NAMED.search(text) or lies["what"] != "picture" and plate.HEAR.search(text)
         others = {n for n in [*(self.here or {}).values(), *([] if who.host or people.is_console(who) else [self.isk.people.host_name])] if n != who.name}
         aside = lies["by"] in others or self.chat.on() and not asked and not self.chat.called(text, character.me)  # not for her, or not about their thing: unless the words say so
+        if text and self.isk.can("inventory") and things.SAVES.search(text) and things.called(text) and (before or not lies["what"]):  # to be kept, not to be looked at
+            self.lying = lies
+            return False
         if before and text and not (before.get("why") and (about or named)) or not named and (self.elsewhere(who, text) or aside and not about):
             print("тарелка:", "лежит то, что она уже знает" if before else "лежит новое, но сообщение о другом", flush=True)
             self.lying = lies
@@ -2262,6 +2304,7 @@ class Life:
         self.isk.watch.drop()
         self.isk.asked_at = now.timestamp()
         self.isk.wiki.begin()
+        self.isk.web.begin()
         self.wish, self.ordered = text or "", None
         asked = f"{who.name}: {'' if not shot else f"({'картинка' if 'given' in shot else 'снимок'}{', ' + shot['mute'] if shot.get('mute') else ''}) "}{shown or (shot['text'] or shot.get('given', '') if shot else text)}" if self.may_show(who, text) else ""
         here = not people.is_console(who)
@@ -3341,7 +3384,7 @@ class Life:
                 pass
 
     def goodbye(self):
-        return "Скоро вернусь!" if self.ends == ANEW else "До встречи!" if self.ends else character.me.line("good_night", "Сладких снов.")
+        return "Скоро вернусь!" if self.ends in (ANEW, NEWER) else "До встречи!" if self.ends else character.me.line("good_night", "Сладких снов.")
 
     def put_away(self, words=""):
         """Everything she has besides her body and voice."""
@@ -3393,7 +3436,7 @@ class Desk(Life):
 
     def about(self, name):
         """At the console she has only what needs no world."""
-        return super().about(name) if name in ("calculator", "wikipedia", "dice", "remember", "wisdom", "beliefs", *wakes.WORDS) else ""
+        return super().about(name) if name in ("calculator", "wikipedia", "web", "dice", "remember", "wisdom", "beliefs", *wakes.WORDS) else ""
 
     def __init__(self, isk, others=None, was=None):
         """was: the world she has just come from: (its name, whether it was lost)."""
@@ -3422,7 +3465,7 @@ class Desk(Life):
         if self.was:
             world, lost, at = self.was
             out += (f"Сегодня ты была в мире «{world}», до {at}. Тогда этот мир закрылся: так бывает, когда уходит его хозяин или мир выключают. Никто тебя не прогонял, и ты очнулась здесь.\n" if lost == "closed" else f"Сегодня ты была в мире «{world}», до {at}. Тогда связь с Resonite внезапно оборвалась, и ты очнулась здесь.\n" if lost else f"Сегодня ты была в мире «{world}» и в {at} вернулась оттуда сюда: человек у консоли нажал F3.\n") + "Что ты там говорила о себе и о мире, было правдой тогда, а не сейчас.\n"
-        return out + (homeworld.read(self.lang)[0] + "\n").lstrip() + (calculator.note() if self.isk.can("calculator") else "") + (wiki.note() if self.isk.wiki.on() else "") + ("Ещё у тебя есть честный жребий и поиск в своей памяти. Это делает программа, когда ты вызываешь инструмент; не вызвала, значит, ничего не сделано, и обещать этого нельзя.\n" if self.isk.can("dice") and self.isk.can("remember") else self.tools_note(dice="честный жребий", remember="поиск в своей памяти"))
+        return out + (homeworld.read(self.lang)[0] + "\n").lstrip() + (calculator.note() if self.isk.can("calculator") else "") + (wiki.note(self.isk.web.ready() and self.isk.has("web")) if self.isk.wiki.on() else "") + (self.isk.web.note() if self.isk.can("web") and self.isk.web.ready() else "") + ("Ещё у тебя есть честный жребий и поиск в своей памяти. Это делает программа, когда ты вызываешь инструмент; не вызвала, значит, ничего не сделано, и обещать этого нельзя.\n" if self.isk.can("dice") and self.isk.can("remember") else self.tools_note(dice="честный жребий", remember="поиск в своей памяти"))
 
     def wake(self):
         if self.isk.mind == "ollama":

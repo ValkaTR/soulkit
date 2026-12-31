@@ -46,5 +46,7 @@
 "\\bмем(?!ори|уар|бран)\\w*|\\bmemes?\\b": "\\bmemes?\\b",
 "\\bгде\\b|\\bмест[оаеу]\\b|\\bкуда\\b|\\bwhere\\b|\\bplaces?\\b": "\\bwhere\\b|\\bplaces?\\b",
 "честный жребий: монетка, кубики, выбрать наугад; ряд из ровно стольких букв, слогов или повторов": "a fair draw: coin, dice, choosing at random; a row of exactly so many letters, syllables or repeats",
-"жреби|монетк|кубик|наугад|случайн\\w+ числ|выбери за|\\bcoin|\\bdice\\b|\\brandom|\\broll\\b|\\bdraw lots|\\bбукв|гласн|слог|случайн\\w+ цифр|\\d+ раз\\b|\\bletters?\\b|vowel|consonant|syllable|\\d+ times\\b": "\\bcoin|\\bdice\\b|\\brandom|\\broll\\b|\\bdraw lots|\\bletters?\\b|vowel|consonant|syllable|\\d+ times\\b"
+"жреби|монетк|кубик|наугад|случайн\\w+ числ|выбери за|\\bcoin|\\bdice\\b|\\brandom|\\broll\\b|\\bdraw lots|\\bбукв|гласн|слог|случайн\\w+ цифр|\\d+ раз\\b|\\bletters?\\b|vowel|consonant|syllable|\\d+ times\\b": "\\bcoin|\\bdice\\b|\\brandom|\\broll\\b|\\bdraw lots|\\bletters?\\b|vowel|consonant|syllable|\\d+ times\\b",
+"загуглить, то есть поискать в интернете: новости, погода, что угодно свежее": "google something, that is search the internet: news, weather, anything recent",
+"гугл|в (?:интернете|инете|сети)\\b|поищи|найди мне|новост|погод[аеуы]|google|internet|\\bonline\\b|search (?:for|the web)|look (?:it )?up|\\bnews\\b|weather": "google|internet|\\bonline\\b|search (?:for|the web)|look (?:it )?up|\\bnews\\b|weather"
 }
