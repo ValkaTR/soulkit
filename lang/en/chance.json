@@ -1,0 +1,10 @@
+{
+"Честная случайность: монетка, кубик, жребий, случайное число. Всегда бери её, когда выбирать должен случай, и никогда не придумывай результат сама. Либо options, варианты на выбор (монетка: орёл и решка), либо from и to, числа (кубик: 1 и 6).": "Honest chance: a coin, a die, drawing lots, a random number. Always use it when chance is to decide, and never make up the result yourself. Either options, the things to choose from (a coin: heads and tails), or from and to, numbers (a die: 1 and 6).",
+"Сколько раз бросить или сколько вариантов вытянуть; обычно 1": "How often to throw, or how many options to draw; usually 1",
+"Ошибка: за один раз можно от 1 до {0}.": "Error: from 1 to {0} at once.",
+"Ошибка: нужно от двух вариантов.": "Error: at least two options are needed.",
+"Выпало: ": "It came out: ",
+", вместе {0}": ", {0} together",
+"Ошибка: вариантов меньше, чем нужно вытянуть.": "Error: there are fewer options than are to be drawn.",
+"Ошибка: нужны варианты options или целые числа from и to, первое меньше второго.": "Error: give options, or whole numbers from and to, the first smaller than the second."
+}

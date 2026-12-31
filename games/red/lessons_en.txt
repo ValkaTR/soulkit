@@ -1,0 +1,21 @@
+# The rules in plain words: what | explanation. A beginner is shown each once, when it is first needed. Soul also answers questions from them.
+start | The master tells what happens, and you say in your own words what your hero does. There are no right phrases, and you may try anything. The program keeps the rules.
+check | This is a check. A die with ten sides is thrown, and an ability and a skill of the hero are added. It must be more than the difficulty. A ten is thrown again and added, a one is thrown again and taken away.
+luck | The hero has a store of luck. Say "I spend two luck", and two are added to the next throw. The store is full again with the next job.
+fight | This is a fight, and everybody takes turns. In a turn you can move once (closer, back, into cover) and do one action (shoot, strike, reload, help). There is no hurry, time stands still while you think.
+hit | The closer the target, the better a pistol; the farther, the better a rifle. If it hits, a second throw decides the damage, and the enemy's armour takes some of it away.
+armour | Armour takes its number off every blow. Each time it is pierced it gets one weaker. It is mended at a break if there is a tech in the crew, or at the hideout.
+cover | Behind cover bullets do not reach you while it holds. Say "I hide behind the car". You can shoot from there, but the enemy may go around it.
+burst | A burst takes ten rounds: the better the hit, the greater the damage. You can also pin enemies down with fire, and they hide.
+aim | You can aim at the head, a leg or a hand: much harder to hit, but the head takes twice the damage.
+hurt | With less than half the health everything is harder. At zero the hero hangs on the brink and has to hold out every turn.
+injury | Two sixes in the damage mean a bad injury. It can be bandaged for a while; a ripperdoc at the hideout heals it.
+rest | A break reloads the weapons and gives back some health. A rest at the hideout heals everything, but there is one in a job.
+humanity | Every implant takes away a little humanity. The less is left, the colder the hero is to people. Therapy helps.
+shop | Between fights you can buy weapons, armour and chrome: say "I want to buy", and what.
+sheet | The hero's sheet: abilities, skills, armour, chrome, money. Say "show my sheet" to open it.
+mates | The crew acts by itself after you. You can ask: "HEALER, patch me up" or "SCOUT, cover me".
+peace | You do not have to fight. An enemy can be talked round, bribed, stared down, avoided or left behind.
+grow | After a finished job the hero is more skilled, and after every second one the role grows, too.
+back | In a training game a turn can be taken back: say "take it back". At a real table that is usually not possible, but friends will help you there.
+table | At a table with people it is the same: the master tells, you say what your hero does, and you throw the dice. Say at once that you are new: people love beginners. It is normal to get confused, to ask and to ask for a break. Before the first game people usually agree what to play about and what will not be in the game.

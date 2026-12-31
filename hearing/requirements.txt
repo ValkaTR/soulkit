@@ -1,0 +1,9 @@
+torch==2.16.0
+torchaudio
+transformers==4.57.3
+numpy
+soundfile==0.14.0
+omegaconf
+sentencepiece
+tqdm
+safetensors

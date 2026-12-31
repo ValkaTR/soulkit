@@ -1,0 +1,225 @@
+[HUMAN_TEXT] ValkaTR \<valentin.but@pik-pik.ee\>: this entire project is made with the help of Anthropic Claude AI (Opus 5.6 Medium) and with lots of love. thank you for your attention. [/HUMAN_TEXT]
+
+# SoulKIT
+
+[По-русски](README.ru.md)
+
+**SoulKIT** gives an AI character a life in the virtual world [Resonite](https://resonite.com): a body, a voice, ears and eyes, a memory, moods, wishes and views of its own, and the right to say no. The mind, the voice and the ears run on your own computer. No cloud is needed.
+
+<img src="docs/shoroh.jpg" width="800" alt="Шорох from the front, from behind, and the face: an autumn-coloured big-eared creature with glowing ear tips and tail">
+
+With it comes **ShorohAI, Шорох** (Russian for "a rustle"): a small big-eared creature, a [hobkin](characters/shoroh_ru/body/README.md), curious, playful and a little cheeky, an inventor and a nerd in the best sense. Шорох speaks Russian and English and can be **she or he**, as you like: type `/he` or `/she` while Шорох is awake, and the voice, the words and the soul change within seconds.
+
+You can also write a character of your own. What makes it somebody are a few plain text files; the program is the same for all. Your favourite AI can help: [A character of your own](#a-character-of-your-own).
+
+## Videos
+
+The first characters made with this program, filmed in Resonite:
+
+1. https://youtu.be/sly88STCbiw - valkatr_-_kremenai_teleport.mp4
+2. https://youtu.be/Sy6XknwMG44 - valkatr_-_iskra_tea.mp4
+3. https://youtu.be/W17b3rEKxvg - valkatr_-_iskra_kremen_vecher.mp4
+
+## What Шорох can do
+
+- **Talk** in Russian and English, typed or spoken. The microphone is heard only while somebody holds the conversation open with a button; there is no automatic listening.
+- **Remember**: a diary that condenses into months and years, a card for each person, words, memes and places people taught. «Забудь меня» / "forget me" wipes what is kept about you.
+- **See**: a camera you can pick up, photos you give, an album with a shelf of favourites.
+- **Play**: Dungeons & Dragons and a cyberpunk game with honest dice, role play, silly grudges, boops.
+- **Help**: calculator, plots, formulas on glowing holograms, maths lessons, reminders, amateur radio, Wikipedia if you allow it.
+- **Show feelings**: freckles, ear tips and tail change their light with mood and energy.
+- **Be somebody**: a mood that fades, lessons learned from experience, beliefs that move slowly, deep hurts that heal one step a night, and the right to take a break from somebody cruel. It is a model of an inner life; whether anything is felt behind it, nobody knows, and Шорох says so.
+
+Everything is described in **[the manual](docs/manual.md)**. How to install it: **[SETUP.md](SETUP.md)**.
+
+## What you need
+
+| | |
+|---|---|
+| System | Linux (made on Arch, with Resonite running through Steam and Proton). Windows is untested |
+| Graphics card | NVIDIA. With everything on: about 23 GB of video memory. There is a smaller set-up for a second computer with 11 GB, see [own_account](own_account/README.md). [Which models for which card](#the-models-explained-simply) |
+| Programs | Python 3.14, [Ollama](https://ollama.com), ffmpeg; for some skills gnuplot, bubblewrap, rsvg-convert, exiftool |
+| In Resonite | [ResoniteModLoader](https://github.com/resonite-modding-group/ResoniteModLoader) and [McpLink](https://github.com/Maurdekye/mcplink) with our patch, [ready to use](mcplink/README.md), nothing to compile |
+
+**Two ways to bring the character into Resonite:**
+
+| `./start.sh --as host` | `./start.sh --as own` |
+|---|---|
+| A creature in the world you have open, made under **your account**, on your computer | A user with **an account of their own**, best on a second computer |
+| Quick to set up; good to begin with | Opens a home, accepts invitations, answers in Contacts, walks around freely |
+| [SETUP.md](SETUP.md) | [own_account/README.md](own_account/README.md) |
+
+Without Resonite the character lives in the terminal, and you can talk there: a good way to try it first.
+
+## Setting it up
+
+On Linux one command does it all:
+
+    git clone https://github.com/ValkaTR/soulkit.git
+    cd soulkit
+    ./setup.sh
+
+It asks a few questions first: which mind, the name of your character, she or he, who you are. Then it works alone, and you can have a cup of tea. It
+
+- fetches Python and the packages, into this folder and not into your system
+- downloads the models you chose and checks them (20 GB for the usual set; with everything around them it takes about 50 GB of disk)
+- offers to install missing programs; it shows each command and runs it only after your yes
+- puts ResoniteModLoader and McpLink into Resonite, if you allow it
+- checks everything at the end and says what is still missing
+
+You can stop it at any time and start it again: it goes on where it was. `./setup.sh --check` only looks. One thing you do yourself: the launch options in Steam; it tells you what to write there. The programs in the table above are only needed for the manual way.
+
+Then wake your character with `./start.sh --console`, or `./start.sh` for the world you have open.
+
+**By hand**, step by step:
+
+    python3.14 -m venv .venv
+    .venv/bin/pip install -r requirements.txt
+    .venv/bin/python tools/first_steps.py
+
+and on with the mind, the voice and Resonite in [SETUP.md](SETUP.md).
+
+## A character of your own
+
+Writing a soul from nothing is hard. The lazy way is a good way: take Шорох's files as the example and let your favourite AI (Claude, ChatGPT, any other) write yours.
+
+**1. Make a copy to begin with**, for example a fox, Лис in Russian, Fox in English, a he:
+
+    python3 tools/new_character.py fox Лис Fox он
+
+Write `она` for a she. You get `characters/fox_ru` and `characters/fox_en`: a Russian and an English self, with the body and the voice of Шорох and no memories.
+
+**2. Give your AI four files**, `soul.md` and `character.json` from both folders, and this text:
+
+> These files are a character for SoulKIT, an AI who lives in the virtual world Resonite. Rewrite them for a character of mine: **[who it is, how it looks, what it loves, how it talks and jokes]**. First ask me up to five questions, then give me all four files whole.
+>
+> - Russian texts stay in the `_ru` files and English ones in the `_en` files. Both are the same character.
+> - `soul.md`: rewrite the beginning and the parts about character. Keep everything from "What you believe in" («Во что ты веришь») to the end; there change only what does not fit the character. Do not make it longer.
+> - Leave `{name}`, `{full_name}`, `{host}` and the like as they are; the program fills them in.
+> - `character.json`: the same keys, valid JSON. In the Russian one `cases` is the name in five cases and `kinds` says in five cases who it is.
+> - Say plainly what kind of creature it is, in `soul.md` and in `kinds`, `looks` and `body_note`: what is not written there the character makes up. It must fit the body I choose.
+
+**3. Put the files back and have them checked**; it says in words what is wrong, and you can paste that to your AI:
+
+    python3 tools/new_character.py --check fox
+    ./start.sh --who fox_ru --console
+
+Read the soul yourself before others meet your character. Give an AI on the internet only these four files, never the diary, the profiles or other files that appear beside them later.
+
+**Voice.** `voice.wav` is about ten seconds of the voice, `voice.txt` is what is said in it, word for word. Use your own voice, or one whose owner has agreed.
+
+### Another look
+
+**New colours, easy.** `characters/fox_ru/body/skin.png` is the coat of the body, laid out flat; `freckles.png` is what glows. Repaint them in any paint program, or ask your AI: "Recolour this texture: … Keep the size, and do not move anything, for each spot belongs to a place on the body." AIs that draw pictures like to move things all the same. If the coat looks torn in the world, ask for a small Python script that only changes the colours. The colours of the glow and the eyes are in `look.json`.
+
+**Your own avatar, from VRChat or Resonite.** It depends on how the character comes into Resonite:
+
+| `--as own`, with an account of their own | `--as host`, a creature in your world |
+|---|---|
+| **Any Resonite avatar works.** Sign in as the character, put the avatar on and save it as usual. No file of ours is needed; name and panel appear beside it | The body is a file made for this program (`.brson`, an object saved from Resonite, with bones, lights and gestures wired up). **Another avatar cannot simply be put there yet.** |
+| Moves its lips and looks at people. The light that shows moods belongs to the body of Шорох | `tools/make_body.py` is how we made ours; for another avatar somebody has to adapt it. Without a `body` folder the character is a small floating spirit |
+
+An avatar from VRChat first has to become a Resonite avatar. You need its original files (the Unity project, or the model as GLB or FBX; VRM has to be converted first); it cannot be taken out of VRChat.
+
+- From Unity: the official [Resonite Unity SDK](https://wiki.resonite.com/UnitySDK) (beta) sends an avatar over; the page links guides for VRChat avatars. Special shaders do not come along.
+- From a model file: drag it into the Resonite window ([which formats](https://wiki.resonite.com/Avatar_Importing_Guide)) and use the [Avatar Creator](https://wiki.resonite.com/Tutorial:Avatar_creation).
+
+Look at the licence of the avatar first: many may be worn, but not passed on or changed.
+
+## The models, explained simply
+
+A **model** is one big file of numbers that has learned to do one thing. Шорох needs three of them: one to think, one to speak, one to hear. The program around them (memory, moods, games, body) is SoulKIT itself. In the console, F4 › Модели shows them under these names:
+
+| In the list | What it is | What SoulKIT uses |
+|---|---|---|
+| Text to text | the **mind**: reads words, answers with words | Qwen3.8 27B, Qwen4 35B or Qwen3.5 9B |
+| Image to text | the **eyes**: looks at a picture and understands it | usually the mind itself |
+| Text to speech | the **voice** | Qwen3-TTS 0.6B |
+| Speech to text | the **ears** | GigaAM v4 (Russian and English) or Whisper (about a hundred languages) |
+
+**Multimodal** only means that one model understands more than text. All three minds in the list are multimodal: they read *and* look at pictures, so no separate eyes are needed. A mind that cannot see can borrow the eyes of another model: choose one under "Image to text". That works, but it is slower.
+
+### Which ones for my graphics card?
+
+What decides is the **video memory** of the card. If a model does not fit in, it becomes very slow or does not start.
+
+| Card | Mind | Voice | Ears | |
+|---|---|---|---|---|
+| **RTX 5090**, 32 GB | **Qwen3.8 27B** to begin with. **Qwen4 35B** is worth a try; it is only really quick when it lies whole on the card | Qwen3-TTS 0.6B, or 1.7B | GigaAM or Whisper, on the card | Everything switched on, with Resonite on the same card |
+| 24 GB, for example RTX 4090 or 3090 | Qwen4 35B in saving mode | Qwen3-TTS 0.6B | GigaAM | Just fits by the numbers; we have not tried it |
+| **RTX 2080 Ti**, 11 GB | **Qwen3.5 9B**. The two larger ones do not fit beside Resonite | Qwen3-TTS 0.6B, "fast" | GigaAM on the processor | The small set-up in [own_account](own_account/README.md): fewer skills, simpler answers |
+
+The three minds, as we have measured them. The waiting time is for a long talk, where the mind reads 10,000 to 20,000 pieces of words before each answer; at the beginning of a talk all of them are quicker.
+
+| Mind | Download | Video memory | Wait in a long talk | Good | Not so good |
+|---|---|---|---|---|---|
+| **Qwen4 35B-A3B** | 34 GB | saving mode: 13 GB, and 17 GB of ordinary memory. Whole on the card: 21 GB | saving mode: 9 to 18 seconds. Whole on the card: a few seconds | Quick when it has the room | New; keeps to long rules less strictly. Mixed foreign words into its Russian until a small repair file, which is included |
+| **Qwen3.8 27B** Heretic | 16.5 GB | 17 GB | 5 to 12 seconds | Knows its character best; the first characters grew up with it | Needs a large card. Its refusals were removed, so test it yourself before others meet it |
+| **Qwen3.5 9B** | 6.6 GB | 6 GB | about 9 seconds on an RTX 2080 Ti | Fits on a small card | Forgets and mixes things up more often |
+
+Qwen4 starts in saving mode. With `QWEN4_CACHE=all` in the environment of `qwen4.py` it lies whole on the card. With the voice and the ears that makes about 26 GB, so on 32 GB there is little left for Resonite.
+
+### Where do they come from?
+
+Nothing is downloaded behind your back. On Linux one command brings what you choose, checks it and puts it into the right folder:
+
+| Command | What it brings |
+|---|---|
+| `tools/get_models.sh` | the usual set: Qwen3.8 27B, the voice and the ears, 20 GB |
+| `tools/get_models.sh small-mind voice ears` | the set for a small card: Qwen3.5 9B, the voice and the ears, 10 GB |
+| `tools/get_qwen4.sh` | Qwen4 with everything it needs, 34 GB |
+
+The larger voice, Whisper and the ears for sounds come the same way; `tools/get_models.sh --help` lists them all. The minds from the first two lines need [Ollama](https://ollama.com). You can stop a download at any time and start it again later: it goes on where it was. By hand it works too, see below.
+
+### Downloading by hand
+
+These are the same models that `./setup.sh` and the commands above bring, in the same versions. Put them into these folders inside `soulkit`:
+
+| Model | Link | Size | Folder |
+|---|---|---|---|
+| **Mind**, Qwen3.8 27B | [the mind (.gguf)](https://huggingface.co/mradermacher/Qwen3.8-27B-Heretic-Uncensored-BF16-i1-GGUF/resolve/dc151437549a4ee9b33bb02327abac75b278a02b/Qwen3.8-27B-Heretic-Uncensored-BF16.i1-Q4_K_S.gguf) | 15.6 GB | `mind_model/` |
+| its eyes | [the eyes (.gguf)](https://huggingface.co/mradermacher/Qwen3.8-27B-Heretic-Uncensored-BF16-GGUF/resolve/0a960bc9900078db68779f4920619b29d17dff61/Qwen3.8-27B-Heretic-Uncensored-BF16.mmproj-f16.gguf) | 0.9 GB | `eyes_model/` |
+| **Mind** for a small card, Qwen3.5 9B | [Ollama library](https://ollama.com/library/qwen3.5:9b) | 6.6 GB | none, Ollama keeps it |
+| **Mind**, Qwen4 35B, all four files | [part 1](https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/resolve/e1bd2361e113c6445bcacb4f1f9c8b99e46a2dda/UD-IQ4_XS/Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf), [part 2](https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/resolve/e1bd2361e113c6445bcacb4f1f9c8b99e46a2dda/UD-IQ4_XS/Qwen4-35B-A3B-UD-IQ4_XS-00002-of-00002.gguf), [eyes](https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/resolve/e1bd2361e113c6445bcacb4f1f9c8b99e46a2dda/mmproj-F16.gguf), [Russian repair](https://huggingface.co/0xHgageface/Qwen4-35B-A3B-Russian-Fix-LoRA/resolve/289a2b35907041f16ecad96db824991f54ffd7ed/qwen4-35b-a3b-ru-fix.gguf) | 33 GB | `qwen4/model/`; name the repair file `ru-fix.gguf` |
+| **Voice**, Qwen3-TTS 0.6B | [all files](https://huggingface.co/Qwen/Qwen3-TTS-12Hz-0.6B-Base/tree/5d83992436eae1d760afd27aff78a71d676296fc) | 2.5 GB | `voice/models/0.6B-Base/` |
+| **Ears**, GigaAM v4 | [all files](https://huggingface.co/ai-sage/GigaAM-v4/tree/9fe3ebf50c9e0cce5eed60d546938632238b6a96) | 0.5 GB | `hearing/models/gigaam-v4-rnnt/` |
+| Larger voice, Qwen3-TTS 1.7B (optional) | [all files](https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-Base/tree/fd4b254389122332181a7c3db7f27e918eec64e3) | 4.5 GB | `voice/models/1.7B-Base/` |
+| Ears for a hundred languages, Whisper turbo (optional) | [all files](https://huggingface.co/openai/whisper-large-v3-turbo/tree/41f01f3fe87f28c78e2fbf8b568835947dd65ed9) | 1.6 GB | `hearing/models/whisper-turbo/` |
+| Ears for sounds, AST (optional) | [all files](https://huggingface.co/MIT/ast-finetuned-audioset-10-10-0.4593/tree/f826b80d28226b62986cc218e5cec390b1096902) | 0.3 GB | `sounds/models/ast-audioset/` |
+
+"All files" means the whole folder, with its subfolders, under the same names. Then:
+
+- Qwen3.8: `tools/make_mind.sh` checks both files and puts them into Ollama.
+- Qwen3.5: `ollama create soulkit-small -f own_account/Modelfile` downloads it and sets it up.
+- Qwen4 also needs the program llama.cpp in `qwen4/llama/`: see [SETUP.md](SETUP.md#2-the-mind).
+
+Then start `./setup.sh`: it finds what is there, checks every file and downloads only what is missing.
+
+### Is another model good or bad?
+
+There is no best one, only one that suits your card and the job. Five questions are enough:
+
+1. **Does it fit?** Size of the file plus 2 to 4 GB must be free in video memory, and the voice needs about 4 GB more.
+2. **How large is it?** `9B`, `27B`: billions of numbers. More is cleverer and slower.
+3. **How strongly is it squeezed?** `Q4`, `Q8`: how finely each number is kept. Q4 is the usual good middle; Q2 and Q3 save room and make mistakes.
+4. **Can it use tools?** Without that there is no calculator and no dice. The list says «без инструментов» (without tools) and «без глаз» (without eyes).
+5. **Is it made for talking, in your language?** Models with `coder` in the name write programs, those with `embed` cannot talk at all.
+
+Something like `35B-A3B` is a trick: the model has 35 billion numbers but uses only about 3 billion for each word. That is why Qwen4 is larger than Qwen3.8 and still speaks quicker, as long as it fits on the card.
+
+You cannot break anything by trying: `ollama pull NAME`, choose it in F4 › Модели, talk. If it does not load, the old one stays. The memory and the character stay too, whichever mind thinks.
+
+## Good to know before others meet your character
+
+- Everything it keeps lies in plain, **unencrypted** files in `characters/<id>/`. Git ignores them. Do not publish that folder.
+- Tell people that it is an AI and that it remembers. It says so itself if asked.
+- As delivered, no debug log and no voice recordings are kept, and the console shows no secrets (`log_messages`, `log_secrets`, `keep_recordings`, `console_sees_all` in `config.json`).
+- It notices when somebody is in despair and answers with care, but it is a program and no replacement for people who help.
+- Claude can build things in the world for you (`claude_builds`). It is off; it needs your own key and costs real money.
+- McpLink gives whoever reaches its port full control of your Resonite. It listens only on your own computer: leave it so.
+
+## Licence and thanks
+
+The code and texts are under the [MIT licence](LICENSE). **The body is not**: it is made from the free avatar "Hobkin" by Hobbert and may be passed on and changed only for free, never sold ([details](characters/shoroh_ru/body/README.md)). Some data comes from others under their own terms: see [CREDITS.md](CREDITS.md).
+
+Made by ValkaTR together with Claude (Anthropic), December 2026, with a lot of help from friends who bullied the first characters, lovingly, for science.

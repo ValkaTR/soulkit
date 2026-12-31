@@ -1,0 +1,1000 @@
+diff --git a/McpLink.csproj b/McpLink.csproj
+index 8331931..6ccfc8b 100644
+--- a/McpLink.csproj
++++ b/McpLink.csproj
+@@ -1,7 +1,11 @@
+ <Project Sdk="Microsoft.NET.Sdk">
+ 
+   <PropertyGroup>
+-    <TargetFramework>net10.0</TargetFramework>
++    <!-- ##########################################################################################
++         ##  LOCAL MODIFICATION: net10.0 changed to net11.0, which Resonite runs on now.
++         ##  For SoulKIT, by Claude Opus 5.6 (Anthropic) in Claude Code, 2026-12-26
++         ########################################################################################## -->
++    <TargetFramework>net11.0</TargetFramework>
+     <RootNamespace>McpLink</RootNamespace>
+     <AssemblyName>McpLink</AssemblyName>
+     <LangVersion>latest</LangVersion>
+@@ -72,6 +76,14 @@
+       <HintPath>$(ResonitePath)\FrooxEngine.Store.dll</HintPath>
+       <Private>false</Private>
+     </Reference>
++    <!-- ##########################################################################################
++         ##  LOCAL MODIFICATION: Awwdio, the sound engine of Resonite, for ToolsWorldSound.cs
++         ##  For SoulKIT, by Claude Opus 5.6 (Anthropic) in Claude Code, 2026-12-27
++         ########################################################################################## -->
++    <Reference Include="Awwdio">
++      <HintPath>$(ResonitePath)\Awwdio.dll</HintPath>
++      <Private>false</Private>
++    </Reference>
+     <Reference Include="Elements.Assets">
+       <HintPath>$(ResonitePath)\Elements.Assets.dll</HintPath>
+       <Private>false</Private>
+diff --git a/Source/HeldStill.cs b/Source/HeldStill.cs
+new file mode 100644
+index 0000000..4ae944f
+--- /dev/null
++++ b/Source/HeldStill.cs
+@@ -0,0 +1,67 @@
++using System.Reflection;
++using Elements.Core;
++using FrooxEngine;
++using FrooxEngine.CommonAvatar;
++using HarmonyLib;
++
++namespace McpLink;
++
++/// <summary>
++/// Someone else picks up the user of this computer. Where a user stands comes from streams that only
++/// their own computer writes; everyone else can only send a correction (TransformStreamDriver's
++/// offsets) along with the new parent. If this computer does not take both in within the same tick,
++/// the correction is lost and we keep our old coordinates, now counted from the hand: metres away,
++/// lying on our side, for as long as we are held. So while we sit in a seat that names our place
++/// (AvatarAnchor with a node of Root for position and rotation), we take that place ourselves,
++/// every tick. A seat that leaves the place open is left alone.
++/// </summary>
++internal static class HeldStill
++{
++    private const string HarmonyId = "com.mcplink.heldstill";
++    private static Harmony? _harmony;
++
++    internal static void Patch()
++    {
++        if (_harmony != null)
++            return;
++        MethodInfo update = typeof(TransformStreamDriver).GetMethod("Update", BindingFlags.Instance | BindingFlags.NonPublic, [])
++            ?? throw new MissingMethodException("TransformStreamDriver.Update");
++        var harmony = new Harmony(HarmonyId);
++        harmony.Patch(update, prefix: new HarmonyMethod(typeof(HeldStill).GetMethod(nameof(Before), BindingFlags.Static | BindingFlags.NonPublic)),
++            postfix: new HarmonyMethod(typeof(HeldStill).GetMethod(nameof(After), BindingFlags.Static | BindingFlags.NonPublic)));
++        _harmony = harmony;
++    }
++
++    internal static void Unpatch()
++    {
++        _harmony?.UnpatchAll(HarmonyId);
++        _harmony = null;
++    }
++
++    // before: what is sent out in this tick is right. after: a correction that has just been taken in was meant for another moment.
++    private static void Before(TransformStreamDriver __instance) => Settle(__instance);
++    private static void After(TransformStreamDriver __instance) => Settle(__instance);
++
++    private static void Settle(TransformStreamDriver driver)
++    {
++        Slot? root = driver.World?.LocalUser?.Root?.Slot;
++        if (root == null || driver.Position.Target != root.Position_Field)
++            return;
++        Slot? parent = root.Parent;
++        AvatarAnchor? seat = parent?.GetComponent<AvatarAnchor>();
++        if (seat == null || seat.PositionNode.Value != UserRoot.UserNode.Root || seat.RotationNode.Value != UserRoot.UserNode.Root)
++            return;
++        Slot? place = seat.PositionReference.Target, facing = seat.RotationReference.Target;
++        if (place == null || facing == null)
++            return;
++        float3 at = parent!.SpacePointToLocal(float3.Zero, place);
++        floatQ turn = parent.SpaceRotationToLocal(floatQ.Identity, facing);
++        if ((root.LocalPosition - at).SqrMagnitude > 1e-8f)
++            root.LocalPosition = at;
++        if (MathX.Abs(MathX.Dot(root.LocalRotation, turn)) < 0.999999f)
++            root.LocalRotation = turn;
++        float size = MathX.Clamp(root.LocalScale.x, seat.MinScale.Value, seat.MaxScale.Value);
++        if (MathX.Abs(root.LocalScale.x - size) > 1e-4f)
++            root.LocalScale = new float3(size, size, size);
++    }
++}
+diff --git a/Source/McpHttpServer.cs b/Source/McpHttpServer.cs
+index fe3c9d6..a92f5b2 100644
+--- a/Source/McpHttpServer.cs
++++ b/Source/McpHttpServer.cs
+@@ -67,6 +67,21 @@ internal sealed class McpHttpServer
+                 return;
+             }
+ 
++            // ################################################################################################
++            // ##  LOCAL MODIFICATION: refuse requests that come from web pages.
++            // ##  Browsers attach Origin to every cross-site POST, and can only send application/json after
++            // ##  a CORS preflight, which is refused here. Without this, any web page open on this PC could
++            // ##  call the tools, the voice recorder included.
++            // ##  For SoulKIT, by Claude Opus 5.6 (Anthropic) in Claude Code, 2026-12-26
++            // ################################################################################################
++            if (request.Headers["Origin"] != null || request.HttpMethod == "OPTIONS" ||
++                (request.HttpMethod == "POST" && !(request.ContentType ?? "").StartsWith(
++                    "application/json", StringComparison.OrdinalIgnoreCase)))
++            {
++                response.StatusCode = 403;
++                return;
++            }
++
+             switch (request.HttpMethod)
+             {
+                 case "POST":
+diff --git a/Source/McpLinkMod.cs b/Source/McpLinkMod.cs
+index b55441b..749bfbe 100644
+--- a/Source/McpLinkMod.cs
++++ b/Source/McpLinkMod.cs
+@@ -117,6 +117,15 @@ public class McpLinkMod : ResoniteMod
+             return;
+         }
+ 
++        try
++        {
++            HeldStill.Patch();
++        }
++        catch (Exception e)
++        {
++            Error($"HeldStill failed, a user picked up by a laser will hang askew: {e.Message}");
++        }
++
+         int port = Config?.GetValue(PortKey) ?? 7357;
+         try
+         {
+@@ -190,6 +199,7 @@ public class McpLinkMod : ResoniteMod
+         try { ToolsEvents.UnsubscribeAll(); } catch (Exception e) { Error($"change watches: {e.Message}"); }
+         try { ToolsImpulse.StopAll(); } catch (Exception e) { Error($"impulse watches: {e.Message}"); }
+         try { ImpulseHooks.Unpatch(); } catch (Exception e) { Error($"harmony unpatch: {e.Message}"); }
++        try { HeldStill.Unpatch(); } catch (Exception e) { Error($"held still: {e.Message}"); }
+         try { ToolsShell.CancelAllJobs(); } catch (Exception e) { Error($"jobs: {e.Message}"); }
+         try { PromptWizard.StopAvailabilityGate(); } catch (Exception e) { Error($"prompt wizard gate: {e.Message}"); }
+         try { PromptWizard.RemoveMenuEntry(); } catch (Exception e) { Error($"prompt wizard menu: {e.Message}"); }
+@@ -253,17 +263,22 @@ public class McpLinkMod : ResoniteMod
+         catch { return -1; }
+     }
+ 
++    // ################################################################################################
++    // ##  LOCAL MODIFICATION: the three hot reload calls are switched off, ResoniteHotReloadLib is not
++    // ##  installed here and the build must not depend on it.
++    // ##  For SoulKIT, by Claude Opus 5.6 (Anthropic) in Claude Code, 2026-12-26
++    // ################################################################################################
+     [MethodImpl(MethodImplOptions.NoInlining)]
+     private static void RegisterForHotReloadCore(ResoniteMod mod) =>
+-        ResoniteHotReloadLib.HotReloader.RegisterForHotReload(mod);
++        throw new NotSupportedException("hot reload is left out of this local build");
+ 
+     [MethodImpl(MethodImplOptions.NoInlining)]
+     private static void HotReloadNowCore() =>
+-        ResoniteHotReloadLib.HotReloader.HotReload(typeof(McpLinkMod));
++        throw new NotSupportedException("hot reload is left out of this local build");
+ 
+     [MethodImpl(MethodImplOptions.NoInlining)]
+     private static int HotReloadCountCore() =>
+-        ResoniteHotReloadLib.HotReloader.GetReloadedCountOfModType(typeof(McpLinkMod));
++        throw new NotSupportedException("hot reload is left out of this local build");
+ 
+     internal static void LogInfo(string message) => Msg(message);
+     internal static void LogError(string message) => Error(message);
+diff --git a/Source/ToolRegistry.cs b/Source/ToolRegistry.cs
+index 44f2237..fe9a34f 100644
+--- a/Source/ToolRegistry.cs
++++ b/Source/ToolRegistry.cs
+@@ -106,6 +106,21 @@ internal static class ToolRegistry
+         ToolsShell.Register(Add);
+         ToolsImpulse.Register(Add);
+         PromptWizard.Register(Add);
++        // ################################################################################################
++        // ##  LOCAL MODIFICATION: voice_start / voice_status / voice_stop, see ToolsVoice.cs
++        // ##  For SoulKIT, by Claude Opus 5.6 (Anthropic) in Claude Code, 2026-12-27
++        // ################################################################################################
++        ToolsVoice.Register(Add);
++        // ################################################################################################
++        // ##  LOCAL MODIFICATION: world_sound_start / world_sound_status / world_sound_stop, see ToolsWorldSound.cs
++        // ##  For SoulKIT, by Claude Opus 5.6 (Anthropic) in Claude Code, 2026-12-27
++        // ################################################################################################
++        ToolsWorldSound.Register(Add);
++        // ################################################################################################
++        // ##  LOCAL MODIFICATION: contact_messages / contact_send / contact_invite, see ToolsContacts.cs
++        // ##  For SoulKIT, by Claude Opus 5.6 (Anthropic) in Claude Code, 2026-12-30
++        // ################################################################################################
++        ToolsContacts.Register(Add);
+     }
+ 
+     private static void Add(ToolDef def)
+diff --git a/Source/ToolsContacts.cs b/Source/ToolsContacts.cs
+new file mode 100644
+index 0000000..5dd5219
+--- /dev/null
++++ b/Source/ToolsContacts.cs
+@@ -0,0 +1,168 @@
++// ################################################################################################
++// ##  LOCAL MODIFICATION - this whole file is new, it is not part of upstream McpLink.
++// ##
++// ##  What:  contact_messages / _send / _invite / _join / _leave - the chat with ONE named contact
++// ##         of the account that is logged in here, invitations in both directions, and the way home.
++// ##  Why:   so that the host can write to a character from the Contacts tab: "invite me",
++// ##         "restart". Never lists contacts; whoever asks has to know the user id already.
++// ##  For:   SoulKIT
++// ##  AI:    written by Claude Opus 5.6 (Anthropic) in Claude Code
++// ##  Date:  2026-12-30
++// ################################################################################################
++
++using System.Globalization;
++using System.Text.Json.Nodes;
++using FrooxEngine;
++using SkyFrost.Base;
++using MessageType = SkyFrost.Base.MessageType;
++using static McpLink.ToolRegistry;
++
++namespace McpLink;
++
++internal static class ToolsContacts
++{
++    private const int MostLetters = 1000;
++
++    public static void Register(Action<ToolDef> add)
++    {
++        const string who = "\"user\":{\"type\":\"string\",\"description\":\"Id of an accepted contact, U-...\"}";
++
++        add(new ToolDef("contact_messages",
++            "The newest chat messages one contact has sent to this account, oldest first, and whether that contact is online.",
++            $"{{\"type\":\"object\",\"properties\":{{{WorldProp},{who}," +
++            "\"after\":{\"type\":\"string\",\"description\":\"Only messages sent later than this UTC time, ISO 8601.\"}," +
++            "\"limit\":{\"type\":\"integer\",\"default\":20,\"description\":\"1-100.\"}," +
++            "\"markRead\":{\"type\":\"boolean\",\"default\":false}},\"required\":[\"user\"]}",
++            args =>
++            {
++                var (cloud, id) = Contact(args);
++                DateTime after = OptString(args, "after") is { } t
++                    ? DateTime.Parse(t, CultureInfo.InvariantCulture, DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal)
++                    : DateTime.MinValue;
++                var talk = cloud.Messages.GetUserMessages(id);
++                talk.EnsureHistory().Wait(TimeSpan.FromSeconds(10));
++                var all = new List<Message>();
++                talk.GetMessages(all);
++                var list = new JsonArray();
++                foreach (var m in all.Where(m => m.SenderId == id && m.SendTime > after)
++                             .OrderBy(m => m.SendTime).TakeLast(Math.Clamp(OptInt(args, "limit", 20), 1, 100)))
++                    list.Add(new JsonObject
++                    {
++                        ["id"] = m.Id,
++                        ["type"] = m.MessageType.ToString(),
++                        ["text"] = m.MessageType == MessageType.Text ? m.Content : null,
++                        ["sent"] = m.SendTime.ToUniversalTime().ToString("O", CultureInfo.InvariantCulture),
++                    });
++                if (OptBool(args, "markRead", false) && list.Count > 0)
++                    talk.MarkAllRead();
++                return new JsonObject { ["messages"] = list };
++            }));
++
++        add(new ToolDef("contact_send",
++            "Send one text message to one contact, from the account that is logged in here.",
++            $"{{\"type\":\"object\",\"properties\":{{{WorldProp},{who},\"text\":{{\"type\":\"string\"}}}},\"required\":[\"user\",\"text\"]}}",
++            args =>
++            {
++                RequireWrites();
++                var (cloud, id) = Contact(args);
++                string text = RequireString(args, "text").Trim();
++                if (text.Length is 0 or > MostLetters)
++                    throw new ArgumentException($"text: 1 to {MostLetters} letters");
++                return Sent(cloud.Messages.GetUserMessages(id).SendTextMessage(text));
++            }));
++
++        add(new ToolDef("contact_invite",
++            "Invite one contact into a world that is hosted here: lets this user in and sends the invitation.",
++            $"{{\"type\":\"object\",\"properties\":{{{WorldProp},{who}}},\"required\":[\"user\",\"world\"]}}",
++            args =>
++            {
++                RequireWrites();
++                var (cloud, id) = Contact(args);
++                RequireString(args, "world");
++                var world = GetWorld(args);
++                var info = WorldRunner.Run(world, () =>
++                {
++                    if (!world.IsAuthority)
++                        throw new InvalidOperationException("This world is not hosted here");
++                    world.AllowUserToJoin(id);
++                    return world.GenerateSessionInfo();
++                });
++                return Sent(cloud.Messages.GetUserMessages(id).SendInviteMessage(info));
++            }));
++
++        add(new ToolDef("contact_join",
++            "Go to where one contact is: into the session of an invitation they sent (message), or, without one, into the " +
++            "session their status shows, or of an invitation not older than ten minutes. The worlds that are open here stay open.",
++            $"{{\"type\":\"object\",\"properties\":{{{WorldProp},{who},\"message\":{{\"type\":\"string\",\"description\":\"Id of the invitation.\"}}}},\"required\":[\"user\"]}}",
++            args =>
++            {
++                RequireWrites();
++                var (cloud, id) = Contact(args);
++                string? wanted = OptString(args, "message");
++                SessionInfo? info = null;
++                if (wanted == null)
++                    cloud.Contacts.ForeachContactData(d => { if (d.UserId == id) info = d.CurrentSessionInfo; });
++                if (info == null)
++                {
++                    var all = new List<Message>();
++                    cloud.Messages.GetUserMessages(id).GetMessages(all);
++                    info = all.Where(m => m.SenderId == id && m.MessageType == MessageType.SessionInvite &&
++                                          (wanted != null ? m.Id == wanted : m.SendTime.ToUniversalTime() > DateTime.UtcNow.AddMinutes(-10)))
++                        .OrderBy(m => m.SendTime).LastOrDefault()?.ExtractContent<SessionInfo>();
++                }
++                var urls = info?.GetSessionURLs().ToList();
++                if (urls == null || urls.Count == 0)
++                    return new JsonObject { ["joined"] = false };
++                WorldRunner.Run(Userspace.UserspaceWorld, () =>
++                {
++                    Userspace.OpenWorld(new WorldStartSettings
++                    {
++                        URIs = urls, GetExisting = true, AutoFocus = true, Relation = Userspace.WorldRelation.Independent,
++                    });
++                    return true;
++                });
++                return new JsonObject { ["joined"] = true, ["name"] = info!.Name };
++            }));
++
++        add(new ToolDef("contact_leave",
++            "Go home: brings a world that is hosted here to the front and leaves every session that is hosted elsewhere.",
++            $"{{\"type\":\"object\",\"properties\":{{{WorldProp}}},\"required\":[\"world\"]}}",
++            args =>
++            {
++                RequireWrites();
++                RequireString(args, "world");
++                var home = GetWorld(args);
++                if (!home.IsAuthority)
++                    throw new InvalidOperationException("This world is not hosted here");
++                return WorldRunner.Run(Userspace.UserspaceWorld, () =>
++                {
++                    var manager = Engine.Current.WorldManager;
++                    manager.FocusWorld(home);
++                    var open = new List<World>();
++                    manager.GetWorlds(open);
++                    var guest = open.Where(w => !w.IsAuthority).ToList();
++                    foreach (var w in guest)
++                        Userspace.ExitWorld(w);
++                    return new JsonObject { ["left"] = guest.Count };
++                });
++            }));
++    }
++
++    private static (EngineSkyFrostInterface, string) Contact(JsonObject args)
++    {
++        string id = RequireString(args, "user");
++        var cloud = Engine.Current.Cloud;
++        if (cloud.CurrentUser == null)
++            throw new InvalidOperationException("Nobody is logged in here");
++        if (!cloud.Contacts.IsContact(id, mutuallyAccepted: true))
++            throw new ArgumentException("Not an accepted contact");
++        return (cloud, id);
++    }
++
++    private static JsonObject Sent(Task<bool> sending)
++    {
++        if (!sending.Wait(TimeSpan.FromSeconds(15)))
++            throw new TimeoutException("The cloud does not answer");
++        return new JsonObject { ["sent"] = sending.Result };
++    }
++}
+diff --git a/Source/ToolsVoice.cs b/Source/ToolsVoice.cs
+new file mode 100644
+index 0000000..9b47007
+--- /dev/null
++++ b/Source/ToolsVoice.cs
+@@ -0,0 +1,302 @@
++// ################################################################################################
++// ##  LOCAL MODIFICATION - this whole file is new, it is not part of upstream McpLink.
++// ##
++// ##  What:  voice_start / voice_status / voice_stop - listen to ONE named user for up to 60 s and
++// ##         save what they said as a WAV file on this PC.
++// ##  Why:   ears for a small AI critter who lives in Resonite. A person presses her "Говорить"
++// ##         button, and only then, and only that person, is listened to.
++// ##  For:   SoulKIT
++// ##  AI:    written by Claude Opus 5.6 (Anthropic) in Claude Code
++// ##  Date:  2026-12-27
++// ################################################################################################
++
++using System.Reflection;
++using System.Text.Json.Nodes;
++using Elements.Assets;
++using FrooxEngine;
++using static McpLink.ToolRegistry;
++
++namespace McpLink;
++
++/// <summary>
++/// Records one user's voice stream. Everybody's voice, our own and the decoded voice of remote users,
++/// passes through AudioStream.audioBuffer, a ring holding the last ~250 ms. A recorder thread copies
++/// new samples out of it with a read position of its own, so what people hear is not affected.
++/// Nothing is created or changed in the world.
++/// </summary>
++internal static class ToolsVoice
++{
++    /// <summary>Nobody is ever listened to for longer than this, whatever the caller asks for.</summary>
++    private const int HardLimitSeconds = 60;
++
++    /// <summary>A finished recording that nobody collects is thrown away after this long.</summary>
++    private const int KeepSeconds = 60;
++
++    private static readonly object Gate = new();
++    private static Recording? _current;
++
++    public static void Register(Action<ToolDef> add)
++    {
++        add(new ToolDef("voice_start",
++            "Start listening to ONE user's voice stream. Only one recording exists at a time; it stops by itself " +
++            "after maxSeconds. Ask the person first: this records them. Collect it with voice_stop.",
++            $"{{\"type\":\"object\",\"properties\":{{{WorldProp}," +
++            "\"user\":{\"type\":\"string\",\"description\":\"User name or id, or 'local'. Required: never a default.\"}," +
++            "\"maxSeconds\":{\"type\":\"integer\",\"default\":60,\"description\":\"1-60.\"}},\"required\":[\"user\"]}",
++            args =>
++            {
++                var world = GetWorld(args);
++                string who = RequireString(args, "user");
++                int seconds = Math.Clamp(OptInt(args, "maxSeconds", HardLimitSeconds), 1, HardLimitSeconds);
++                var (user, stream) = WorldRunner.Run(world, () => FindVoice(world, who));
++                lock (Gate)
++                {
++                    if (_current is { Running: true })
++                        throw new InvalidOperationException($"Already listening to '{_current.UserName}'");
++                    _current = new Recording(user, stream, seconds);
++                    _current.Start();
++                    return _current.Status();
++                }
++            }));
++
++        add(new ToolDef("voice_status",
++            "The current recording: seconds recorded and left, loudness now and at its peak (0-1), seconds since " +
++            "the last sound arrived. 'quietFor' counts from the start when nothing was heard yet.",
++            "{\"type\":\"object\",\"properties\":{}}",
++            _ =>
++            {
++                lock (Gate)
++                    return _current?.Status() ?? new JsonObject { ["listening"] = false, ["recorded"] = false };
++            }));
++
++        add(new ToolDef("voice_stop",
++            "Stop listening and save the recording as a mono 16-bit WAV file; returns its path. discard:true " +
++            "throws it away unsaved. The recording leaves memory either way.",
++            "{\"type\":\"object\",\"properties\":{" +
++            "\"path\":{\"type\":\"string\",\"description\":\"Output .wav; default is a new file in the temp folder.\"}," +
++            "\"discard\":{\"type\":\"boolean\",\"default\":false}}}",
++            args =>
++            {
++                string? path = OptString(args, "path");
++                if (path != null && !path.EndsWith(".wav", StringComparison.OrdinalIgnoreCase))
++                    throw new ArgumentException("'path' must end with .wav");
++                Recording recording;
++                lock (Gate)
++                {
++                    recording = _current ?? throw new InvalidOperationException("Nothing was recorded");
++                    _current = null;
++                }
++                recording.Stop();
++                var result = recording.Status();
++                if (OptBool(args, "discard", false))
++                    return result;
++                path ??= Path.Combine(Path.GetTempPath(), "McpLink", $"voice_{DateTime.UtcNow:yyyyMMdd_HHmmss_fff}.wav");
++                Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(path))!);
++                recording.Save(path);
++                result["path"] = path;
++                return result;
++            }));
++    }
++
++    private static (User, AudioStream<MonoSample>) FindVoice(World world, string who)
++    {
++        var user = ToolsInteract.FindUser(world, who);
++        if (user.IsAudioLocallyBlocked)
++            throw new InvalidOperationException($"'{user.UserName}' is blocked on this PC, not listening");
++        var root = user.Root ?? throw new InvalidOperationException($"'{user.UserName}' is not present");
++        foreach (var voice in root.Slot.GetComponentsInChildren<UserAudioStream<MonoSample>>())
++        {
++            if (voice.Stream.Target is { } stream && stream.User == user)
++                return (user, stream);
++        }
++        throw new InvalidOperationException($"'{user.UserName}' has no voice stream");
++    }
++
++    private sealed class Recording
++    {
++        // protected in the engine, and there is no public way to read without moving the playback position
++        private static readonly FieldInfo BufferField = Field("audioBuffer");
++        private static readonly FieldInfo LockField = Field("_lock");
++
++        private readonly User _user;
++        private readonly AudioStream<MonoSample> _stream;
++        private readonly object _streamLock;
++        private readonly object _dataLock = new();
++        private readonly int _rate;
++        private readonly int _maxSeconds;
++        private readonly short[] _samples;
++        private readonly System.Diagnostics.Stopwatch _clock = new();
++        private readonly Thread _thread;
++        private volatile bool _running;
++        private int _count;
++        private long _position;
++        private long _lost;
++        private float _level;
++        private float _peak;
++        private double _lastSound;
++        private double _stoppedAt;
++        private string? _ended;
++
++        public string UserName { get; }
++        public bool Running => _running;
++
++        public Recording(User user, AudioStream<MonoSample> stream, int maxSeconds)
++        {
++            _user = user;
++            _stream = stream;
++            _maxSeconds = maxSeconds;
++            UserName = user.UserName;
++            _rate = Engine.Current.AudioSystem.SampleRate;
++            _samples = new short[_rate * maxSeconds];
++            _streamLock = LockField.GetValue(stream)!;
++            _thread = new Thread(Loop) { IsBackground = true, Name = "McpLink voice", Priority = ThreadPriority.AboveNormal };
++        }
++
++        private static FieldInfo Field(string name) =>
++            typeof(AudioStream<MonoSample>).GetField(name, BindingFlags.Instance | BindingFlags.NonPublic)
++            ?? throw new MissingFieldException("AudioStream", name);
++
++        public void Start()
++        {
++            // begin from this moment: nothing said before the button was pressed is taken
++            lock (_streamLock)
++                _position = Buffer()?.GlobalIndex ?? 0;
++            _running = true;
++            _clock.Start();
++            _thread.Start();
++        }
++
++        public void Stop()
++        {
++            _running = false;
++            _thread.Join(1000);
++        }
++
++        private CircularAudioBuffer<MonoSample>? Buffer() =>
++            (CircularAudioBuffer<MonoSample>?)BufferField.GetValue(_stream);
++
++        private void Loop()
++        {
++            var chunk = new MonoSample[_rate / 2];
++            string ended = "stopped";
++            try
++            {
++                while (_running)
++                {
++                    if (_stream.IsDisposed || _user.IsDisposed) { ended = "user left"; break; }
++                    if (_user.IsAudioLocallyBlocked) { ended = "user blocked"; break; }
++                    if (_clock.Elapsed.TotalSeconds >= _maxSeconds) { ended = "time is up"; break; }
++                    Take(chunk);
++                    Thread.Sleep(25);
++                }
++                if (ended == "stopped")
++                    Take(chunk);
++            }
++            catch (Exception e)
++            {
++                ended = "error: " + e.Message;
++                McpLinkMod.LogError($"voice recording: {e}");
++            }
++            lock (_dataLock)
++            {
++                _ended = ended;
++                _stoppedAt = _clock.Elapsed.TotalSeconds;
++            }
++            _running = false;
++            Forget();
++        }
++
++        /// <summary>Do not keep somebody's voice in memory when nobody came for it.</summary>
++        private void Forget() => Task.Delay(KeepSeconds * 1000).ContinueWith(_ =>
++        {
++            lock (Gate)
++            {
++                if (ReferenceEquals(_current, this))
++                    _current = null;
++            }
++        });
++
++        private void Take(MonoSample[] chunk)
++        {
++            int got;
++            lock (_streamLock)
++            {
++                var buffer = Buffer();
++                if (buffer == null)
++                    return;
++                long behind = buffer.GlobalIndex - _position - buffer.Length;
++                if (behind > 0)
++                {
++                    _lost += behind;
++                    _position += behind;
++                }
++                got = buffer.Read(chunk.AsSpan(), ref _position);
++            }
++
++            lock (_dataLock)
++            {
++                double now = _clock.Elapsed.TotalSeconds;
++                if (got == 0)
++                {
++                    // The engine sends nothing at all while a person is silent. Fill with silence, so
++                    // pauses keep their length; stay 0.2 s behind the clock to leave late packets room.
++                    int due = Math.Min((int)((now - 0.2) * _rate), _samples.Length);
++                    if (due > _count)
++                        _count = due; // the array is already zero
++                    if (now - _lastSound > 0.2)
++                        _level = 0;
++                    return;
++                }
++                float loudest = 0;
++                for (int i = 0; i < got; i++)
++                {
++                    float value = Math.Clamp(chunk[i].amplitude, -1f, 1f);
++                    loudest = Math.Max(loudest, Math.Abs(value));
++                    if (_count < _samples.Length)
++                        _samples[_count++] = (short)(value * short.MaxValue);
++                }
++                _level = loudest;
++                _peak = Math.Max(_peak, loudest);
++                if (loudest > 0.01f)
++                    _lastSound = now;
++            }
++        }
++
++        public JsonObject Status()
++        {
++            lock (_dataLock)
++            {
++                double now = _ended == null ? _clock.Elapsed.TotalSeconds : _stoppedAt;
++                return new JsonObject
++                {
++                    ["listening"] = _running,
++                    ["user"] = UserName,
++                    ["userId"] = _user.UserID,
++                    ["voiceMode"] = _user.VoiceMode.ToString(),
++                    ["seconds"] = Math.Round(now, 2),
++                    ["left"] = Math.Round(Math.Max(0, _maxSeconds - now), 2),
++                    ["level"] = Math.Round(_level, 4),
++                    ["peak"] = Math.Round(_peak, 4),
++                    ["quietFor"] = Math.Round(now - _lastSound, 2),
++                    ["lostSamples"] = _lost,
++                    ["ended"] = _ended,
++                };
++            }
++        }
++
++        public void Save(string path)
++        {
++            lock (_dataLock)
++            {
++                using var writer = new BinaryWriter(File.Create(path));
++                int bytes = _count * 2;
++                writer.Write("RIFF"u8); writer.Write(36 + bytes); writer.Write("WAVE"u8);
++                writer.Write("fmt "u8); writer.Write(16); writer.Write((short)1); writer.Write((short)1);
++                writer.Write(_rate); writer.Write(_rate * 2); writer.Write((short)2); writer.Write((short)16);
++                writer.Write("data"u8); writer.Write(bytes);
++                for (int i = 0; i < _count; i++)
++                    writer.Write(_samples[i]);
++            }
++        }
++    }
++}
+diff --git a/Source/ToolsWorldSound.cs b/Source/ToolsWorldSound.cs
+new file mode 100644
+index 0000000..3356104
+--- /dev/null
++++ b/Source/ToolsWorldSound.cs
+@@ -0,0 +1,301 @@
++// ################################################################################################
++// ##  LOCAL MODIFICATION - this whole file is new, it is not part of upstream McpLink.
++// ##
++// ##  What:  world_sound_start / world_sound_status / world_sound_stop - a virtual ear at one slot
++// ##         that hears the THINGS of the world for up to 30 s, and saves them as a WAV file on this
++// ##         PC. People are never in it: no voices, no streams, nothing that belongs to an avatar.
++// ##  Why:   ears for a small AI critter who lives in Resonite, so that she can hear a meme
++// ##         somebody spawned, or the weather. She listens only when a person presses her button.
++// ##  For:   SoulKIT
++// ##  AI:    written by Claude Opus 5.6 (Anthropic) in Claude Code
++// ##  Date:  2026-12-27
++// ################################################################################################
++
++using System.Collections.Concurrent;
++using System.Text.Json.Nodes;
++using Awwdio;
++using Elements.Assets;
++using FrooxEngine;
++using static McpLink.ToolRegistry;
++using AudioOutput = FrooxEngine.AudioOutput;
++
++namespace McpLink;
++
++/// <summary>
++/// The engine's own AudioListener does the hearing, in the way Resonite's camera records sound for a
++/// video: distance, direction and media players are all as a person standing there would hear them.
++/// It sits on a local slot, so other users get neither the slot nor any work from it, and it is not
++/// bound to a device, so what people hear is not affected.
++/// </summary>
++internal static class ToolsWorldSound
++{
++    private const int HardLimitSeconds = 30;
++
++    /// <summary>A finished recording that nobody collects is thrown away after this long.</summary>
++    private const int KeepSeconds = 60;
++
++    private static readonly object Gate = new();
++    private static Ear? _current;
++
++    public static void Register(Action<ToolDef> add)
++    {
++        add(new ToolDef("world_sound_start",
++            "Hear the things of the world from one slot: sound clips and media players, at the loudness they have " +
++            "there. Users are left out: voices, audio streams and everything on an avatar, except things held in a " +
++            "hand. Only one recording at a time; stops by itself after maxSeconds. Collect with world_sound_stop.",
++            $"{{\"type\":\"object\",\"properties\":{{{WorldProp}," +
++            "\"slot\":{\"type\":\"string\",\"description\":\"Id of the slot whose place the ear takes.\"}," +
++            "\"exclude\":{\"type\":\"array\",\"items\":{\"type\":\"string\"},\"description\":\"Ids of slots not to hear, with all below them.\"}," +
++            "\"maxSeconds\":{\"type\":\"integer\",\"default\":15,\"description\":\"1-30.\"}},\"required\":[\"slot\"]}",
++            args =>
++            {
++                var world = GetWorld(args);
++                string at = RequireString(args, "slot");
++                int seconds = Math.Clamp(OptInt(args, "maxSeconds", 15), 1, HardLimitSeconds);
++                var exclude = (args["exclude"] as JsonArray)?.Select(x => x!.GetValue<string>()).ToArray() ?? [];
++                lock (Gate)
++                {
++                    if (_current is { Running: true })
++                        throw new InvalidOperationException("Already listening to the world");
++                }
++                var ear = WorldRunner.Run(world, () =>
++                {
++                    if (world.Focus != World.WorldFocus.Focused)
++                        throw new InvalidOperationException("This world is not focused: it makes no sound on this PC");
++                    return new Ear(Resolve.Slot(world, at), exclude.Select(id => Resolve.Slot(world, id)).ToHashSet(), seconds);
++                });
++                lock (Gate)
++                {
++                    if (_current is { Running: true })
++                    {
++                        ear.Stop();
++                        throw new InvalidOperationException("Already listening to the world");
++                    }
++                    _current = ear;
++                }
++                return ear.Status();
++            }));
++
++        add(new ToolDef("world_sound_status",
++            "The current recording of the world: seconds recorded and left, loudness now and at its peak (0-1).",
++            "{\"type\":\"object\",\"properties\":{}}",
++            _ =>
++            {
++                lock (Gate)
++                    return _current?.Status() ?? new JsonObject { ["listening"] = false, ["recorded"] = false };
++            }));
++
++        add(new ToolDef("world_sound_stop",
++            "Stop listening to the world and save what was heard as a mono 16-bit WAV file; returns its path. " +
++            "discard:true throws it away unsaved.",
++            "{\"type\":\"object\",\"properties\":{" +
++            "\"path\":{\"type\":\"string\",\"description\":\"Output .wav; default is a new file in the temp folder.\"}," +
++            "\"discard\":{\"type\":\"boolean\",\"default\":false}}}",
++            args =>
++            {
++                string? path = OptString(args, "path");
++                if (path != null && !path.EndsWith(".wav", StringComparison.OrdinalIgnoreCase))
++                    throw new ArgumentException("'path' must end with .wav");
++                Ear ear;
++                lock (Gate)
++                {
++                    ear = _current ?? throw new InvalidOperationException("Nothing was recorded");
++                    _current = null;
++                }
++                ear.Stop();
++                var result = ear.Status();
++                if (OptBool(args, "discard", false))
++                    return result;
++                path ??= Path.Combine(Path.GetTempPath(), "McpLink", $"world_{DateTime.UtcNow:yyyyMMdd_HHmmss_fff}.wav");
++                Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(path))!);
++                ear.Save(path);
++                result["path"] = path;
++                return result;
++            }));
++    }
++
++    private sealed class Ear
++    {
++        private readonly World _world;
++        private readonly Slot _slot;
++        private readonly HashSet<Slot> _exclude;
++        private readonly AudioListener _listener;
++        private readonly AudioSimulator _simulator;
++        private readonly ConcurrentDictionary<AudioOutput, (bool Heard, long At)> _known = new();
++        private readonly System.Diagnostics.Stopwatch _clock = System.Diagnostics.Stopwatch.StartNew();
++        private readonly object _dataLock = new();
++        private readonly short[] _samples;
++        private readonly int _rate;
++        private readonly int _maxSeconds;
++        private StereoSample[] _frame = [];
++        private volatile bool _running = true;
++        private int _ended;
++        private int _warmUp = 10; // frames thrown away, so that nothing from before the filter took hold is kept
++        private int _count;
++        private float _level;
++        private float _peak;
++        private string? _why;
++
++        public bool Running => _running;
++
++        /// <summary>Must be created on the world's thread.</summary>
++        public Ear(Slot at, HashSet<Slot> exclude, int maxSeconds)
++        {
++            _world = at.World;
++            _exclude = exclude;
++            _maxSeconds = maxSeconds;
++            _simulator = Engine.Current.AudioSystem.Simulator;
++            _rate = _simulator.SampleRate;
++            _samples = new short[_rate * maxSeconds];
++            _slot = at.AddLocalSlot("McpLink ear", false);
++            _listener = _slot.AttachComponent<AudioListener>();
++            _listener.LocalFilter = Hears; // ActiveUser stays empty: with a user it would play to their headphones
++            _simulator.RenderFinished += Take;
++            // the engine renders nothing when the world loses focus, so the time limit cannot rely on it
++            Task.Delay((maxSeconds + 2) * 1000).ContinueWith(_ => End("time is up"));
++            Task.Delay((maxSeconds + KeepSeconds) * 1000).ContinueWith(_ =>
++            {
++                lock (Gate)
++                {
++                    if (ReferenceEquals(_current, this))
++                        _current = null;
++                }
++            });
++        }
++
++        /// <summary>Called by the audio threads for every output and frame. In doubt a sound is not heard.</summary>
++        private bool Hears(AudioOutput output)
++        {
++            long now = _clock.ElapsedMilliseconds;
++            if (_known.TryGetValue(output, out var known) && now - known.At < 200)
++                return known.Heard;
++            bool heard;
++            try
++            {
++                heard = IsThing(output);
++            }
++            catch (Exception) // the world changed while we looked
++            {
++                heard = false;
++            }
++            _known[output] = (heard, now);
++            return heard;
++        }
++
++        private bool IsThing(AudioOutput output)
++        {
++            if (output.AudioTypeGroup.Value is AudioTypeGroup.Voice or AudioTypeGroup.UI)
++                return false;
++            // only these: every other source is, or may carry, the live sound of a person
++            // (voice and music streams, sound devices, shared desktops, other listeners)
++            if (output.Source.Target is not (AudioClipPlayerBase or LerpingMultiClipPlayer or VideoTextureProvider))
++                return false;
++            var held = false;
++            for (var slot = output.Slot; slot != null; slot = slot.Parent)
++            {
++                if (_exclude.Contains(slot))
++                    return false;
++                held = held || slot.GetComponent<Grabber>() is { } hand && hand.HolderSlot == slot
++                            || slot.Parent?.GetComponent<Grabber>() is { } parent && parent.HolderSlot == slot;
++            }
++            return held || output.Slot.ActiveUser == null;
++        }
++
++        private void Take(AudioSimulator simulator)
++        {
++            if (!_running)
++                return;
++            try
++            {
++                if (_listener.IsRemoved || _world.IsDisposed)
++                {
++                    End("the place is gone");
++                    return;
++                }
++                if (!_listener.IsActive) // the first frames, and while the world is not focused
++                    return;
++                if (_warmUp > 0)
++                {
++                    _warmUp--;
++                    return;
++                }
++                if (_frame.Length != simulator.FrameSize)
++                    _frame = new StereoSample[simulator.FrameSize];
++                _listener.Read(_frame.AsSpan(), simulator);
++                lock (_dataLock)
++                {
++                    float loudest = 0;
++                    foreach (var sample in _frame)
++                    {
++                        if (_count >= _samples.Length)
++                            break;
++                        float value = Math.Clamp((sample.left + sample.right) * .5f, -1f, 1f);
++                        loudest = Math.Max(loudest, Math.Abs(value));
++                        _samples[_count++] = (short)(value * short.MaxValue);
++                    }
++                    _level = loudest;
++                    _peak = Math.Max(_peak, loudest);
++                }
++                if (_count >= _samples.Length)
++                    End("time is up");
++            }
++            catch (Exception e)
++            {
++                McpLinkMod.LogError($"world sound: {e}");
++                End("error: " + e.Message);
++            }
++        }
++
++        public void Stop() => End("stopped");
++
++        private void End(string why)
++        {
++            if (Interlocked.Exchange(ref _ended, 1) != 0)
++                return;
++            _why = why;
++            _running = false;
++            _simulator.RenderFinished -= Take;
++            if (_world.IsDisposed)
++                return;
++            _world.RunSynchronously(() =>
++            {
++                if (!_slot.IsRemoved)
++                    _slot.Destroy();
++            });
++        }
++
++        public JsonObject Status()
++        {
++            lock (_dataLock)
++            {
++                double seconds = (double)_count / _rate;
++                return new JsonObject
++                {
++                    ["listening"] = _running,
++                    ["seconds"] = Math.Round(seconds, 2),
++                    ["left"] = Math.Round(Math.Max(0, _maxSeconds - seconds), 2),
++                    ["level"] = Math.Round(_level, 4),
++                    ["peak"] = Math.Round(_peak, 4),
++                    ["things"] = _known.Count(k => k.Value.Heard),
++                    ["leftOut"] = _known.Count(k => !k.Value.Heard),
++                    ["ended"] = _why,
++                };
++            }
++        }
++
++        public void Save(string path)
++        {
++            lock (_dataLock)
++            {
++                using var writer = new BinaryWriter(File.Create(path));
++                int bytes = _count * 2;
++                writer.Write("RIFF"u8); writer.Write(36 + bytes); writer.Write("WAVE"u8);
++                writer.Write("fmt "u8); writer.Write(16); writer.Write((short)1); writer.Write((short)1);
++                writer.Write(_rate); writer.Write(_rate * 2); writer.Write((short)2); writer.Write((short)16);
++                writer.Write("data"u8); writer.Write(bytes);
++                for (int i = 0; i < _count; i++)
++                    writer.Write(_samples[i]);
++            }
++        }
++    }
++}

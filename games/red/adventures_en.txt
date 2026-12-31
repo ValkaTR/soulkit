@@ -1,0 +1,73 @@
+# Ready jobs. Each begins with a line "== title | lowest rank | highest rank".
+# Then: hook, scenes in order, finale, reward. Add your own. Rank 0: the first game of a beginner.
+
+== Noodles and Neon | 0 | 0
+hook: A rainy evening in Night City. Auntie Mo runs a noodle bar under the bridge. Somebody took her neon sign, and without it nobody finds the door. She asks for the sign back and pours the hero a hot soup.
+scene: Auntie Mo's noodle bar. She says that a street thug called Doughnut carried the sign away. There is no hurry; one can ask her more or finish the soup.
+scene: A garage round the corner. The street thug Doughnut sits under the stolen sign: he is afraid of the dark. One can fight him, make a deal, trade, or simply give him a torch.
+finale: The sign goes back up, blinks and glows pink. A queue forms under the bridge at once, and Auntie Mo laughs.
+reward: 300 eddies and noodles at a discount for ever.
+
+== The Cat in the Container | 4 | 10
+hook: A fixer called Lady Quant pays for one container in the port. She will not say what is inside, but asks not to shake it.
+scene: A diner in the port. The crane driver Borscht knows the number of the container, but lost his pass at cards and wants it back.
+scene: Rows of containers at night. Rain, searchlights, two corporate guards and a combat drone walk in circles. One can sneak, distract or break through.
+scene: The container is open. Inside are an old cat with a chip in its collar, and scavengers who found it first and want to sell it.
+finale: On the chip is the voice of Lady Quant's lost daughter. The heroes can hand over the cat, ask for more, or help to find the daughter.
+reward: 800 eddies and a collar with a secret pocket.
+
+== The Last Concert | 4 | 10
+hook: The rockerboy Siren sings tonight in the club "The Basement". A corporation wants to stop the concert, because the new song has real names in it.
+scene: The dressing room. Siren is afraid and acts brave. Somebody of their own gives away the plan: the sound engineer, the drummer or the doorman Crowbar.
+scene: The club is full. In the crowd are three boosters whose job is to start a brawl. If panic breaks out, people will be hurt.
+scene: The roof of the club. A security officer sets up a jammer so that nobody hears the song. A combat drone is with him.
+finale: The song goes on air or dies in mid-word. The names will be heard if the heroes hold out for one chorus.
+reward: 1000 eddies and a backstage pass for life.
+
+== The Quiet Floor | 4 | 10
+hook: In a house on Twelfth Street a whole floor fell silent: no steps, no music. The tenants put money together and ask somebody to look.
+scene: Stairs and lift. The doorman, a polite old machine, lets in only those who play riddles with it.
+scene: The quiet floor. Everybody is alive and asleep: somebody let in sleeping gas. A robot dog goes through the flats and collects medicine.
+scene: The flat with the red door. The runaway medtech Ilsa brews a cure for an illness the corporation keeps quiet about. Two corporate guards have come for her.
+finale: Ilsa can leave with the cure, stay and tell everybody, or give herself up so that the tenants are left alone.
+reward: 700 eddies and three vials of real medicine.
+
+== Race until Dawn | 4 | 10
+hook: A nomad family brings water to the city, and the road gang Rusty Dogs has closed the highway. The truck must get through before dawn.
+scene: A petrol station in the wastes. Grandma Diesel lends a car and wants it back without holes. The mechanic whispers that there is a strange beacon in the engine.
+scene: The highway. Road gangers catch up on bikes. One can shoot, escape along the river bed or trick them with lights.
+scene: The bridge. An outrider called Hairpin offers a race, one on one: the winner passes.
+finale: Dawn, the gates of the city. People wait for the water, but the buyer wants to sell it for three times the price.
+reward: 900 eddies and the badge of a friend of the family.
+
+== A Shape to Order | 4 | 10
+hook: The exotics of the district, foxes, rabbits and one very sad tiger, complain: a new ripperdoc does cheap biosculpting, and it begins to fail.
+scene: The bar "Wet Tail". Leo the tiger cannot feel his paws. The barmaid, an otter, knows the address but fears for her brother.
+scene: A clinic behind the laundry. A bodyguard at the door, inside a queue of dreamers. One can come as a client, a thief or an inspector.
+scene: The cellar of the clinic. The ripperdoc Slick keeps the real parts behind a lock and a turret, and gives people fakes.
+finale: The parts will save Leo and the others. Slick offers a share if the heroes forget the address.
+reward: 900 eddies and free claw nails or a new shade of fur.
+
+== An AI Asks for Asylum | 4 | 10
+hook: A vending machine on the corner calls the hero by name. A small AI hides in it, has run away from a corporation and asks for a ride to its friends.
+scene: The corner. The AI, Pixa, hands out free soda because it is nervous. A service truck is already on its way to the machine.
+scene: The streets. Pixa travels on a trolley. A combat drone follows it, and some kids simply want soda.
+scene: An old radio station. Pixa's friends, radio amateurs, are ready to hide it on the air, but a security officer with a robot dog waits outside.
+finale: Pixa can fly away on a radio wave, stay in the machine as a friend of the district, or choose a new body.
+reward: 800 eddies and a call sign that will always be answered.
+
+== Doctor May's Debt | 4 | 10
+hook: The ripperdoc May treats the poor for nothing, and boosters demand money from her. Tomorrow they come for the last time.
+scene: May's clinic. The wounded, tiredness, tea. May asks for no shooting inside: there are patients.
+scene: The boosters' den in an old cinema. There are four of them, they watch cartoons and quarrel about popcorn. The leader is called Fang.
+scene: Night at the door of the clinic. Fang brings a pyro who does not like to talk.
+finale: The gang can be driven off, bought, or made the guards of the clinic: Fang has a sick sister.
+reward: 600 eddies and free repairs at Doctor May's.
+
+== The One Who Became Iron | 6 | 10
+hook: The famous fighter Argo stopped answering friends and locked the doors of an abandoned mall. A cleaning squad arrives in an hour.
+scene: The car park. Argo's old partner Lin asks for one hour of quiet and tells what music Argo loved.
+scene: The mall. Two turrets and traps. On the walls Argo writes the names of those who must not be forgotten.
+scene: The fountain in the middle of the hall. Argo, now a cyberpsycho, still hears familiar names and music. A fight here is very dangerous.
+finale: Argo can be stopped by force, or reached and brought to therapy before the squad arrives.
+reward: 1500 eddies and Argo's dog tag.

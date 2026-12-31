@@ -1,0 +1,24 @@
+# Weapons: id | English | по-русски. Their numbers are in numbers.txt.
+medium pistol | medium pistol | средний пистолет
+heavy pistol | heavy pistol | тяжёлый пистолет
+very heavy pistol | very heavy pistol | сверхтяжёлый пистолет
+smg | submachine gun | пистолет-пулемёт
+heavy smg | heavy submachine gun | тяжёлый пистолет-пулемёт
+shotgun | shotgun | дробовик
+assault rifle | assault rifle | штурмовая винтовка
+sniper rifle | sniper rifle | снайперская винтовка
+bow | bow | лук
+grenade launcher | grenade launcher | гранатомёт
+knife | knife | нож
+bat | bat | бита
+sword | katana | катана
+sledgehammer | sledgehammer | кувалда
+scratchers | claw nails | коготки
+rippers | hand claws | когти
+wolvers | long claws | длинные когти
+monowire | monowire | моноструна
+big knucks | steel knuckles | стальные костяшки
+fangs | fangs | клыки
+combat jaw | steel jaw | стальная челюсть
+combat tail | combat tail | боевой хвост
+firebreather | fire breath | огненное дыхание

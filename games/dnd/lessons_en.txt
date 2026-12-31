@@ -1,0 +1,18 @@
+# The rules in plain words: what | explanation. A beginner sees each of them once, when it is first needed. Soul answers questions from them, too.
+start | The master tells what happens, and you say in your own words what your hero does. There are no right phrases, and you may try anything. The program keeps the rules.
+check | This is a check. When something may fail, a die with twenty sides is rolled and the hero's skill is added. Reach the number needed or more, and it worked. A failure is not the end, the story just takes another turn.
+numbers | What you need to roll: 10 for something easy, 15 for medium, 20 for hard, 25 for very hard.
+twice | Advantage: the die is rolled twice and the better roll counts. Disadvantage: the worse one counts. A good idea, an ambush or help gives advantage.
+fight | This is a fight, and everybody takes turns. In a turn you can do one action (strike, cast, hide) and one quick one, if you have it. Then the enemies act. There is no hurry, time stands still while you think.
+hit | To hit, the roll must be at least the armor class of the enemy. If it hits, a second roll decides the damage. A twenty strikes twice as hard, a one always misses.
+armour | Armor class: the number somebody has to roll to hit. The higher it is, the harder it is to hit.
+health | Health shows how much your hero can still take. At zero they fall. Potions, healing magic and rest bring health back.
+spells | Simple spells can be cast as often as you like. Strong ones spend slots; there are few of them, and they come back after a long rest.
+focus | Some spells must be held in mind. You can hold one, and a wound may break it.
+rest | A short rest brings back some health, a long one brings back everything. Just say that you rest.
+sheet | The hero's sheet: strength, dexterity, constitution, intelligence, wisdom, charisma, and beside them the skills. The higher the number, the better it goes. Say "show my sheet" to open it.
+mates | Companions act by themselves after you. You can ask them for something: "HEALER, heal me" or "SCOUT, scout ahead".
+peace | You do not have to fight. An enemy can be persuaded, fooled, frightened, avoided or run away from.
+grow | For a finished adventure your hero grows stronger: more health and new abilities.
+back | In a training game you can take a turn back: say "take it back". At a real table that is usually not possible, but there your friends will help you.
+table | At a table with people it is the same: the master tells, you say what your hero does, and you roll the dice. Say at once that you are new: people love newcomers. It is fine to be confused, to ask and to want a pause. Before the first game people usually agree what it will be about and what will not be in it.

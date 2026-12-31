@@ -1,0 +1,14 @@
+{
+"аеёиоуыэюя": "aeiouy",
+"бвгджзклмнпрстфхцчшщ": "bcdfghjklmnpqrstvwxz",
+"Ряд из точного числа букв, слогов, цифр или повторов: «сто букв А», «100 случайных гласных», «повтори мяу 20 раз». Сама ты не умеешь ровно считать буквы, поэтому никогда не пиши такой ряд сама, а бери этот инструмент. Программа сама вставит готовый ряд в твой ответ.": "A row of an exact number of letters, syllables, digits or repeats: \"a hundred letters A\", \"100 random vowels\", \"say meow 20 times\". You cannot count letters exactly yourself, so never write such a row yourself, always use this tool. The program itself puts the finished row into your answer.",
+"repeat: одна и та же буква или слово из text, «сто букв А» тоже сюда; random_…: вперемешку гласные, согласные, любые буквы, слоги или цифры": "repeat: one and the same letter or word from text, \"a hundred letters A\" belongs here too; random_…: a mixture of vowels, consonants, any letters, syllables or digits",
+"Только для repeat: буква или слово": "Only for repeat: a letter or a word",
+"Сколько букв, слогов, цифр или повторов": "How many letters, syllables, digits or repeats",
+"Заглавными": "In capitals",
+"Что ставить между ними, если просят: пробел, тире; обычно ничего": "What to put between them, if they ask for it: a space, a dash; usually nothing",
+"Ошибка: за один раз можно от 1 до {0}. Ряда в ответе нет.": "Error: from 1 to {0} at once. There is no row in your answer.",
+"Ошибка: нужен text, одна буква или одно слово. Ряда в ответе нет.": "Error: text is needed, one letter or one word. There is no row in your answer.",
+"Ошибка: такого ряда нет. Ряда в ответе нет.": "Error: there is no such row. There is no row in your answer.",
+"Готово: ряд уже стоит в твоём ответе, в нём ровно {0}, его видят и слышат. Не пиши его сама и не повторяй. Добавь одну короткую фразу от себя или ничего.": "Done: the row already stands in your answer, exactly {0} in it, they see and hear it. Do not write it yourself and do not repeat it. Add one short phrase of your own or nothing."
+}

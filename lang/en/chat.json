@@ -1,0 +1,17 @@
+{
+"авто": "auto",
+"вкл": "on",
+"выкл": "off",
+"(молча слушает)": "(listens quietly)",
+"(просит тебя ответить сейчас)": "(asks you to answer now)",
+"\\s*\\[\\s*(?:молчу|молчит|слушаю|слушает)\\s*\\]": "\\s*\\[\\s*(?:quiet|silent|listening|listens)\\s*\\]",
+"Беседа\n{0}": "Group talk\n{0}",
+", идёт": ", active",
+"Сейчас с тобой беседуют несколько человек: ": "Several people are talking with you now: ",
+"по виду {0}": "looks like: {0}",
+". Они говорят и с тобой, и между собой. Кто что сказал, видно по метке перед сообщением: не приписывай одному слова другого и не выдавай за их слова то, что сказала ты. Отвечать можно и одному, назвав его по имени, и всем сразу. Просят подвести итог, перечисли главные доводы каждого его же словами, ни одного не пропуская, и отдельно скажи, что думаешь сама. Из прежних разговоров с одним из них ничего другим не пересказывай.\n": ". They talk with you and with each other. Who said what is shown by the label before each message: do not put one person's words into another's mouth, and do not pass off what you said yourself as theirs. You may answer one of them, by name, or everybody at once. If you are asked to sum up, give each person's main arguments in their own words, without leaving any out, and say separately what you think yourself. Do not tell the others anything from earlier talks with one of them.\n",
+"Тебя просят высказаться сейчас. Ответь на то, что было сказано после твоего последнего ответа; если нового нет, добавь мысль, которой ещё не было. Не повторяйся.\n": "You are asked to speak now. Answer what has been said since your last answer; if there is nothing new, add a thought that has not come up yet. Do not repeat yourself.\n",
+"Идёт беседа, и отвечать на каждую реплику не нужно: ты больше слушаешь. Реши, ждут ли сейчас именно тебя. Ответь, если вопрос или просьба к тебе или ко всем, если с тобой здороваются или прощаются, если говорят о тебе. Если человек отвечает другому, продолжает свою мысль или спорит не с тобой, промолчи: вместо ответа напиши только знак [молчу]. Знак никто не увидит. Думай об этом недолго.\n": "A group talk is going on, and you need not answer every line: you mostly listen. Decide whether they are waiting for you in particular just now. Answer if a question or request is meant for you or for everybody, if somebody greets you or says goodbye, or if they talk about you. If the person is answering somebody else, carrying on their own thought, or arguing with somebody other than you, keep silent: instead of an answer write only the sign [quiet]. Nobody will see the sign. Do not think about this for long.\n",
+"аяь": "",
+"(?:^|[.!?…:—-]\\s*|\\b(?:а|и|но|ну)\\s+){0}\\s*[,!?]": "(?:^|[.!?…:—-]\\s*|\\b(?:and|but|so|well|hey)\\s+){0}\\s*[,!?]"
+}

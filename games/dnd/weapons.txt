@@ -1,0 +1,25 @@
+# Weapons (SRD 5.2.1). One a line:
+# English name | русское имя | damage | kind of damage | properties | mastery | simple or martial
+# properties: finesse, light, heavy, two (two hands), ranged, thrown (also from afar), or the damage with two hands
+Dagger | кинжал | 1d4 | piercing | finesse light thrown | nick | simple
+Mace | булава | 1d6 | bludgeoning | | sap | simple
+Quarterstaff | посох | 1d6 | bludgeoning | 1d8 | topple | simple
+Handaxe | топорик | 1d6 | slashing | light thrown | vex | simple
+Javelin | метательное копьё | 1d6 | piercing | thrown | slow | simple
+Spear | копьё | 1d6 | piercing | thrown 1d8 | sap | simple
+Light Crossbow | лёгкий арбалет | 1d8 | piercing | ranged two | slow | simple
+Shortbow | короткий лук | 1d6 | piercing | ranged two | vex | simple
+Sling | праща | 1d4 | bludgeoning | ranged | slow | simple
+Battleaxe | боевой топор | 1d8 | slashing | 1d10 | topple | martial
+Greataxe | секира | 1d12 | slashing | heavy two | cleave | martial
+Greatsword | двуручный меч | 2d6 | slashing | heavy two | graze | martial
+Halberd | алебарда | 1d10 | slashing | heavy two | cleave | martial
+Longsword | длинный меч | 1d8 | slashing | 1d10 | sap | martial
+Maul | кувалда | 2d6 | bludgeoning | heavy two | topple | martial
+Morningstar | моргенштерн | 1d8 | piercing | | sap | martial
+Rapier | рапира | 1d8 | piercing | finesse | vex | martial
+Scimitar | сабля | 1d6 | slashing | finesse light | nick | martial
+Shortsword | короткий меч | 1d6 | piercing | finesse light | vex | martial
+Trident | трезубец | 1d8 | piercing | thrown 1d10 | topple | martial
+Warhammer | боевой молот | 1d8 | bludgeoning | 1d10 | push | martial
+Longbow | длинный лук | 1d8 | piercing | ranged heavy two | slow | martial

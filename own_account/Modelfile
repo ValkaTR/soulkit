@@ -1,0 +1,7 @@
+# His mind for a card with 11 GB:  ollama create soulkit-small -f own_account/Modelfile
+FROM qwen3.5:9b
+PARAMETER num_ctx 8192
+PARAMETER temperature 0.5
+PARAMETER top_p 0.9
+# the model's own 1.5 brings strange words and ruins numbers
+PARAMETER presence_penalty 0

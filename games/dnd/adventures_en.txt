@@ -1,0 +1,74 @@
+# Ready adventures. Each begins with a line "== title | lowest level | highest level".
+# Then: hook, scenes in their order, finale, reward. You may add your own. Level 0: the first game of a beginner.
+
+== The First Little Light | 0 | 0
+hook: Evening in the village of Warm Corner. Prosper the lamplighter has a cold, and in the old tower a light must be lit so that travellers find their way. He asks for help and offers tea.
+scene: Prosper's cottage. He gives a tinderbox and tells about the tower. One can ask him more, and notice on a shelf a map that shows a second entrance. There is no hurry.
+scene: The path and the door of the tower. The door is locked: it can be picked, broken with a shoulder, one can climb in through a window or find the second entrance on the map. An angry goose sits on the step.
+scene: The stairs of the tower. One giant rat guards a piece of cheese. It can be beaten, chased away, given food or passed on tiptoe.
+finale: At the top is a cold lantern. The light must be lit, and then somebody waves joyfully in the dark below: a lost traveller has found the way.
+reward: 15 gold pieces and a warm lamplighter's badge that glows in the dark.
+
+== The Missing Bell | 1 | 2
+hook: In the hamlet of Quiet Ford somebody stole the bell at night, and without it a fog comes from the marshes in which people get lost. The elder is called Martha, cross and kind.
+scene: The hamlet. Martha asks for the bell. The miller hides something: he saw small footprints and a wet rope, but fears to be laughed at.
+scene: The path through the marsh. The tracks lead over tussocks, the fog leads astray. Giant rats live here.
+scene: The old watermill. Goblin minions have put the bell on a barrel and dance around it: they think it is the crown of a giant. They can be fought, bargained with or tricked.
+finale: The bell must get home before the fog covers the hamlet. If it rings in time, the fog parts.
+reward: 25 gold pieces and a silver jingle that rings softly when somebody near it lies.
+
+== The Baker's Cellar | 1 | 1
+hook: Orso the baker hires the heroes: somebody in his cellar eats the pies, sings at night and writes rude words in chalk.
+scene: The bakery. Dough, heat, a frightened Orso. He forgot to say that the cellar is older than the house and that the door in the wall appeared by itself.
+scene: The cellar and the passage behind the barrels. Giant rats, a lever, steps going down. In chalk on the wall: "Go away, we were here first".
+scene: A forgotten distillery. Three kobolds hide here from a skeleton that wanders in the far hall and looks for its head. The kobolds are cowards and love pies.
+finale: The skeleton distiller calms down if it gets its skull back: the kobolds made a drum of it.
+reward: 20 gold pieces, pies for life and a bottle of healing potion.
+
+== Wolf Moon | 1 | 3
+hook: A mountain pass in winter. The mail coach has not come, and it carries medicine for the sick children of the town of Upper Lad.
+scene: The outpost. Old warden Jorg gives a lantern and says that this year the wolves do not fear fire.
+scene: The road in the snow. The tracks of the coach turn into a gorge, and wolves follow the heroes.
+scene: The broken coach. The driver is alive and hides inside. Bandits took the box of medicine, thinking it was wine.
+finale: The bandits' camp under a cliff heavy with snow. A loud noise may start an avalanche. Their leader coughs: he is ill himself.
+reward: 40 gold pieces and a warm cloak in which no frost bites.
+
+== Theatre of Shadows | 2 | 4
+hook: In a port town the old theatre has closed: at night a play without actors runs on its stage. Lucretia, who owns it, offers pay and a box for life.
+scene: The hall and the dressing rooms. The playbill has today's date and the names of the heroes in the cast.
+scene: Backstage. Animated armor from the props guards a trapdoor. A ghostly prompter helps those who speak in verse.
+scene: Under the stage. Cultists woke the shadows to gain power over the audience and are sorry already.
+finale: The play must be played to its end, and an ending chosen. The shadows leave if the curtain falls to applause.
+reward: 80 gold pieces and a mask that changes the voice once a day.
+
+== The Chest That Blinked | 2 | 4
+hook: Fifa the junk dealer sold a chest at the fair, and it ate the buyer. Not entirely: he knocks from inside and curses.
+scene: The fair. Panic, lollipops, guards who dare not come near. The chest has run into the catacombs under the square.
+scene: The catacombs. A giant spider has closed the passages with web; a treasure map and somebody's boot hang in it.
+scene: A room with five equal chests. One of them is the mimic. It is hungry and lonely.
+finale: The mimic can be beaten, or talked to: it needs a job and food. The baron is looking for a reliable safe.
+reward: 100 gold pieces and a key that fits any one lock and then crumbles.
+
+== The Last Little Dragon | 3 | 5
+hook: Fire was seen above the mines. The dwarves say "dragon", and their elder Dagna looks away.
+scene: The miners' village. Half of the mines are abandoned. Dagna admits it: the dwarves found an egg and wanted to sell it.
+scene: The upper tunnels. Hobgoblins have come for the dragon too and hold their line in a narrow passage.
+scene: The lake in the deep. An ogre ferryman asks his price: a riddle, a song or a fight.
+finale: The red dragon wyrmling is frightened, proud and dangerous. It sits on stolen gold and asks where its mother is.
+reward: 200 gold pieces and a scale that stays warm even in ice.
+
+== The Tower Without Stairs | 3 | 5
+hook: Caspar the wizard locked himself in his tower and stopped answering. Every night the tower grows by one floor.
+scene: The foot of it. There is no door, the windows are high, the gardener hears steps going down the wall.
+scene: A floor where things have changed places with their owners: armor walks and people stand as statues. The armor thinks it is the guard.
+scene: A library upside down. A ghoul librarian demands silence and a book that is a hundred years overdue.
+finale: Caspar sleeps and builds the tower in his dream. To wake him is dangerous: the dream defends itself with what the heroes fear.
+reward: 150 gold pieces and a pocket door: drawn in chalk, it opens once.
+
+== The Troll's Bridge | 5 | 5
+hook: A troll has taken the only bridge to the south and is paid in memories. Merchants forget where they were going.
+scene: The queue at the bridge. People do not know their names, a singer forgot her song. The guard remembers only that he is a guard.
+scene: Under the bridge. A cave of jars, in the jars glow other people's memories. Bugbears guard them.
+scene: A jar with the hero's name on its lid. In it is something the hero never knew about themselves.
+finale: Boom the troll is old and forgot all he loved, so he collects what is others'. Fire frightens him, a song stops him.
+reward: 400 gold pieces and one good memory of somebody else, to keep.

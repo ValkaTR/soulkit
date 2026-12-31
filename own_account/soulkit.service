@@ -1,0 +1,15 @@
+[Unit]
+Description=SoulKIT character: awake, in a terminal of his own (look into it: stay.py look)
+# never give up, however often it fails
+StartLimitIntervalSec=0
+[Service]
+WorkingDirectory=%h/soulkit
+Environment=PYTHONUNBUFFERED=1 DISPLAY=:0 LANG=ru_RU.UTF-8
+ExecStart=%h/soulkit/.venv/bin/python %h/soulkit/stay.py serve %h/soulkit-own/private/terminal %h/soulkit/.venv/bin/python %h/soulkit/caretaker.py --who shoroh_ru
+Restart=on-failure
+RestartSec=10
+# good night: he alone is told, and has time to write his diary
+KillMode=mixed
+TimeoutStopSec=240
+[Install]
+WantedBy=default.target

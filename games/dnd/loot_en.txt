@@ -1,0 +1,31 @@
+# What can be found on the beaten. One a line: who | thing. Add your own.
+# Who: humanoid, fey (goblins and their kin), undead, beast, dragon (kobolds and dragons), giant (ogres and trolls), monstrosity, construct, any (anybody)
+humanoid | worn deck of cards without the king of spades
+humanoid | bundle of lockpicks
+humanoid | letter without a signature
+humanoid | engraved copper lighter
+humanoid | die with two sixes on it
+fey | pouch of shiny buttons
+fey | crooked little knife with a bone handle
+fey | stolen silver spoon
+fey | hazel slingshot
+fey | drawing of a goblin beating a dragon
+undead | tarnished locket with a portrait
+undead | rusty key with an ornate bit
+undead | ancient coin with a hole in it
+undead | half of a map on rotten leather
+beast | large curved claw
+beast | tuft of thick fur
+beast | ring that somebody has swallowed
+dragon | scale that is warm to the touch
+dragon | shard of coloured glass
+dragon | coil of strong rope
+giant | shoe the size of a trough
+giant | oak club with notches
+giant | bag of dried mushrooms
+monstrosity | feather as long as an arm
+monstrosity | sticky piece of a chest
+construct | cogwheel that is still twitching
+construct | plate with strange signs
+any | candle stub
+any | smooth pebble with a stripe

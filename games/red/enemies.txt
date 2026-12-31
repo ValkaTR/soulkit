@@ -1,0 +1,18 @@
+# Enemies: id | English | по-русски | kind: human, machine, beast
+rat | sewer rat | канализационная крыса | beast
+scavver | scavenger | мусорщик | human
+thug | street thug | уличный громила | human
+booster | booster | бустер | human
+road ganger | road ganger | дорожный бандит | human
+drone | combat drone | боевой дрон | machine
+enemy netrunner | enemy netrunner | вражеский нетраннер | human
+bodyguard | bodyguard | телохранитель | human
+guard | corporate guard | охранник корпорации | human
+robodog | robot dog | робопёс | machine
+turret | turret | турель | machine
+exotic | exotic predator | экзот-хищник | human
+reclaimer | reclaimer chief | главарь старьёвщиков | human
+officer | security officer | офицер охраны | human
+pyro | pyro | поджигатель | human
+outrider | outrider | дорожный ас | human
+cyberpsycho | cyberpsycho | киберпсих | human

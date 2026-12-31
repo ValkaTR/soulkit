@@ -1,0 +1,97 @@
+# private: people and their words
+/logs/
+/characters/*/logs/
+/profiles/
+/characters/*/profiles/
+/trusted.json
+/blocked_artists.txt
+/characters/*/trusted.json
+/state.json
+/characters/*/state.json
+/wisdom.json
+/characters/*/wisdom.json
+/characters/*/healing.json
+/characters/*/sulks.json
+/beliefs.json
+/characters/*/beliefs.json
+/forgotten.jsonl
+/characters/*/forgotten.jsonl
+/album/
+/characters/*/album/
+/clicks.jsonl
+/characters/*/clicks.jsonl
+/characters/*/recordings/
+/characters/*/sounds/
+/characters/*/plots/
+/characters/*/talk.jsonl
+/characters/*/dictionary.json
+/characters/*/memes.json
+/characters/*/places.json
+/characters/*/letters.json
+/characters/*/exams.json
+/characters/*/school.json
+/characters/*/boards/
+/characters/*/stories.json
+/characters/*/grim.json
+/characters/*/font.json
+/characters/*/holo.json
+unsaved_*
+*.tmp
+/claude_spent.json
+/claude_jobs.jsonl
+diary*.md
+
+# state of this PC
+/.lock
+/.world
+/.console
+/.beat
+/.bed
+/characters/*/keeper.json
+/characters/*/keeper_order
+/characters/*/keeper_leap
+/tools/skin_undo.json
+__pycache__/
+.venv/
+
+# voice: models, tools and trial recordings (big, can be made again)
+/voice/models/
+/voice/.cache/
+/voice/.python/
+/voice/.uv/
+/.tools/
+/voice/trials/
+/voice/faster/
+
+# her eyes, 0.9 GB
+/eyes_model/
+
+# music made from recipes
+/music/*.ogg
+/music/opened.json
+/characters/*/music/*.ogg
+/characters/*/music/opened.json
+
+# her hearing: the speech model
+/hearing/models/
+
+# her ear for sounds: the tagger
+/sounds/models
+
+# her mind, 15 GB; the Modelfile is kept
+/mind_model/*.gguf*
+
+# numbers copied from a bought rule book: they stay on this PC
+/games/red/numbers.txt
+
+# the files of Qwen4, see qwen4.py
+/qwen4
+# models are large
+/minds/*
+!/minds/README.md
+
+/.made_by_release
+# yours, not for sharing
+/characters/*/config.json
+!/characters/shoroh_en/config.json
+/own_account/console.env

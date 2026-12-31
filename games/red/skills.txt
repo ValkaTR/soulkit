@@ -1,0 +1,62 @@
+# Skills: id | ability | English | по-русски
+athletics | dex | athletics | атлетика
+brawling | dex | brawling | драка
+evasion | dex | evasion | уворот
+melee weapon | dex | melee weapons | холодное оружие
+stealth | dex | stealth | скрытность
+handgun | ref | handguns | пистолеты
+shoulder arms | ref | long guns | ружья и винтовки
+autofire | ref | autofire | стрельба очередями
+archery | ref | archery | стрельба из лука
+heavy weapons | ref | heavy weapons | тяжёлое оружие
+driving | ref | driving | вождение
+perception | int | perception | внимательность
+concealment | int | hiding and finding things | прятать и находить
+tracking | int | tracking | выслеживание
+deduction | int | deduction | дедукция
+criminology | int | criminology | криминалистика
+education | int | education | образование
+library search | int | data search | поиск в базах
+local expert | int | knowing the streets | знание района
+science | int | science | наука
+business | int | business | бизнес
+accounting | int | accounting | бухгалтерия
+bureaucracy | int | bureaucracy | бюрократия
+cryptography | int | cryptography | шифры
+composition | int | writing | сочинительство
+tactics | int | tactics | тактика
+animals | int | animal handling | обращение с животными
+survival | int | survival | выживание
+gambling | int | gambling | азартные игры
+concentration | will | concentration | сосредоточенность
+resistance | will | resistance to drugs and pain | стойкость к боли и веществам
+conversation | emp | conversation | беседа
+human perception | emp | reading people | понимание людей
+persuasion | cool | persuasion | убеждение
+interrogation | cool | interrogation | допрос и запугивание
+bribery | cool | bribery | подкуп
+streetwise | cool | streetwise | знание улиц
+trading | cool | trading | торговля
+acting | cool | acting | притворство
+style | cool | style | стиль и внешность
+first aid | tech | first aid | первая помощь
+paramedic | tech | paramedic | медицина
+basic tech | tech | basic tech | простая техника
+cybertech | tech | cybertech | кибертехника
+electronics | tech | electronics and security | электроника и охранные системы
+weaponstech | tech | weapon repair | починка оружия
+demolitions | tech | demolitions | взрывчатка
+forgery | tech | forgery | подделка документов
+pick lock | tech | lock picking | взлом замков
+pick pocket | tech | pickpocketing | карманные кражи
+photography | tech | photography | съёмка
+performance | tech | playing music | музыка и сцена
+int | int | intelligence | интеллект
+ref | ref | reflexes | реакция
+dex | dex | dexterity | ловкость
+tech | tech | technique | техника
+cool | cool | cool | хладнокровие
+will | will | willpower | воля
+move | move | speed | скорость
+body | body | body | тело
+emp | emp | empathy | эмпатия

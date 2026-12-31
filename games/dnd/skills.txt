@@ -1,0 +1,25 @@
+# Skills: id | ability | English | по-русски
+acrobatics | dex | acrobatics | акробатика
+animals | wis | animal handling | уход за животными
+arcana | int | arcana | магия и тайны
+athletics | str | athletics | атлетика
+deception | cha | deception | обман
+history | int | history | история
+insight | wis | insight | проницательность
+intimidation | cha | intimidation | запугивание
+investigation | int | investigation | расследование
+medicine | wis | medicine | медицина
+nature | int | nature | природа
+perception | wis | perception | внимательность
+performance | cha | performance | выступление
+persuasion | cha | persuasion | убеждение
+religion | int | religion | религия
+sleight | dex | sleight of hand | ловкость рук
+stealth | dex | stealth | скрытность
+survival | wis | survival | выживание
+str | str | strength | сила
+dex | dex | dexterity | ловкость
+con | con | constitution | телосложение
+int | int | intelligence | интеллект
+wis | wis | wisdom | мудрость
+cha | cha | charisma | харизма

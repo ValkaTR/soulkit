@@ -1,0 +1,28 @@
+# Cyberware: id | English | по-русски | in a few words | в двух словах
+plugs | interface plugs | разъёмы | a cable straight into the head | кабель прямо в голову
+speedware | reflex booster | ускоритель реакции | is faster at the start of a fight | быстрее всех начинает бой
+low light | night eyes | ночное зрение | sees in darkness and smoke | видит в темноте и в дыму
+image enhance | sharp eyes | зоркие глаза | notices small things | замечает мелочи
+scope | targeting eye | прицел в глазу | helps with aimed shots | помогает целиться в уязвимое место
+hearing | keen hearing | острый слух | hears through walls | слышит сквозь стены
+voice analyzer | lie detector | детектор лжи | hears when somebody lies | слышит, когда врут
+skin weave | woven skin | плетёная кожа | a thin armour in the skin | тонкая броня в коже
+subdermal armour | armour under the skin | подкожная броня | armour that never comes off | броня, которую не снять
+muscle | muscles and bones | мышцы и кости | a stronger body | тело сильнее и крепче
+pain editor | pain editor | редактор боли | wounds do not hinder | раны не мешают
+anti-toxin | toxin binders | фильтр ядов | poison does little | яды почти не действуют
+cyberlegs | jumping legs | прыгучие ноги | jumps over a car | перепрыгнет машину
+scratchers | claw nails | коготки | small, but sharp | маленькие, но острые
+rippers | hand claws | когти | claws out of the fingers | выдвигаются из пальцев
+wolvers | long claws | длинные когти | long blades out of the knuckles | длинные лезвия из костяшек
+monowire | monowire | моноструна | a thin whip in the thumb | тонкий хлыст в большом пальце
+big knucks | steel knuckles | стальные костяшки | a fist like a brick | кулак как кирпич
+fangs | fangs | клыки | small and hidden | маленькие и незаметные
+combat jaw | steel jaw | стальная челюсть | bites through metal | перекусит железку
+combat tail | combat tail | боевой хвост | as strong as an arm | сильный, как рука
+firebreather | fire breath | огненное дыхание | one breath of fire | один выдох пламени
+smell | keen nose | чуткий нюх | follows a scent | идёт по запаху
+gills | gills | жабры | breathes under water | дышит под водой
+sonar | sensor ears | уши-сенсоры | feels movement around | чувствует движение вокруг
+tool hand | tool hand | рука-инструмент | screwdrivers in the fingers | отвёртки в пальцах
+antibodies | strong antibodies | крепкий иммунитет | heals faster | заживает быстрее

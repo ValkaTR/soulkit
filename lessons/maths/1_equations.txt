@@ -1,0 +1,452 @@
+// How to write lessons: lessons/README.md
+# Уравнения, степени, логарифмы | Equations, powers, logarithms
+
+## linear | Линейные уравнения | Linear equations
+words: линейн\w* уравнен|прост\w+ уравнен|linear equation|simple equation
+idea ru: Уравнение похоже на весы: слева и справа поровну. Что делаешь с одной стороной, делай и с другой, и равновесие останется. Так икс понемногу остаётся один: сначала убираем то, что к нему прибавлено, потом делим на число перед ним.
+idea en: An equation is like a pair of scales: the same on the left and on the right. Whatever you do to one side, do to the other, and it stays balanced. Step by step x is left alone: first take away what was added to it, then divide by the number in front of it.
+life ru: Блок питания даёт 12 вольт, на проводах теряется 2 вольта, а остальное делят поровну 5 одинаковых светодиодов. Сколько достанется каждому? Пять иксов плюс два равно двенадцати, значит, икс равен двум вольтам.
+life en: A power supply gives 12 volts, 2 volts are lost in the wires, and 5 identical LEDs share the rest equally. How much does each one get? Five x plus two equals twelve, so x is two volts.
+formula: ax+b=c
+formula: x=\frac{c-b}{a}
+? a = 2..9; x = -8..9; b = -12..15
+  such: b != 0 and x != 0
+  let: c = a*x+b
+  ask ru: Реши уравнение и найди x:
+  ask en: Solve the equation and find x:
+  show: <a>x<+b>=<c>
+  answer: x
+  trap: (c+b)/a | Когда число переходит на другую сторону, его знак меняется. | When a number moves to the other side, its sign changes.
+  trap: c-b | Почти: осталось разделить на число перед x. | Almost: now divide by the number in front of x.
+  hint ru: Сначала убери с левой стороны число без x, потом раздели обе стороны на <a>.
+  hint en: First take the number without x away from the left side, then divide both sides by <a>.
+  solve: <a>x=<c><+(-b)>=<c-b>
+  solve: x=\frac{<c-b>}{<a>}=<x>
+? a = 4..9; k = 1..3; x = 2..9; b = 1..12
+  let: d = (a-k)*x-b
+  such: d > 0
+  ask ru: Здесь x с обеих сторон. Найди x:
+  ask en: Here x is on both sides. Find x:
+  show: <a>x-<b>=<k*>x+<d>
+  answer: x
+  trap: (d+b)/(a+k) | Члены с x при переносе тоже меняют знак. | Terms with x change their sign, too, when they move over.
+  hint ru: Собери все x слева, а числа справа.
+  hint en: Collect every x on the left and the numbers on the right.
+  solve: <a>x-<k*>x=<d>+<b>
+  solve: <a-k>x=<d+b>
+  solve: x=\frac{<d+b>}{<a-k>}=<x>
+? n = 3..8; x = 2..4; r = 1..4
+  let: U = n*x+r
+  ask ru: От источника <U> [V] питаются <n> одинаковых светодиодов друг за другом и резистор, на резисторе падает <r> [V]. Сколько вольт на каждом светодиоде?
+  ask en: A <U> [V] supply feeds <n> identical LEDs in a row and a resistor that drops <r> [V]. How many volts does each LED get?
+  answer: x [V]
+  trap: U/n | Сначала вычти напряжение на резисторе. | First subtract the voltage across the resistor.
+  hint ru: Составь уравнение: <n>·x + <r> = <U>.
+  hint en: Write the equation: <n>·x + <r> = <U>.
+  solve: <n>x+<r>=<U>
+  solve: x=\frac{<U>-<r>}{<n>}=<x>[V]
+
+## ohm | Закон Ома | Ohm's law
+words: закон\w* ома|\bohm'?s law
+idea ru: Закон Ома связывает три вещи. Напряжение толкает, ток течёт, сопротивление мешает. Напряжение равно току, умноженному на сопротивление. Это уравнение, и из него можно выразить любую из трёх величин: ток равен напряжению, делённому на сопротивление, а сопротивление равно напряжению, делённому на ток.
+idea en: Ohm's law ties three things together. Voltage pushes, current flows, resistance holds back. Voltage equals current times resistance. It is an equation, so any of the three can be found from the other two: current is voltage divided by resistance, and resistance is voltage divided by current.
+life ru: Вода в трубе: напор это напряжение, поток это ток, узкое место это сопротивление. Сильнее напор, больше поток. Уже труба, меньше поток. Резистор 6 ом на 12 вольтах пропустит 2 ампера.
+life en: Water in a pipe: the pressure is the voltage, the flow is the current, the narrow spot is the resistance. More pressure, more flow. A narrower pipe, less flow. A 6 ohm resistor on 12 volts lets 2 amps through.
+formula: U=I\cdot R
+formula: I=\frac{U}{R}\qquad R=\frac{U}{I}
+note ru: U напряжение, вольты. I ток, амперы. R сопротивление, омы.
+note en: U is voltage in volts, I is current in amps, R is resistance in ohms.
+? U = 6 9 12 24 48; R = 2 3 4 6 8 10 12 20
+  ask ru: На резисторе <R> [Ohm] напряжение <U> [V]. Какой через него течёт ток?
+  ask en: There are <U> [V] across a <R> [Ohm] resistor. What current flows through it?
+  answer: U/R [A]
+  trap: U*R | Это умножение, а здесь напряжение нужно разделить на сопротивление. | That is a multiplication; here the voltage is divided by the resistance.
+  trap: R/U | Наоборот: напряжение делится на сопротивление. | The other way round: voltage divided by resistance.
+  hint ru: Больше сопротивление, меньше ток. Значит, на сопротивление нужно делить.
+  hint en: More resistance, less current. So you divide by the resistance.
+  solve: I=\frac{U}{R}=\frac{<U>}{<R>}<≈U/R>[A]
+? I = 0.2 0.5 1.5 2 2.5 4; R = 5 10 12 15 22 33 47
+  ask ru: Через нагреватель с сопротивлением <R> [Ohm] идёт ток <I> [A]. Какое на нём напряжение?
+  ask en: A current of <I> [A] flows through a heater of <R> [Ohm]. What is the voltage across it?
+  answer: I*R [V]
+  trap: R/I | Напряжение равно току, умноженному на сопротивление. | Voltage is current times resistance.
+  hint ru: Напряжение это ток, умноженный на сопротивление.
+  hint en: Voltage is current times resistance.
+  solve: U=I\cdot R=<I>\cdot<R>=<I*R>[V]
+? U = 5 12 24 230; I = 0.1 0.25 0.5 1.25 2
+  ask ru: При напряжении <U> [V] прибор берёт <I> [A]. Чему равно его сопротивление?
+  ask en: At <U> [V] a device takes <I> [A]. What is its resistance?
+  answer: U/I [Ohm]
+  trap: U*I | Это мощность в ваттах. А сопротивление это напряжение, делённое на ток. | That is the power in watts. Resistance is voltage divided by current.
+  trap: I/U | Наоборот: напряжение делится на ток. | The other way round: voltage divided by current.
+  hint ru: Вырази R из U = I · R: раздели обе стороны на ток.
+  hint en: Get R out of U = I · R: divide both sides by the current.
+  solve: R=\frac{U}{I}=\frac{<U>}{<I>}<≈U/I>[Ohm]
+
+## prefix | Степени десяти и приставки | Powers of ten and prefixes
+words: пристав(?:к|ок)|степен\w* десят|милли|микро|powers? of ten|prefix
+idea ru: Приставка это просто множитель. Кило значит тысяча, мега миллион, милли тысячная, микро миллионная. Степени десяти удобно складывать: десять в третьей на десять в минус третьей это единица. Перед расчётом переведи всё в вольты, амперы и омы, а в конце выбери удобную приставку.
+idea en: A prefix is only a factor. Kilo means a thousand, mega a million, milli a thousandth, micro a millionth. Powers of ten simply add up: ten to the third times ten to the minus third is one. Before calculating turn everything into volts, amps and ohms, and pick a handy prefix at the end.
+life ru: Светодиоду нужно 20 миллиампер. Это 0,02 ампера. Забудешь про милли, и резистор получится в тысячу раз меньше, а светодиод вспыхнет один раз и навсегда погаснет.
+life en: An LED needs 20 milliamps. That is 0.02 amps. Forget the milli, and the resistor comes out a thousand times too small: the LED flashes once and never again.
+formula: 1\ \text{k}=10^{3}\qquad 1\ \text{M}=10^{6}
+formula: 1\ \text{m}=10^{-3}\qquad 1\ \text{µ}=10^{-6}
+formula: 10^{a}\cdot10^{b}=10^{a+b}\qquad \frac{10^{a}}{10^{b}}=10^{a-b}
+? I = 15 20 65 120 250 470 680
+  ask ru: Переведи в амперы: <I> [mA].
+  ask en: Convert to amps: <I> [mA].
+  answer: I/1000 [A]
+  trap: I*1000 | Милли это тысячная часть: нужно делить, а не умножать. | Milli is a thousandth: divide, do not multiply.
+  hint ru: В одном ампере тысяча миллиампер.
+  hint en: There are a thousand milliamps in one amp.
+  solve: <I>[mA]=<I>\cdot10^{-3}[A]=<I/1000>[A]
+? U = 5 9 12 24; R = 1 2.2 4.7 10
+  ask ru: На резисторе <R> [kOhm] напряжение <U> [V]. Сколько миллиампер через него течёт?
+  ask en: There are <U> [V] across a <R> [kOhm] resistor. How many milliamps flow through it?
+  answer: U/R [mA]
+  trap: U/R*1000 | Ты делишь на килоомы: тогда сразу получаются миллиамперы. | You divide by kiloohms: that gives milliamps at once.
+  hint ru: Вольты, делённые на килоомы, дают сразу миллиамперы.
+  hint en: Volts divided by kiloohms give milliamps at once.
+  solve: I=\frac{<U>[V]}{<R>\cdot10^{3}[Ohm]}<≈U/R>\cdot10^{-3}[A]
+  solve: I<≈U/R>[mA]
+? a = 3..9; b = -6..-2
+  ask ru: Чему равен показатель n?
+  ask en: What is the exponent n?
+  show: 10^{<a>}\cdot10^{<b>}=10^{n}
+  near: 0
+  answer: a+b
+  trap: a*b | Показатели складываются, а не умножаются. | The exponents are added, not multiplied.
+  trap: a-b | Второй показатель отрицательный: прибавить минус это вычесть. | The second exponent is negative: adding a minus is subtracting.
+  hint ru: Когда степени с одним основанием умножают, показатели складываются.
+  hint en: When powers of the same base are multiplied, the exponents add up.
+  solve: n=<a>+(<b>)=<a+b>
+
+## power | Мощность | Electric power
+words: мощност(?!\w* треуг)|\bватт|electric\w* power|\bwatts?\b
+idea ru: Мощность говорит, сколько энергии уходит каждую секунду. Она равна напряжению, умноженному на ток. Если подставить сюда закон Ома, получится ток в квадрате, умноженный на сопротивление, или напряжение в квадрате, делённое на сопротивление. Квадрат важен: вдвое больший ток греет провод вчетверо сильнее.
+idea en: Power says how much energy goes every second. It is voltage times current. Put Ohm's law in, and it becomes current squared times resistance, or voltage squared divided by resistance. The square matters: twice the current heats a wire four times as much.
+life ru: Лампа 150 ватт в розетке 230 вольт берёт примерно 0,65 ампера. А чайник 2300 ватт берёт 10 ампер, поэтому провод у него толще.
+life en: A 150 watt lamp on 230 volts takes about 0.65 amps. A 2300 watt kettle takes 10 amps, so its cable is thicker.
+formula: P=U\cdot I
+formula: P=I^2\cdot R=\frac{U^2}{R}
+note ru: P мощность, ватты.
+note en: P is power in watts.
+? P = 60 100 150 300 1000 2000; U = 230 232 236
+  ask ru: Лампа или прибор на <P> [W] включён в сеть <U> [V]. Какой он берёт ток?
+  ask en: A lamp or appliance of <P> [W] is connected to <U> [V]. What current does it take?
+  answer: P/U [A]
+  trap: U/P | Наоборот: мощность делится на напряжение. | The other way round: power divided by voltage.
+  trap: P*U | Мощность нужно разделить на напряжение, а не умножить. | Divide the power by the voltage, do not multiply.
+  hint ru: Мощность равна напряжению, умноженному на ток. Вырази отсюда ток.
+  hint en: Power is voltage times current. Get the current out of it.
+  solve: I=\frac{P}{U}=\frac{<P>}{<U>}<≈P/U>[A]
+? I = 2 3 4 5 10 16; R = 0.1 0.2 0.5
+  ask ru: По проводу с сопротивлением <R> [Ohm] идёт ток <I> [A]. Сколько ватт уходит в тепло?
+  ask en: A wire of <R> [Ohm] carries <I> [A]. How many watts turn into heat?
+  answer: I*I*R [W]
+  trap: I*R | Это напряжение на проводе. Для мощности ток берётся в квадрате. | That is the voltage across the wire. For power the current is squared.
+  trap: 2*I*R | В квадрате значит умножить само на себя, а не на два. | Squared means times itself, not times two.
+  hint ru: Возьми ток в квадрате и умножь на сопротивление.
+  hint en: Take the current squared and multiply by the resistance.
+  solve: P=I^2R=<I>^2\cdot<R>=<I*I*R>[W]
+? U = 12 24 230; R = 10 20 48 60 100
+  ask ru: Нагреватель <R> [Ohm] включили на <U> [V]. Какая у него мощность?
+  ask en: A <R> [Ohm] heater is connected to <U> [V]. What is its power?
+  answer: U*U/R [W]
+  trap: U/R | Это ток. Умножь его ещё раз на напряжение. | That is the current. Multiply it by the voltage once more.
+  hint ru: Найди сначала ток, а потом умножь его на напряжение.
+  hint en: Find the current first, then multiply it by the voltage.
+  solve: P=\frac{U^2}{R}=\frac{<U>^2}{<R>}<≈U*U/R>[W]
+
+## parallel | Последовательно и параллельно | Series and parallel
+words: параллельн|последовательн\w* (?:соед|вкл)|\bparallel|in series|series circuit
+idea ru: Последовательно значит друг за другом: ток один и тот же, а сопротивления складываются. Параллельно значит рядом: напряжение одно и то же, а складываются токи. Поэтому параллельно складывают обратные величины, и общее сопротивление всегда меньше самого маленького.
+idea en: In series means one after another: the current is the same and the resistances add up. In parallel means side by side: the voltage is the same and the currents add up. That is why the inverse values are added, and the total resistance is always less than the smallest one.
+life ru: Лампы в комнате включены параллельно: каждая получает свои 230 вольт, а токи складываются. Две лампы по 0,6 ампера возьмут вместе 1,2. Открыть вторую кассу в магазине это тоже параллельно: очередь идёт быстрее.
+life en: Lamps in a room are in parallel: each gets its 230 volts and the currents add up. Two lamps of 0.6 amps take 1.2 together. A second till opening in a shop is parallel, too: the queue moves faster.
+formula: R=R_1+R_2+\ldots
+formula: \frac{1}{R}=\frac{1}{R_1}+\frac{1}{R_2}\quad\Rightarrow\quad R=\frac{R_1R_2}{R_1+R_2}
+note ru: Верхняя формула: последовательно. Нижняя: параллельно.
+note en: The upper formula: in series. The lower one: in parallel.
+? a = 3 4 6 10 12 20 30 60; b = 4 5 6 12 15 30 60
+  such: a != b
+  ask ru: Резисторы <a> [Ohm] и <b> [Ohm] соединены параллельно. Какое у них общее сопротивление?
+  ask en: Resistors of <a> [Ohm] and <b> [Ohm] are in parallel. What is their total resistance?
+  answer: a*b/(a+b) [Ohm]
+  trap: a+b | Так складывают последовательно. Параллельно должно получиться меньше самого маленького. | That is for series. In parallel it must come out less than the smallest one.
+  trap: 1/a+1/b | Это единица, делённая на R. Осталось перевернуть. | That is one over R. Now turn it over.
+  trap: (a+b)/(a*b) | Дробь перевёрнута. | The fraction is upside down.
+  hint ru: Произведение раздели на сумму.
+  hint en: Divide the product by the sum.
+  solve: R=\frac{<a>\cdot<b>}{<a>+<b>}=\frac{<a*b>}{<a+b>}<≈a*b/(a+b)>[Ohm]
+? P = 60 100 150; Q = 200 300 500; U = 230 236
+  ask ru: Лампы на <P> [W] и <Q> [W] включены параллельно в сеть <U> [V]. Какой ток идёт из сети?
+  ask en: Lamps of <P> [W] and <Q> [W] are connected in parallel to <U> [V]. What current comes from the mains?
+  answer: (P+Q)/U [A]
+  trap: P/U | Это ток только первой лампы. | That is the current of the first lamp only.
+  trap: Q/U | Это ток только второй лампы. | That is the current of the second lamp only.
+  hint ru: Найди ток каждой лампы и сложи: параллельные токи складываются.
+  hint en: Find the current of each lamp and add them: parallel currents add up.
+  solve: I=\frac{<P>}{<U>}+\frac{<Q>}{<U>}<≈P/U>+<Q/U>
+  solve: I<≈(P+Q)/U>[A]
+? a = 10 15 22 33 47; b = 5 10 18 27; U = 12 24
+  ask ru: Резисторы <a> [Ohm] и <b> [Ohm] стоят последовательно, всего на них <U> [V]. Какое напряжение на первом?
+  ask en: Resistors of <a> [Ohm] and <b> [Ohm] are in series with <U> [V] across both. What is the voltage across the first one?
+  answer: U*a/(a+b) [V]
+  trap: U*b/(a+b) | Это напряжение на втором. | That is the voltage across the second one.
+  trap: U/(a+b) | Это ток. Умножь его на первое сопротивление. | That is the current. Multiply it by the first resistance.
+  hint ru: Ток у них общий. Найди его по сумме сопротивлений, а потом умножь на первое.
+  hint en: They share one current. Find it from the sum of the resistances, then multiply by the first one.
+  solve: I=\frac{<U>}{<a>+<b>}<≈U/(a+b)>[A]
+  solve: U_1=I\cdot<a><≈U*a/(a+b)>[V]
+
+## wire | Сопротивление провода | The resistance of a wire
+words: сопротивлени\w* (?:провод|кабел)|удельн\w* сопротивл|сечени|resistivity|resistance of (?:a |the )?(?:wire|cable)|cross.?section
+idea ru: Сопротивление провода растёт с длиной и падает с толщиной. Считают так: удельное сопротивление материала умножить на длину и разделить на площадь сечения. Площадь круга зависит от квадрата диаметра, поэтому провод вдвое толще сопротивляется вчетверо меньше.
+idea en: The resistance of a wire grows with its length and falls with its thickness. Take the resistivity of the material times the length, divided by the cross-section. The area of a circle goes with the square of the diameter, so a wire twice as thick has a quarter of the resistance.
+life ru: Так по проводу узнают, из чего он. Меряют диаметр микрометром трижды, длину, ток и напряжение, считают удельное сопротивление и ищут его в таблице: 0,0175 это медь, 0,028 алюминий, 1,1 нихром.
+life en: This is how to find out what a wire is made of. Measure the diameter three times with a micrometer, then the length, the current and the voltage, work out the resistivity and look it up: 0.0175 is copper, 0.028 aluminium, 1.1 nichrome.
+formula: R=\frac{\rho\,l}{S}
+formula: S=\frac{\pi d^2}{4}
+note ru: Медь: ρ = 0,0175 Ом·мм²/м. Длина l в метрах, сечение S в мм².
+note en: Copper: ρ = 0.0175 Ω·mm²/m. Length l in metres, cross-section S in mm².
+? l = 20 25 40 50 100; S = 1.5 2.5 4 6
+  ask ru: Какое сопротивление у медной жилы длиной <l> [m] и сечением <S> [mm2]? Удельное сопротивление меди 0,0175 [rho].
+  ask en: What is the resistance of a copper core <l> [m] long with a cross-section of <S> [mm2]? Copper has 0.0175 [rho].
+  answer: 0.0175*l/S [Ohm]
+  trap: 0.0175*S/l | Длина должна быть сверху: длиннее провод, больше сопротивление. | The length belongs on top: a longer wire has more resistance.
+  hint ru: Удельное сопротивление умножь на длину и раздели на сечение.
+  hint en: Multiply the resistivity by the length and divide by the cross-section.
+  solve: R=\frac{\rho l}{S}=\frac{0.0175\cdot<l>}{<S>}<≈0.0175*l/S>[Ohm]
+? d = 0.3 0.4 0.5 0.8 1.2 1.8 2.3
+  ask ru: Диаметр провода <d> [mm]. Какая у него площадь сечения?
+  ask en: A wire is <d> [mm] in diameter. What is its cross-section?
+  answer: pi*d*d/4 [mm2]
+  trap: pi*d*d | Так было бы, если бы это был радиус. Для диаметра раздели ещё на 4. | That would be right for a radius. For a diameter divide by 4 as well.
+  trap: pi*d/4 | Диаметр нужно возвести в квадрат. | The diameter must be squared.
+  hint ru: Пи умножить на диаметр в квадрате и разделить на четыре.
+  hint en: Pi times the diameter squared, divided by four.
+  solve: S=\frac{\pi d^2}{4}=\frac{3.142\cdot<d>^2}{4}<≈pi*d*d/4>[mm2]
+? r = 0.42 0.5 1.1; l = 1 1.5 2 3; S = 0.1 0.2 0.5; I = 0.2 0.5 1
+  let: U = round(I*r*l/S, 2); q = U/I*S/l
+  ask ru: На проволоке длиной <l> [m] и сечением <S> [mm2] при токе <I> [A] измерили <U> [V]. Чему равно её удельное сопротивление?
+  ask en: A wire <l> [m] long with a cross-section of <S> [mm2] shows <U> [V] at <I> [A]. What is its resistivity?
+  answer: q [rho]
+  trap: U/I | Это сопротивление всей проволоки. Теперь умножь на сечение и раздели на длину. | That is the resistance of the whole wire. Now multiply by the cross-section and divide by the length.
+  trap: U/I*l/S | Наоборот: умножь на сечение и раздели на длину. | The other way round: times the cross-section, divided by the length.
+  hint ru: Сначала найди сопротивление по закону Ома, потом вырази ρ.
+  hint en: First find the resistance with Ohm's law, then get ρ out of the formula.
+  solve: R=\frac{<U>}{<I>}<≈U/I>[Ohm]
+  solve: \rho=\frac{RS}{l}<≈q>[rho]
+
+## system | Два уравнения сразу | Two equations at once
+words: систем\w* уравнен|два уравнени|кирхгоф|system of equation|simultaneous|two equations|kirchhoff
+idea ru: Если неизвестных два, нужны два уравнения. Можно сложить их так, чтобы одна буква исчезла, или выразить одну букву и подставить в другое уравнение. Останется обычное уравнение с одной неизвестной. В конце проверь ответ в обоих.
+idea en: Two unknowns need two equations. You can add them so that one letter disappears, or get one letter out and put it into the other equation. What is left is an ordinary equation with one unknown. At the end check the answer in both.
+life ru: Так считают цепи по законам Кирхгофа. Сколько тока пришло в узел, столько и ушло. А напряжения по кругу складываются в ноль. Каждый закон даёт уравнение, и из них находят токи.
+life en: This is how circuits are solved with Kirchhoff's laws. As much current leaves a node as comes in. And the voltages around a loop add up to zero. Each law gives an equation, and from them come the currents.
+formula: \begin{cases}x+y=7\\x-y=1\end{cases}
+formula: 2x=8\quad\Rightarrow\quad x=4,\ y=3
+? x = 1..9; y = 1..9
+  such: x != y
+  let: s = x+y; d = x-y
+  ask ru: Найди x и y:
+  ask en: Find x and y:
+  show: \begin{cases}x+y=<s>\\x-y=<d>\end{cases}
+  answer: x; y
+  hint ru: Сложи оба уравнения: y исчезнет.
+  hint en: Add both equations: y disappears.
+  solve: 2x=<s><+d>=<s+d>
+  solve: x=<x>
+  solve: y=<s>-<x>=<y>
+? x = 1..6; y = 1..6; a = 2..4; b = 2..5
+  such: a != b and x != y
+  let: c = a*x+y; d = x+b*y
+  ask ru: Найди x и y:
+  ask en: Find x and y:
+  show: \begin{cases}<a>x+y=<c>\\x+<b>y=<d>\end{cases}
+  answer: x; y
+  hint ru: Из первого уравнения вырази y и подставь во второе.
+  hint en: Get y out of the first equation and put it into the second.
+  solve: y=<c>-<a>x
+  solve: x+<b>(<c>-<a>x)=<d>
+  solve: <1-a*b>x=<d-b*c>\quad\Rightarrow\quad x=<x>
+  solve: y=<c>-<a>\cdot<x>=<y>
+? i = 2..6; k = 1..4
+  such: i > k
+  let: s = i+k; d = i-k
+  ask ru: Два тока сходятся в узле и дают вместе <s> [A]. Первый больше второго на <d> [A]. Чему равен первый ток?
+  ask en: Two currents meet in a node and make <s> [A] together. The first is <d> [A] more than the second. What is the first current?
+  answer: i [A]
+  trap: k | Это второй ток, меньший. | That is the second current, the smaller one.
+  hint ru: Сумма двух токов плюс их разность это два первых тока.
+  hint en: The sum of the two plus their difference is twice the first current.
+  solve: \begin{cases}I_1+I_2=<s>\\I_1-I_2=<d>\end{cases}
+  solve: I_1=\frac{<s>+<d>}{2}=<i>[A]
+
+## quadratic | Квадратные уравнения | Quadratic equations
+words: квадратн\w* уравнен|дискриминант|quadratic|discriminant
+idea ru: Квадратное уравнение это уравнение, где икс стоит в квадрате. У него может быть два корня, один или ни одного. Это решает дискриминант: b в квадрате минус четыре a c. Больше нуля, корней два; ноль, корень один; меньше нуля, настоящих корней нет. Потом корни находят по формуле.
+idea en: In a quadratic equation x is squared. It can have two roots, one or none. The discriminant decides: b squared minus four a c. Above zero there are two roots; at zero there is one; below zero there are no real ones. Then a formula gives the roots.
+life ru: Блок питания с внутренним сопротивлением должен отдать нагрузке заданную мощность. Уравнение для тока получается квадратным, и токов подходит два: маленький ток при большом напряжении или большой ток при маленьком. Инженер выберет маленький: меньше тепла.
+life en: A supply with some inner resistance must give a load a certain power. The equation for the current is quadratic, and two currents fit: a small one at a high voltage or a large one at a low voltage. An engineer takes the small one: less heat.
+formula: ax^2+bx+c=0
+formula: D=b^2-4ac
+formula: x_{1,2}=\frac{-b\pm\sqrt{D}}{2a}
+? p = -7..8; q = -7..8
+  such: p < q and p != 0 and q != 0 and p+q != 0
+  let: b = -p-q; c = p*q
+  ask ru: Найди оба корня:
+  ask en: Find both roots:
+  show: x^2<+b*>x<+c>=0
+  roots: p; q
+  hint ru: Дискриминант здесь <b*b-4*c>. Или поищи два числа: вместе они дают <p+q>, а их произведение <c>.
+  hint en: The discriminant is <b*b-4*c>. Or look for two numbers that add up to <p+q> and multiply to <c>.
+  solve: D=<(b)>^2-4\cdot<(c)>=<b*b-4*c>
+  solve: x_{1,2}=\frac{<-b>\pm\sqrt{<b*b-4*c>}}{2}
+  solve: x_1=<q>\qquad x_2=<p>
+? a = 1..3; b = -5..5; c = -3..4
+  such: b != 0 and c != 0
+  let: D = b*b-4*a*c; n = 1*(D > 0) + 1*(D >= 0)
+  ask ru: Сколько настоящих корней у этого уравнения: два, один или ноль?
+  ask en: How many real roots does this equation have: two, one or zero?
+  show: <a*>x^2<+b*>x<+c>=0
+  near: 0
+  answer: n
+  hint ru: Сами корни не нужны: посмотри только на знак дискриминанта.
+  hint en: You do not need the roots: only look at the sign of the discriminant.
+  solve: D=<(b)>^2-4\cdot<a>\cdot<(c)>=<D>
+? r = 1 2; I = 1..4; J = 5..9
+  let: U = r*(I+J); P = r*I*J
+  ask ru: Источник <U> [V] с внутренним сопротивлением <r> [Ohm] отдаёт нагрузке <P> [W]. Для тока верно уравнение на доске. Какой из двух токов меньше?
+  ask en: A <U> [V] source with an inner resistance of <r> [Ohm] gives a load <P> [W]. The current follows the equation on the board. Which is the smaller of the two currents?
+  show: <r*>I^2-<U>I+<P>=0
+  answer: I [A]
+  trap: J | Это больший из двух, а нужен меньший. | That is the larger of the two; the smaller one is wanted.
+  hint ru: Дискриминант здесь <U*U-4*r*P>. Для меньшего корня возьми перед корнем минус.
+  hint en: The discriminant is <U*U-4*r*P>. For the smaller root take the minus before the square root.
+  solve: D=<U>^2-4\cdot<r>\cdot<P>=<U*U-4*r*P>
+  solve: I=\frac{<U>-\sqrt{<U*U-4*r*P>}}{2\cdot<r>}=<I>[A]
+
+## roots | Степени и корни | Powers and roots
+words: степен\w* и корн|свойств\w* степен|\bкорни и степен|powers and roots|exponent rule|laws of exponents
+idea ru: Степень показывает, сколько раз число умножили само на себя. При умножении степеней показатели складываются, при делении вычитаются, а когда степень возводят в степень, умножаются. Отрицательный показатель значит единицу, делённую на степень. А корень это степень одна вторая.
+idea en: A power tells how many times a number is multiplied by itself. When powers are multiplied, the exponents add up; when divided, they are subtracted; a power of a power multiplies them. A negative exponent means one over the power. And a square root is the power of one half.
+life ru: Отсюда напряжение для нужной мощности: мощность это напряжение в квадрате, делённое на сопротивление, поэтому напряжение это корень из мощности, умноженной на сопротивление. Чтобы динамик играл вдвое мощнее, вдвое большее напряжение не нужно, хватит в 1,41 раза.
+life en: This gives the voltage for a wanted power: power is voltage squared over resistance, so voltage is the square root of power times resistance. To drive a speaker with twice the power you need not double the voltage: 1.41 times is enough.
+formula: a^m\cdot a^n=a^{m+n}\qquad \frac{a^m}{a^n}=a^{m-n}
+formula: \left(a^m\right)^n=a^{mn}\qquad a^{-n}=\frac{1}{a^n}
+formula: \sqrt{a}=a^{1/2}
+? m = 2..7; k = 2..4; n = 2..9
+  such: m*k != n
+  ask ru: Упрости. Чему равен показатель p?
+  ask en: Simplify. What is the exponent p?
+  show: \frac{\left(a^{<m>}\right)^{<k>}}{a^{<n>}}=a^{p}
+  near: 0
+  answer: m*k-n
+  trap: m+k-n | Когда степень возводят в степень, показатели умножаются. | A power of a power multiplies the exponents.
+  trap: m*k+n | При делении показатели вычитаются. | When dividing, the exponents are subtracted.
+  hint ru: Сначала верх: показатели умножаются. Потом вычти нижний.
+  hint en: The top first: the exponents multiply. Then subtract the lower one.
+  solve: \left(a^{<m>}\right)^{<k>}=a^{<m*k>}
+  solve: p=<m*k>-<n>=<m*k-n>
+? P = 10 20 50 100 200; R = 4 8 50
+  ask ru: На нагрузке <R> [Ohm] нужно получить <P> [W]. Какое напряжение подать?
+  ask en: A <R> [Ohm] load needs <P> [W]. What voltage must be applied?
+  answer: sqrt(P*R) [V]
+  trap: P*R | Это напряжение в квадрате. Осталось извлечь корень. | That is the voltage squared. Now take the square root.
+  trap: sqrt(P/R) | Это ток. А напряжение это корень из мощности, умноженной на сопротивление. | That is the current. The voltage is the square root of power times resistance.
+  hint ru: Мощность это U², делённое на R. Вырази отсюда U.
+  hint en: Power is U² divided by R. Get U out of it.
+  solve: U=\sqrt{P\cdot R}=\sqrt{<P*R>}<≈sqrt(P*R)>[V]
+? a = 2 3 4 5 10; n = 1..3
+  such: a**n <= 200
+  ask ru: Чему это равно? Можно дробью или десятичным числом.
+  ask en: What is this? A fraction or a decimal number will do.
+  show: <a>^{-<n>}
+  answer: 1/a**n
+  trap: -a**n | Минус в показателе не делает число отрицательным, он его переворачивает. | A minus in the exponent does not make the number negative, it turns it over.
+  trap: a**n | Минус в показателе переворачивает число: единица, делённая на степень. | A minus in the exponent turns the number over: one divided by the power.
+  hint ru: Единица, делённая на <a> в степени <n>.
+  hint en: One divided by <a> to the power <n>.
+  solve: <a>^{-<n>}=\frac{1}{<a>^{<n>}}=\frac{1}{<a**n>}<≈1/a**n>
+
+## logs | Логарифмы | Logarithms
+words: логарифм|logarithm|\blogs?\b
+idea ru: Логарифм отвечает на вопрос: в какую степень возвести число, чтобы получилось другое? Десятичный логарифм тысячи это три, потому что десять в третьей это тысяча. Логарифм превращает умножение в сложение и достаёт неизвестное из показателя. Натуральный логарифм делает то же с числом e, это примерно 2,718.
+idea en: A logarithm answers the question: to what power must one number be raised to get another? The common logarithm of a thousand is three, because ten to the third is a thousand. A logarithm turns multiplication into addition and brings an unknown down from the exponent. The natural logarithm does the same with the number e, about 2.718.
+life ru: Конденсатор разряжается через резистор: каждую постоянную времени напряжение падает в e раз. Через сколько оно упадёт с двенадцати вольт до трёх? Время стоит в показателе, и достать его оттуда может только логарифм.
+life en: A capacitor discharges through a resistor: in every time constant the voltage falls by a factor of e. When does it get from twelve volts to three? The time is in the exponent, and only a logarithm can bring it down.
+formula: \log_a b=x\quad\Leftrightarrow\quad a^x=b
+formula: \log(xy)=\log x+\log y\qquad \log x^n=n\log x
+formula: e^{x}=b\quad\Rightarrow\quad x=\ln b
+? a = 2 3 5 10; n = 2..6
+  such: a**n <= 1000000 and (a != 10 or n > 2)
+  ask ru: Чему равен этот логарифм?
+  ask en: What is this logarithm?
+  show: \log_{<a>}<a**n>
+  near: 0
+  answer: n
+  trap: a**n/a | Не делить, а спросить: в какой степени <a> даёт это число? | Do not divide; ask what power of <a> gives this number.
+  hint ru: Сколько раз нужно умножить <a> само на себя, чтобы получить <a**n>?
+  hint en: How many times must <a> be multiplied by itself to get <a**n>?
+  solve: <a>^{<n>}=<a**n>\quad\Rightarrow\quad\log_{<a>}<a**n>=<n>
+? a = 2 3 5; b = 7 11 20 50 100
+  ask ru: Найди x, хватит двух знаков после запятой:
+  ask en: Find x, two decimals are enough:
+  show: <a>^x=<b>
+  answer: ln(b)/ln(a)
+  trap: b/a | Это было бы для умножения, а здесь x в показателе: возьми логарифм. | That would be for a multiplication; here x is in the exponent: take a logarithm.
+  trap: ln(b/a) | Логарифмы нужно разделить один на другой, а не числа под ними. | Divide one logarithm by the other, not the numbers inside.
+  hint ru: Возьми натуральный логарифм обеих сторон и раздели ln <b> на ln <a>.
+  hint en: Take the natural logarithm of both sides and divide ln <b> by ln <a>.
+  solve: x\ln<a>=\ln<b>
+  solve: x=\frac{\ln<b>}{\ln<a>}<≈ln(b)/ln(a)>
+? U = 10 12 24; V = 1 2 3 5; T = 2 5 10 20
+  ask ru: Конденсатор разряжается с <U> [V], его постоянная времени <T> [ms]. Через сколько миллисекунд на нём останется <V> [V]?
+  ask en: A capacitor discharges from <U> [V] with a time constant of <T> [ms]. After how many milliseconds are <V> [V] left?
+  show: <V>=<U>\cdot e^{-t/<T>}
+  answer: T*ln(U/V) [ms]
+  trap: ln(U/V) | Это время в постоянных времени. Умножь ещё на <T>. | That is the time in time constants. Multiply it by <T> as well.
+  hint ru: Раздели <U> на <V>, возьми натуральный логарифм и умножь на постоянную времени.
+  hint en: Divide <U> by <V>, take the natural logarithm and multiply by the time constant.
+  solve: e^{t/<T>}=\frac{<U>}{<V>}
+  solve: t=<T>\cdot\ln\frac{<U>}{<V>}<≈T*ln(U/V)>[ms]
+
+## decibel | Децибелы | Decibels
+words: децибел|decibel|\bдб\b|\bdb\b
+idea ru: Децибел это логарифм отношения. Для мощности: десять умножить на десятичный логарифм того, во сколько раз она больше. Для напряжения берут двадцать, потому что мощность идёт как квадрат напряжения. Плюс 10 децибел это в десять раз больше мощности, плюс 3 примерно вдвое. А децибелы ступеней просто складывают.
+idea en: A decibel is the logarithm of a ratio. For power: ten times the common logarithm of how many times more there is. For voltage take twenty, because power goes with the square of voltage. Plus 10 decibels is ten times the power, plus 3 about twice. And the decibels of several stages simply add up.
+life ru: Антенна даёт плюс 6 децибел, а кабель съедает 3. Вместе плюс 3, значит, мощность вдвое больше. Складывать удобнее, чем умножать, поэтому радиолюбители так любят децибелы.
+life en: An antenna gives plus 6 decibels and the cable eats 3. Together that is plus 3, so twice the power. Adding is easier than multiplying, which is why radio amateurs love decibels.
+formula: L=10\lg\frac{P_2}{P_1}[dB]
+formula: L=20\lg\frac{U_2}{U_1}[dB]
+note ru: lg это десятичный логарифм.
+note en: lg is the common logarithm, base ten.
+? P = 1 2 5; k = 2 4 5 10 20 50 100
+  let: Q = P*k
+  ask ru: На входе усилителя <P> [W], на выходе <Q> [W]. Сколько это децибел?
+  ask en: An amplifier takes in <P> [W] and gives out <Q> [W]. How many decibels is that?
+  answer: 10*lg(k) [dB]
+  trap: 20*lg(k) | Двадцать берут для напряжений, а здесь мощности. | Twenty is for voltages; these are powers.
+  trap: lg(k) | Это белы. Умножь ещё на десять. | Those are bels. Multiply by ten as well.
+  hint ru: Во сколько раз больше? Возьми от этого десятичный логарифм и умножь на десять.
+  hint en: How many times more? Take the common logarithm of it and multiply by ten.
+  solve: L=10\lg\frac{<Q>}{<P>}=10\lg<k><≈10*lg(k)>[dB]
+? L = 3 6 12 20 26 40
+  ask ru: Усиление по напряжению <L> [dB]. Во сколько раз выросло напряжение?
+  ask en: The voltage gain is <L> [dB]. How many times did the voltage grow?
+  near: 0.03
+  answer: 10**(L/20)
+  trap: 10**(L/10) | Так для мощности. Для напряжения раздели на двадцать. | That is for power. For voltage divide by twenty.
+  hint ru: Раздели децибелы на двадцать и возведи десять в эту степень.
+  hint en: Divide the decibels by twenty and raise ten to that power.
+  solve: \frac{U_2}{U_1}=10^{<L>/20}<≈10**(L/20)>
+? a = 6 9 12 15; b = 1 2 3 5; c = 3 10 20
+  ask ru: Антенна даёт <a> [dB], кабель отнимает <b> [dB], усилитель добавляет <c> [dB]. Сколько всего децибел?
+  ask en: An antenna gives <a> [dB], the cable takes <b> [dB], an amplifier adds <c> [dB]. How many decibels in all?
+  answer: a-b+c [dB]
+  trap: a+b+c | Кабель отнимает, его децибелы с минусом. | The cable takes away: its decibels are negative.
+  hint ru: Децибелы просто складывают, потери идут с минусом.
+  hint en: Decibels simply add up, and losses count as minus.
+  solve: L=<a>-<b>+<c>=<a-b+c>[dB]

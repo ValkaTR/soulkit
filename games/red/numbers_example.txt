@@ -1,0 +1,233 @@
+# Numbers of our own, made up for this file: round and simple. They are not from any book.
+# Whoever owns the rule book can write its numbers into numbers.txt beside this file (same form). That file is used instead, and git ignores it.
+# Sections begin with "== name". Fields are parted by "|". A line with "#" is an explanation.
+
+# hp: so much, and so much for each point of body and will together divided by two
+# dodges: from these reflexes on one can dodge bullets. dv: easy, medium, hard, very hard
+# grenade: difficulty near, farther, far; damage. stabilize: scratched, badly hurt, on the brink
+== rules
+hp | 12 4
+humanity | 10
+serious | 1
+mortal | 3
+dodges | 9
+dv | 10 14 18 22
+aim | 6
+crit | 4
+burst | 8
+burst dice | 2d6
+shells | 14 2d6
+stabilize | 9 12 16
+fists | 5:1d6 9:2d6 99:3d6
+psyche | 9 11 13
+grenade | 15 16 18 5d6
+therapy | 400 3d6
+injector | 60
+grenade price | 80
+
+# id | skill | damage | blows or shots in an action | rounds | hands | distance group | burst: at most so many times the damage | price
+== weapons
+medium pistol | handgun | 2d6 | 2 | 10 | 1 | pistol | 0 | 40
+heavy pistol | handgun | 2d6+2 | 2 | 10 | 1 | pistol | 0 | 80
+very heavy pistol | handgun | 4d6 | 1 | 6 | 1 | pistol | 0 | 120
+smg | handgun | 2d6 | 1 | 32 | 1 | smg | 2 | 90
+heavy smg | handgun | 3d6 | 1 | 32 | 1 | smg | 2 | 150
+shotgun | shoulder arms | 4d6+2 | 1 | 6 | 2 | shotgun | 0 | 300
+assault rifle | shoulder arms | 4d6+2 | 1 | 24 | 2 | rifle | 3 | 400
+sniper rifle | shoulder arms | 5d6 | 1 | 5 | 2 | sniper | 0 | 600
+bow | archery | 3d6 | 1 | 0 | 2 | bow | 0 | 60
+grenade launcher | heavy weapons | 5d6 | 1 | 3 | 2 | launcher | 0 | 700
+knife | melee weapon | 1d6 | 2 | 0 | 1 | melee | 0 | 20
+bat | melee weapon | 2d6 | 2 | 0 | 1 | melee | 0 | 30
+sword | melee weapon | 2d6+2 | 2 | 0 | 1 | melee | 0 | 120
+sledgehammer | melee weapon | 4d6 | 1 | 0 | 2 | melee | 0 | 200
+scratchers | melee weapon | 1d6 | 2 | 0 | 1 | melee | 0 | 0
+rippers | melee weapon | 2d6 | 2 | 0 | 1 | melee | 0 | 0
+wolvers | melee weapon | 2d6+2 | 2 | 0 | 1 | melee | 0 | 0
+monowire | melee weapon | 2d6 | 2 | 0 | 1 | melee | 0 | 0
+big knucks | melee weapon | 2d6 | 2 | 0 | 1 | melee | 0 | 0
+fangs | melee weapon | 1d6 | 2 | 0 | 0 | melee | 0 | 0
+combat jaw | melee weapon | 3d6 | 1 | 0 | 0 | melee | 0 | 0
+combat tail | melee weapon | 2d6+2 | 2 | 0 | 0 | melee | 0 | 0
+firebreather | shoulder arms | 4d6 | 1 | 1 | 0 | shotgun | 0 | 0
+
+# distance group | difficulty near | farther | far away
+== ranges
+pistol | 12 18 26
+smg | 14 16 24
+shotgun | 12 19 28
+rifle | 18 14 16
+sniper | 26 20 14
+bow | 14 16 22
+launcher | 18 15 18
+
+== bursts
+smg | 17 19 27
+rifle | 20 18 22
+
+# id | takes off every blow | how much it hinders | price
+== armour
+none | 0 | 0 | 0
+leathers | 3 | 0 | 30
+kevlar | 6 | 0 | 60
+light armorjack | 10 | 0 | 150
+bodyweight suit | 10 | 0 | 700
+medium armorjack | 12 | 1 | 250
+heavy armorjack | 14 | 3 | 450
+flak | 16 | 4 | 700
+metalgear | 20 | 5 | 4000
+
+# id | how much it holds
+== covers
+steel | 45
+engine | 40
+concrete | 30
+car door | 18
+container | 24
+statue | 22
+bar | 16
+sofa | 12
+table | 6
+
+# two dice | injury
+== body
+2 | arm lost
+3 | leg lost
+4 | spine
+5 | lung
+6 | splinter
+7 | muscle
+8 | ribs
+9 | fingers
+10 | arm
+11 | leg
+12 | hand lost
+
+== head
+2 | eye lost
+3 | brain
+4 | skull
+5 | jaw
+6 | ear
+7 | concussion
+8 | whiplash
+9 | splinter
+10 | eye
+11 | windpipe
+12 | ear lost
+
+# id | what it does | difficulty of a bandage, 0: only a ripperdoc
+== injuries
+arm lost | arm save | 0
+hand lost | arm save | 0
+lung | slow save | 16
+ribs | bleed | 12
+arm | arm | 14
+splinter | bleed | 12
+leg | slow | 14
+muscle | melee1 | 12
+spine | skip save | 16
+fingers | hands3 | 14
+leg lost | slow stiff save | 0
+eye lost | ranged3 save | 0
+brain | all2 save | 0
+eye | ranged1 | 14
+concussion | all1 | 12
+jaw | mute3 | 14
+whiplash | save | 14
+skull | head3 save | 16
+ear | slow | 14
+windpipe | mute3 save | 0
+ear lost | slow save | 0
+
+# id | weapons | armour | injectors | grenades | cyberware | skills
+== roles
+solo | assault rifle, heavy pistol, sword | light armorjack | 1 | 1 | speedware, wolvers | athletics:3, brawling:3, concentration:3, conversation:3, education:3, evasion:5, first aid:3, human perception:3, local expert:3, perception:4, persuasion:3, stealth:3, handgun:6, shoulder arms:6, melee weapon:6, autofire:5, tactics:5, interrogation:5
+netrunner | very heavy pistol | bodyweight suit | 1 | 0 | plugs, low light | athletics:3, brawling:3, concentration:3, conversation:3, education:3, evasion:5, first aid:3, human perception:3, local expert:3, perception:4, persuasion:3, stealth:6, electronics:6, basic tech:6, cryptography:6, library search:6, handgun:5
+tech | shotgun, heavy pistol | light armorjack | 1 | 1 | low light | athletics:3, brawling:3, concentration:3, conversation:3, education:3, evasion:5, first aid:3, human perception:3, local expert:3, perception:4, persuasion:3, stealth:3, basic tech:6, electronics:6, cybertech:6, weaponstech:6, shoulder arms:5, driving:5
+medtech | shotgun, heavy pistol | light armorjack | 3 | 0 | anti-toxin | athletics:3, brawling:3, concentration:3, conversation:3, education:3, evasion:5, first aid:6, human perception:6, local expert:3, perception:4, persuasion:3, stealth:3, paramedic:6, science:6, cybertech:5, shoulder arms:5
+rockerboy | very heavy pistol, bat | light armorjack | 1 | 0 | voice analyzer | athletics:3, brawling:3, concentration:3, conversation:3, education:3, evasion:5, first aid:3, human perception:3, local expert:3, perception:4, persuasion:6, stealth:3, performance:6, style:6, handgun:5, melee weapon:5, streetwise:5
+media | heavy pistol | light armorjack | 1 | 0 | image enhance, hearing | athletics:3, brawling:3, concentration:3, conversation:3, education:3, evasion:5, first aid:3, human perception:3, local expert:3, perception:6, persuasion:6, stealth:3, photography:6, composition:6, library search:6, handgun:5
+lawman | assault rifle, heavy pistol | light armorjack | 1 | 0 | scope, hearing | athletics:3, brawling:5, concentration:3, conversation:3, education:3, evasion:5, first aid:3, human perception:3, local expert:3, perception:4, persuasion:3, stealth:3, shoulder arms:6, handgun:6, interrogation:6, criminology:6, tracking:5
+exec | very heavy pistol | light armorjack | 1 | 0 | anti-toxin, voice analyzer | athletics:3, brawling:3, concentration:3, conversation:6, education:3, evasion:5, first aid:3, human perception:3, local expert:3, perception:4, persuasion:6, stealth:3, business:6, bureaucracy:6, handgun:5, accounting:6
+fixer | heavy pistol, knife | light armorjack | 1 | 0 | voice analyzer, hearing | athletics:3, brawling:3, concentration:3, conversation:3, education:3, evasion:5, first aid:3, human perception:3, local expert:3, perception:4, persuasion:3, stealth:3, trading:6, streetwise:6, bribery:6, handgun:5, forgery:5, pick lock:5
+nomad | heavy pistol, sword | light armorjack | 1 | 0 | plugs | athletics:3, brawling:3, concentration:3, conversation:3, education:3, evasion:5, first aid:3, human perception:3, local expert:3, perception:4, persuasion:3, stealth:3, driving:6, survival:6, handgun:6, melee weapon:5, tracking:5, animals:5
+
+# id | int ref dex tech cool will luck move body emp ; another one
+== stats
+solo | 5 8 7 4 6 6 6 7 7 4 ; 6 7 8 4 6 6 5 7 7 4
+netrunner | 8 6 6 8 5 5 6 6 5 5
+tech | 7 6 6 8 5 5 6 6 6 5
+medtech | 7 6 5 8 5 5 6 6 6 6
+rockerboy | 5 6 7 6 8 6 6 5 5 6
+media | 7 6 6 5 7 6 6 6 5 6
+lawman | 6 7 6 5 7 7 5 6 7 4
+exec | 8 6 5 4 8 6 6 5 5 7
+fixer | 7 6 6 5 8 5 7 5 5 6
+nomad | 5 7 7 6 6 6 6 6 7 4
+
+# id | price | loss of humanity as dice | loss when a hero is made | what it does
+== ware
+plugs | 250 | 1d6 | 4 | 
+speedware | 900 | 3d6 | 10 | init3
+low light | 250 | 1d6 | 4 | dark
+image enhance | 250 | 1d6 | 4 | perception1
+scope | 250 | 1d6 | 4 | aim2
+hearing | 250 | 1d6 | 4 | perception1
+voice analyzer | 250 | 1d6 | 4 | insight1
+skin weave | 250 | 1d6 | 4 | sp5
+subdermal armour | 900 | 3d6 | 10 | sp10
+muscle | 900 | 3d6 | 10 | body1
+pain editor | 900 | 3d6 | 10 | painless
+anti-toxin | 250 | 1d6 | 4 | resistance3
+cyberlegs | 250 | 1d6 | 4 | jump
+scratchers | 250 | 1d6 | 4 | arm scratchers
+rippers | 250 | 1d6 | 4 | arm rippers
+wolvers | 250 | 1d6 | 4 | arm wolvers
+monowire | 250 | 1d6 | 4 | arm monowire
+big knucks | 250 | 1d6 | 4 | arm big knucks
+fangs | 250 | 1d6 | 4 | arm fangs
+combat jaw | 900 | 3d6 | 10 | arm combat jaw
+combat tail | 900 | 3d6 | 10 | arm combat tail
+firebreather | 900 | 3d6 | 10 | arm firebreather
+smell | 250 | 1d6 | 4 | tracking3
+gills | 250 | 1d6 | 4 | water
+sonar | 250 | 1d6 | 4 | perception1
+tool hand | 250 | 1d6 | 4 | tech1
+antibodies | 250 | 1d6 | 4 | mend
+
+# id | price | loss | cyberware
+== forms
+cat | 1500 | 12 | low light, hearing, scratchers, cyberlegs
+canine | 1500 | 12 | smell, hearing, combat jaw
+rodent | 1200 | 10 | hearing, sonar, low light
+hare | 1200 | 10 | hearing, cyberlegs
+snake | 1300 | 11 | smell, fangs, low light
+demon | 1600 | 13 | combat tail, voice analyzer
+elf | 1100 | 9 | hearing, image enhance
+orc | 1700 | 14 | muscle, skin weave
+shark | 2500 | 16 | combat jaw, gills, sonar
+big cat | 4000 | 24 | combat jaw, muscle, wolvers, low light
+bear | 5000 | 28 | muscle, pain editor, combat jaw, smell
+dragon | 6000 | 28 | combat tail, firebreather, subdermal armour
+plain | 700 | 6 |
+
+# id | health | armour: body head | reflexes evasion will cool | worth | attacks: kind, bonus, damage, times; ... | traits: fearless, still
+== enemies
+rat | 6 | 0 0 | 5 7 2 2 | 10 | melee 7 1d6 1 |
+scavver | 18 | 0 0 | 5 5 5 4 | 40 | melee 8 1d6 2; pistol 8 2d6 2 |
+thug | 22 | 0 0 | 5 6 5 6 | 40 | melee 9 2d6 2; pistol 8 2d6 2 |
+booster | 20 | 3 3 | 6 8 5 6 | 60 | melee 10 2d6 2; pistol 10 3d6 1 |
+road ganger | 24 | 3 3 | 6 7 5 6 | 60 | melee 9 1d6 2; bow 10 3d6 1 |
+drone | 14 | 6 6 | 9 10 9 9 | 70 | smg 10 2d6 1 |
+enemy netrunner | 24 | 8 8 | 5 7 9 6 | 60 | melee 6 1d6 2; pistol 10 3d6 1 |
+bodyguard | 32 | 6 6 | 6 8 6 6 | 80 | melee 10 2d6 2; shotgun 9 4d6 1 |
+guard | 28 | 6 6 | 7 7 7 6 | 90 | melee 7 2d6 2; rifle 9 4d6 1 |
+robodog | 24 | 10 10 | 7 9 9 9 | 90 | melee 11 2d6 2 |
+turret | 28 | 12 12 | 5 0 9 9 | 100 | smg 11 3d6 1 | still
+exotic | 32 | 6 6 | 8 11 7 7 | 120 | melee 12 2d6 2 |
+reclaimer | 36 | 10 10 | 6 9 7 6 | 130 | melee 10 2d6 2; shotgun 10 4d6 1 |
+officer | 36 | 11 11 | 8 10 8 8 | 160 | melee 10 2d6 2; rifle 11 4d6 1 |
+pyro | 34 | 9 9 | 8 12 8 9 | 200 | melee 12 3d6 2; shotgun 13 3d6 1 |
+outrider | 38 | 10 10 | 9 13 9 8 | 220 | melee 12 1d6 2; rifle 13 4d6 1 |
+cyberpsycho | 50 | 11 11 | 9 13 9 12 | 420 | melee 16 3d6 2; smg 12 3d6 1 | fearless

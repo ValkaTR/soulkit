@@ -1,0 +1,22 @@
+{
+"Готово\n{0} с": "Done\n{0} s",
+"Слушаю: {0}   {1}{2}\nОсталось {3} с. Нажми, когда закончишь": "Listening: {0}   {1}{2}\n{3} s left. Press when you are done",
+"Говорить": "Talk",
+"Говорить: сейчас не слышу": "Talk: I can't hear right now",
+"Ой, не получилось тебя услышать. Попробуй ещё раз или напиши мне.": "Oh, I could not hear you. Try again, or write to me.",
+"Разбираю слова...": "Making out the words...",
+"Я ничего не услышала. ": "I heard nothing. ",
+"У тебя выключен микрофон в Resonite.": "Your microphone is muted in Resonite.",
+"Проверь, пожалуйста, микрофон, или напиши мне.": "Please check your microphone, or write to me.",
+"Я слышала тебя, но не разобрала слов. Скажи ещё раз, пожалуйста.": "I heard you, but could not make out the words. Please say it again.",
+"Говорить\nбез ответа": "Talk,\nno reply",
+"без голоса: микрофон выключен": "no voice: the microphone is off",
+"без голоса: было тихо": "no voice: it was silent",
+"без голоса: слов не разобрать": "no voice: I could not make out the words",
+"Включи микрофон, {0}!\nОсталось {1} с. Нажми, когда закончишь": "Turn your microphone on, {0}!\n{1} s left. Press when you are done",
+"Включи микрофон!": "Turn your mic on!",
+"Говори! {0}{1}": "Speak! {0}{1}",
+"\\b(?:п[ао]т[ао]|прот[ао])(ген(?:а|у|ом|е|ы|ов|ам|ами|ах)?)\\b|\\bpathogen(s?)\\b": "(?!)(gen)|\\bpathogen(s?)\\b",
+"болезн|боле[юе]|бактери|вирус|инфекц|микроб|иммун|зараз|врач|медиц|биолог|disease|illness|bacteri|virus|infect|microb|immun|medic|biolog": "disease|illness|bacteri|virus|infect|microb|immun|medic|biolog",
+"прото": "proto"
+}

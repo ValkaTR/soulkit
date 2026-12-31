@@ -1,0 +1,9 @@
+# Imagined companions: name | class | look | nature. You may add your own.
+Bruno | cleric | a big badger with glasses | kind and grumpy, heals everybody and tells them to eat their porridge
+Twig | ranger | a red squirrel with a bow | talks without end, notices everything, is afraid of geese
+Stonepaw | fighter | a she-bear with a shield | silent and reliable, collects pretty pebbles
+Shade | rogue | a black cat | pretends not to care and is the first to help
+Wick | wizard | a young owl | knows everything from books and nothing from life, and is proud of it
+Lyra | bard | a hare with a lute | cheers everybody up with songs, rhymes badly
+Awl | rogue | a hedgehog in a cloak | a polite burglar who always leaves a note of apology
+Emberling | wizard | a tiny dragon | wants to look fearsome and sneezes fire

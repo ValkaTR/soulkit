@@ -1,0 +1,12 @@
+{
+"\\W*(?:да|ага|угу|конечно|точно|уверена?|подтверждаю|yes|yep|sure)(?:\\W+(?:да|конечно|точно|я|уверена?|меняй|давай|пожалуйста|please|sure))*\\W*": "\\W*(?:\\u0434\\u0430|yes|yep|yeah|sure|certain|of course|i am sure|i'm sure|confirm|confirmed|i confirm)(?:\\W+(?:yes|i|am|i'm|sure|certain|please|do|it|change))*\\W*",
+"\\W*(?:нет|не надо|не хочу|не меняй|передумала?|отмена|оставь|no|nope)(?:\\W+(?:нет|не надо|спасибо|передумала?|оставь|как было))*\\W*": "\\W*(?:\\u043d\\u0435\\u0442|no|nope|don't|do not|never ?mind|cancel|keep it|changed my mind|i changed my mind)(?:\\W+(?:no|thanks|thank you|please|the|old|one|name|do|it|keep|changed|my|mind|i))*\\W*",
+"Хорошо, остаюсь {0}.": "All right, I stay {0}.",
+"Имя мне может дать только {0}.": "Only {0} can give me a name.",
+"Меня и так зовут {0}.": "My name is {0} already.",
+"Склоняется так: {0}. ": "Its Russian forms: {0}. ",
+"Новое имя? Сейчас меня зовут {0}, а будут звать {1}. {2}Память, характер и голос останутся. ": "A new name? Now I am {0}, and I would be {1}. {2}Memory, character and voice stay. ",
+"Ты уверен?": "Are you sure?",
+"Ты уверена?": "Are you sure?",
+" Скажи «да» или «нет».": " Say \"yes\" or \"no\"."
+}

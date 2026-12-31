@@ -1,0 +1,11 @@
+# Roles: id | English | по-русски | in a few words | в двух словах
+solo | solo | соло | a fighter for hire, the best with guns | боец по найму, лучше всех управляется с оружием
+netrunner | netrunner | нетраннер | a hacker who slips into any system | хакер, пролезет в любую систему
+tech | tech | техник | mends, takes apart and builds anything | починит, разберёт и соберёт что угодно
+medtech | medtech | медтехник | a ripperdoc, pulls people back from the brink | риппердок, вытащит с того света
+rockerboy | rockerboy | рокербой | a star whose voice moves crowds | звезда, чей голос поднимает толпу
+media | media | медиа | a reporter who digs up the truth | репортёр, докопается до правды
+lawman | lawman | законник | a cop with a badge and backup | коп со значком и подкреплением
+exec | exec | корпорат | a company climber with money and people | карьерист с деньгами и людьми корпорации
+fixer | fixer | фиксер | knows everybody, gets everything | знает всех и достанет всё
+nomad | nomad | номад | a driver from a family of the road | водитель из дорожной семьи

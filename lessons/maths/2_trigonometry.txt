@@ -1,0 +1,365 @@
+# Углы, синусы и переменный ток | Angles, sines and alternating current
+
+## angles | Градусы и радианы | Degrees and radians
+words: радиан|градус\w* и|углов\w* (?:скорост|частот)|radian|angular (?:speed|velocity|frequency)
+idea ru: Угол можно мерить в градусах: полный оборот 360. А можно в радианах: полный оборот это два пи, примерно 6,28. Радиан это угол, у которого дуга равна радиусу. Угловая частота говорит, сколько радиан проходит за секунду: два пи умножить на число оборотов в секунду.
+idea en: An angle can be measured in degrees: a full turn is 360. Or in radians: a full turn is two pi, about 6.28. One radian is the angle whose arc is as long as the radius. The angular frequency tells how many radians go by in a second: two pi times the number of turns per second.
+life ru: Сеть 50 герц это 50 полных оборотов в секунду, то есть 314 радиан в секунду. Это число 314 электрики помнят наизусть.
+life en: The mains at 50 hertz makes 50 full turns a second, that is 314 radians per second. Electricians know this 314 by heart.
+formula: 360^\circ=2\pi\ \text{rad}\qquad 180^\circ=\pi\ \text{rad}
+formula: \alpha_{rad}=\alpha^\circ\cdot\frac{\pi}{180}
+formula: \omega=2\pi f
+? a = 30 45 60 90 120 150 270
+  ask ru: Переведи <a>[deg] в радианы.
+  ask en: Convert <a>[deg] to radians.
+  answer: a*pi/180 [rad]
+  trap: a*180/pi | Так переводят из радиан в градусы. Здесь наоборот. | That converts radians to degrees. Here it is the other way round.
+  trap: a*pi/360 | Полный оборот это два пи, а не пи: дели на 180. | A full turn is two pi, not pi: divide by 180.
+  hint ru: Умножь на пи и раздели на 180.
+  hint en: Multiply by pi and divide by 180.
+  solve: <a>\cdot\frac{\pi}{180}<≈a*pi/180>[rad]
+? f = 16.7 25 50 60 100 400
+  ask ru: Частота <f> [Hz]. Чему равна угловая частота ω?
+  ask en: The frequency is <f> [Hz]. What is the angular frequency ω?
+  answer: 2*pi*f [rad/s]
+  trap: pi*f | Полный оборот это два пи, а не одно. | A full turn is two pi, not one.
+  hint ru: Каждый оборот это два пи радиан.
+  hint en: Every turn is two pi radians.
+  solve: \omega=2\pi f=6.283\cdot<f><≈2*pi*f>[rad/s]
+? n = 750 1000 1450 1500 2900 3000
+  ask ru: Двигатель делает <n> оборотов в минуту. Чему равна его угловая скорость?
+  ask en: A motor makes <n> turns per minute. What is its angular speed?
+  answer: 2*pi*n/60 [rad/s]
+  trap: 2*pi*n | Это за минуту. Раздели ещё на 60. | That is per minute. Divide by 60 as well.
+  trap: n/60 | Это обороты в секунду. Умножь ещё на два пи. | Those are turns per second. Multiply by two pi as well.
+  hint ru: Сначала обороты в секунду: раздели на 60. Потом умножь на два пи.
+  hint en: First the turns per second: divide by 60. Then multiply by two pi.
+  solve: \omega=\frac{2\pi n}{60}=\frac{6.283\cdot<n>}{60}<≈2*pi*n/60>[rad/s]
+
+## triangle | Прямоугольный треугольник | The right triangle
+words: прямоугольн\w* треугольн|пифагор|синус\w*.{0,12}косинус|тангенс|right triangle|pythagor|sine and cosine|\btangent
+idea ru: В треугольнике с прямым углом самая длинная сторона называется гипотенуза. Её квадрат равен сумме квадратов двух других сторон, это теорема Пифагора. Синус угла это противоположная сторона, делённая на гипотенузу. Косинус это прилежащая, делённая на гипотенузу. Тангенс это противоположная, делённая на прилежащую.
+idea en: In a triangle with a right angle the longest side is the hypotenuse. Its square is the sum of the squares of the other two: the theorem of Pythagoras. The sine of an angle is the opposite side over the hypotenuse. The cosine is the adjacent side over the hypotenuse. The tangent is the opposite side over the adjacent one.
+life ru: В переменном токе сопротивление и катушка складываются не просто, а под прямым углом, как стороны такого треугольника. 3 ома резистора и 4 ома катушки дают вместе 5, а не 7.
+life en: With alternating current a resistor and a coil do not simply add up but at a right angle, like the sides of such a triangle. 3 ohms of a resistor and 4 ohms of a coil make 5 together, not 7.
+formula: c^2=a^2+b^2
+formula: \sin\alpha=\frac{a}{c}\qquad\cos\alpha=\frac{b}{c}\qquad\tan\alpha=\frac{a}{b}
+arrows: 0,0>4,0 b; 4,0>4,3 a; 0,0>4,3 c
+? R = 3 5 6 8 10 12 20; X = 4 6 8 9 12 15
+  ask ru: Резистор <R> [Ohm] и катушка с реактивным сопротивлением <X> [Ohm] включены последовательно. Чему равно полное сопротивление Z?
+  ask en: A resistor of <R> [Ohm] and a coil with a reactance of <X> [Ohm] are in series. What is the impedance Z?
+  answer: sqrt(R*R+X*X) [Ohm]
+  trap: R+X | Они стоят под прямым углом: складывай квадраты, а потом возьми корень. | They stand at a right angle: add the squares, then take the root.
+  trap: R*R+X*X | Осталось извлечь корень. | Now take the square root.
+  hint ru: Это гипотенуза: корень из суммы квадратов.
+  hint en: It is the hypotenuse: the root of the sum of the squares.
+  solve: Z=\sqrt{R^2+X^2}=\sqrt{<R*R>+<X*X>}<≈sqrt(R*R+X*X)>[Ohm]
+? c = 10 20 50 100; a = 20 30 37 45 53 60
+  ask ru: Гипотенуза равна <c>, угол <a>[deg]. Чему равна прилежащая к углу сторона?
+  ask en: The hypotenuse is <c> and the angle is <a>[deg]. How long is the side adjacent to the angle?
+  answer: c*cosd(a)
+  trap: c*sind(a) | Это противоположная сторона. Для прилежащей нужен косинус. | That is the opposite side. The adjacent one needs the cosine.
+  trap: c*cos(a) | Похоже, калькулятор считает в радианах. Переключи его на градусы. | It seems your calculator works in radians. Switch it to degrees.
+  hint ru: Прилежащая сторона это гипотенуза, умноженная на косинус.
+  hint en: The adjacent side is the hypotenuse times the cosine.
+  solve: b=c\cos\alpha=<c>\cdot\cos<a>[deg]<≈c*cosd(a)>
+? R = 4 5 8 10; X = 3 5 6 12
+  ask ru: Активное сопротивление <R> [Ohm], реактивное <X> [Ohm]. Чему равен угол между R и Z в градусах?
+  ask en: The resistance is <R> [Ohm] and the reactance <X> [Ohm]. What is the angle between R and Z in degrees?
+  answer: atand(X/R) [deg]
+  trap: atand(R/X) | Это другой угол. Дели реактивное на активное. | That is the other angle. Divide the reactance by the resistance.
+  trap: X/R | Это тангенс угла. Теперь найди сам угол: арктангенс. | That is the tangent of the angle. Now find the angle itself: the inverse tangent.
+  hint ru: Тангенс угла это X, делённое на R. Возьми арктангенс.
+  hint en: The tangent of the angle is X over R. Take the inverse tangent.
+  solve: \tan\varphi=\frac{X}{R}=\frac{<X>}{<R>}<≈X/R>
+  solve: \varphi=\arctan<X/R><≈atand(X/R)>[deg]
+
+## sine | Синусоида | The sine wave
+words: синусоид|график\w* синус|тригонометрическ\w* функц|sine wave|sinusoid|graph of (?:the )?sine
+idea ru: Точка бежит по кругу, а её высота и есть синус угла. Если записывать высоту всё время, получится волна, синусоида. У неё три числа: амплитуда, насколько она высокая; частота, как часто повторяется; и фаза, откуда начала. Период это время одного повтора, единица, делённая на частоту.
+idea en: A point runs around a circle, and its height is the sine of the angle. Write the height down all the time and you get a wave, the sine wave. It has three numbers: the amplitude, how high it is; the frequency, how often it repeats; and the phase, where it started. The period is the time of one repeat, one over the frequency.
+life ru: Генератор на станции это магнит, который крутится по кругу, поэтому напряжение в розетке и есть синусоида. Её вершина примерно 325 вольт, и вся волна повторяется каждые 20 миллисекунд.
+life en: The generator in a power plant is a magnet going round and round, so the voltage in a socket is a sine wave. Its peak is about 325 volts, and the whole wave repeats every 20 milliseconds.
+formula: u(t)=U_m\sin(\omega t+\varphi)
+formula: \omega=2\pi f\qquad T=\frac{1}{f}
+curve: 325*sind(18*x) | 0..40/10 | t, [ms] | u, [V]
+? f = 16.7 25 50 60 100 200 400
+  ask ru: Частота <f> [Hz]. Сколько миллисекунд длится один период?
+  ask en: The frequency is <f> [Hz]. How many milliseconds does one period last?
+  answer: 1000/f [ms]
+  trap: f | Период это единица, делённая на частоту. | The period is one divided by the frequency.
+  hint ru: Единица, делённая на частоту, даёт секунды. Потом переведи в миллисекунды.
+  hint en: One divided by the frequency gives seconds. Then turn them into milliseconds.
+  solve: T=\frac{1}{f}=\frac{1}{<f>}[s]<≈1000/f>[ms]
+? U = 10 17 100 325; a = 30 45 60 120 150 210 330
+  ask ru: Амплитуда напряжения <U> [V]. Чему оно равно, когда угол <a>[deg]?
+  ask en: The amplitude of a voltage is <U> [V]. What is it when the angle is <a>[deg]?
+  show: u=U_m\sin\alpha
+  answer: U*sind(a) [V]
+  trap: U*cosd(a) | Это с косинусом, а нужен синус. | That is with the cosine; the sine is wanted.
+  trap: U*sin(a) | Похоже, калькулятор считает в радианах. Переключи его на градусы. | It seems your calculator works in radians. Switch it to degrees.
+  hint ru: Умножь амплитуду на синус угла. После 180[deg] синус отрицательный.
+  hint en: Multiply the amplitude by the sine of the angle. Beyond 180[deg] the sine is negative.
+  solve: u=<U>\cdot\sin<a>[deg]<≈U*sind(a)>[V]
+? U = 100 325; f = 50; t = 1 2 3 4 6 7 8 12 13
+  ask ru: Амплитуда <U> [V], частота <f> [Hz], волна начинается с нуля. Чему равно напряжение через <t> [ms]?
+  ask en: The amplitude is <U> [V], the frequency <f> [Hz], and the wave starts at zero. What is the voltage after <t> [ms]?
+  answer: U*sind(360*f*t/1000) [V]
+  trap: U*sind(2*pi*f*t/1000) | Угол ωt получается в радианах, а калькулятор стоит на градусах. | The angle ωt comes in radians, but your calculator is set to degrees.
+  hint ru: Весь период, 360[deg], длится 20 [ms]. Какому углу соответствуют <t> [ms]?
+  hint en: The whole period, 360[deg], takes 20 [ms]. What angle do <t> [ms] make?
+  solve: \alpha=360[deg]\cdot<f>\cdot<t/1000>=<360*f*t/1000>[deg]
+  solve: u=<U>\cdot\sin<360*f*t/1000>[deg]<≈U*sind(360*f*t/1000)>[V]
+
+## rms | Действующее значение | The RMS value
+words: действующ\w* значен|эффективн\w* значен|среднеквадратич|\brms\b|effective value|root mean square
+idea ru: Переменный ток всё время меняется. Чтобы сравнить его с постоянным, спрашивают: какое постоянное напряжение грело бы лампу так же? Это действующее значение. Для синусоиды это амплитуда, делённая на корень из двух, то есть примерно 0,707 от вершины.
+idea en: Alternating current changes all the time. To compare it with direct current ask: which steady voltage would heat a lamp just as much? That is the RMS value. For a sine wave it is the amplitude divided by the square root of two, about 0.707 of the peak.
+life ru: 230 вольт в розетке это действующее значение. На вершине там 325 вольт! Поэтому конденсатор после выпрямителя берут не на 250 вольт, а на 400.
+life en: The 230 volts in a socket are the RMS value. At the peak there are 325 volts! That is why the capacitor after a rectifier is rated for 400 volts and not for 250.
+formula: U=\frac{U_m}{\sqrt{2}}\approx0.707\,U_m
+formula: U=\sqrt{\frac{1}{T}\int_0^T u^2(t)\,dt}
+note ru: U действующее значение, Uₘ амплитуда.
+note en: U is the RMS value, Uₘ the amplitude.
+curve: 325*sind(18*x); 230 | 0..40/10 | t, [ms] | u, [V]
+? U = 12 24 110 127 230 400
+  ask ru: Действующее напряжение <U> [V]. Чему равна амплитуда?
+  ask en: The RMS voltage is <U> [V]. What is the amplitude?
+  answer: U*sqrt(2) [V]
+  trap: U/sqrt(2) | Амплитуда больше действующего значения: здесь нужно умножать. | The amplitude is more than the RMS value: multiply here.
+  trap: 2*U | Не на два, а на корень из двух. | Not times two but times the square root of two.
+  hint ru: Вершина выше. Умножь на корень из двух, это примерно 1,414.
+  hint en: The peak is higher. Multiply by the square root of two, about 1.414.
+  solve: U_m=U\sqrt{2}=<U>\cdot1.414<≈U*sqrt(2)>[V]
+? A = 5 10 14.1 17 50 100 311
+  ask ru: Осциллограф показывает амплитуду синусоиды <A> [V]. Что покажет вольтметр переменного тока?
+  ask en: An oscilloscope shows a sine wave with an amplitude of <A> [V]. What does an AC voltmeter show?
+  answer: A/sqrt(2) [V]
+  trap: A*sqrt(2) | Вольтметр показывает меньше вершины: дели, а не умножай. | A voltmeter shows less than the peak: divide, do not multiply.
+  trap: A/2 | Не на два, а на корень из двух. | Not by two but by the square root of two.
+  hint ru: Вольтметр показывает действующее значение: раздели на корень из двух.
+  hint en: A voltmeter shows the RMS value: divide by the square root of two.
+  solve: U=\frac{<A>}{\sqrt{2}}<≈A/sqrt(2)>[V]
+? A = 10 20 100 170; R = 10 20 50
+  ask ru: На резисторе <R> [Ohm] синусоида с амплитудой <A> [V]. Какая мощность уходит в тепло?
+  ask en: A sine wave with an amplitude of <A> [V] is across a <R> [Ohm] resistor. How much power turns into heat?
+  answer: A*A/2/R [W]
+  trap: A*A/R | Это по амплитуде. Для мощности нужно действующее значение, выйдет вдвое меньше. | That uses the amplitude. Power needs the RMS value, and comes out half as much.
+  hint ru: Найди действующее значение, возведи в квадрат и раздели на сопротивление.
+  hint en: Find the RMS value, square it and divide by the resistance.
+  solve: U^2=\frac{<A>^2}{2}=<A*A/2>
+  solve: P=\frac{U^2}{R}=\frac{<A*A/2>}{<R>}<≈A*A/2/R>[W]
+
+## phase | Сдвиг фаз | Phase shift
+words: сдвиг\w* фаз|фазов\w* сдвиг|phase shift|phase angle
+idea ru: Две волны одной частоты могут идти не в ногу: одна приходит на вершину раньше. Это сдвиг фаз. По времени его видно на осциллографе, а в угол переводят так: какую часть периода занимает сдвиг, такую часть берут от 360 градусов.
+idea en: Two waves of the same frequency may be out of step: one reaches its peak earlier. That is the phase shift. On an oscilloscope you see it as a time, and it becomes an angle like this: whatever part of the period the shift takes, take that part of 360 degrees.
+life ru: В катушке ток опаздывает за напряжением, в конденсаторе опережает. При 50 герцах четверть периода это 5 миллисекунд, ровно 90 градусов.
+life en: In a coil the current comes later than the voltage, in a capacitor earlier. At 50 hertz a quarter of the period is 5 milliseconds, exactly 90 degrees.
+formula: \varphi=360^\circ\cdot\frac{\Delta t}{T}=360^\circ\cdot f\cdot\Delta t
+curve: sind(18*x); 0.7*sind(18*x-60) | 0..40/10 | t, [ms] | u, i
+? f = 50; t = 1 1.5 2 2.5 3 4 5
+  ask ru: При <f> [Hz] ток отстаёт от напряжения на <t> [ms]. Сколько это градусов?
+  ask en: At <f> [Hz] the current is <t> [ms] behind the voltage. How many degrees is that?
+  answer: 360*f*t/1000 [deg]
+  trap: 180*f*t/1000 | Весь период это 360 градусов, а не 180. | The whole period is 360 degrees, not 180.
+  hint ru: Один период длится 20 [ms], и это 360[deg].
+  hint en: One period takes 20 [ms], and that is 360[deg].
+  solve: \varphi=360[deg]\cdot\frac{<t>}{20}<≈360*f*t/1000>[deg]
+? f = 50 60 400 1000; a = 30 45 60 90 120
+  ask ru: Сдвиг фаз <a>[deg], частота <f> [Hz]. На сколько миллисекунд одна волна отстаёт от другой?
+  ask en: The phase shift is <a>[deg] at <f> [Hz]. By how many milliseconds is one wave late?
+  answer: a/360/f*1000 [ms]
+  trap: 1000/f | Это целый период. Возьми от него часть: <a> из 360. | That is the whole period. Take a part of it: <a> out of 360.
+  hint ru: Найди период, а потом возьми от него <a>/360.
+  hint en: Find the period, then take <a>/360 of it.
+  solve: T=\frac{1}{f}<≈1000/f>[ms]
+  solve: \Delta t=\frac{<a>}{360}\cdot T<≈a/360/f*1000>[ms]
+
+## trigeq | Тригонометрические уравнения | Trigonometric equations
+words: тригонометрическ\w* уравнен|trigonometric equation|trig equation
+idea ru: Уравнение «синус икс равен одной второй» спрашивает: на каких углах точка на круге стоит на этой высоте? За один оборот таких углов обычно два. Калькулятор даёт первый, арксинус. Второй для синуса это 180 минус первый, а для косинуса 360 минус первый. Потом всё повторяется через каждый оборот.
+idea en: The equation “sine of x is one half” asks: at which angles does the point on the circle stand at this height? In one turn there are usually two. A calculator gives the first, the inverse sine. For the sine the second is 180 minus the first, for the cosine 360 minus the first. Then it all repeats with every turn.
+life ru: Так считают, когда включается тиристор: в каком месте волны напряжение дойдёт до нужного. Один раз на подъёме и один раз на спуске, вот и два корня.
+life en: This tells when a thyristor switches on: where in the wave the voltage reaches the needed value. Once going up and once going down: that is why there are two roots.
+formula: \sin x=a:\quad x_1=\arcsin a,\quad x_2=180^\circ-x_1
+formula: \cos x=a:\quad x_1=\arccos a,\quad x_2=360^\circ-x_1
+curve: sind(x); 0.5 | 0..360/30 | x, [deg] | sin x
+? a = 0.2 0.3 0.5 0.6 0.707 0.8 0.9
+  ask ru: Найди оба угла от 0 до 360 градусов:
+  ask en: Find both angles between 0 and 360 degrees:
+  show: \sin x=<a>
+  roots: asind(a); 180-asind(a) [deg]
+  hint ru: Первый угол даёт арксинус, второй это 180 минус первый.
+  hint en: The inverse sine gives the first angle; the second is 180 minus the first.
+  solve: x_1=\arcsin<a><≈asind(a)>[deg]
+  solve: x_2=180[deg]-x_1<≈180-asind(a)>[deg]
+? U = 325; u = 50 100 150 200 230 300
+  ask ru: Амплитуда сети <U> [V], частота 50 [Hz]. Через сколько миллисекунд после нуля напряжение впервые дойдёт до <u> [V]?
+  ask en: The mains has an amplitude of <U> [V] at 50 [Hz]. How many milliseconds after zero does the voltage first reach <u> [V]?
+  answer: asind(u/U)/18 [ms]
+  trap: asind(u/U) | Это угол в градусах. Переведи его во время: 360 градусов длятся 20 миллисекунд. | That is the angle in degrees. Turn it into time: 360 degrees take 20 milliseconds.
+  hint ru: Найди угол, у которого синус равен <u>/<U>, а потом переведи его во время.
+  hint en: Find the angle whose sine is <u>/<U>, then turn it into time.
+  solve: \alpha=\arcsin\frac{<u>}{<U>}<≈asind(u/U)>[deg]
+  solve: t=\frac{\alpha}{360[deg]}\cdot20[ms]<≈asind(u/U)/18>[ms]
+? a = -0.8 -0.5 0.25 0.4 0.5 0.6 0.866
+  ask ru: Найди оба угла от 0 до 360 градусов:
+  ask en: Find both angles between 0 and 360 degrees:
+  show: \cos x=<a>
+  roots: acosd(a); 360-acosd(a) [deg]
+  hint ru: Первый угол даёт арккосинус, второй это 360 минус первый.
+  hint en: The inverse cosine gives the first angle; the second is 360 minus the first.
+  solve: x_1=\arccos(<a>)<≈acosd(a)>[deg]
+  solve: x_2=360[deg]-x_1<≈360-acosd(a)>[deg]
+
+## vectors | Векторы | Vectors
+words: вектор|\bvector|phasor
+idea ru: Вектор это стрелка: у неё есть длина и направление. Любую стрелку можно разложить на две части, вдоль и поперёк: длина на косинус угла и длина на синус угла. Чтобы сложить стрелки, складывают их части по отдельности, а потом собирают новую по теореме Пифагора.
+idea en: A vector is an arrow: it has a length and a direction. Any arrow can be split into two parts, along and across: the length times the cosine of the angle and the length times the sine. To add arrows, add their parts separately and then put the new one together with Pythagoras.
+life ru: Напряжения и токи одной частоты тоже рисуют стрелками, угол между ними и есть сдвиг фаз. Поэтому 100 вольт и 100 вольт могут дать вместе и 200, и 141, и ноль, смотря куда смотрят стрелки.
+life en: Voltages and currents of one frequency are drawn as arrows, too, and the angle between them is the phase shift. So 100 volts and 100 volts can make 200 together, or 141, or nothing at all, depending on where the arrows point.
+formula: x=r\cos\alpha\qquad y=r\sin\alpha
+formula: r=\sqrt{x^2+y^2}
+arrows: 0,0>4,1 a; 4,1>5.5,3.5 b; 0,0>5.5,3.5 a + b
+? F = 10 20 50 100; a = 20 30 40 60 70
+  ask ru: Сила <F> [N] направлена под углом <a>[deg] к полу. Какая её часть тянет вверх?
+  ask en: A force of <F> [N] points at <a>[deg] to the floor. How much of it pulls upwards?
+  answer: F*sind(a) [N]
+  trap: F*cosd(a) | Это часть вдоль пола. Вверх идёт синус. | That is the part along the floor. The sine goes upwards.
+  hint ru: Вверх это напротив угла, значит, синус.
+  hint en: Upwards is opposite the angle, so it is the sine.
+  solve: F_y=F\sin\alpha=<F>\cdot\sin<a>[deg]<≈F*sind(a)>[N]
+? a = 30 60 80 100; b = 40 80 60 150
+  ask ru: Два напряжения, <a> [V] и <b> [V], сдвинуты на 90[deg]. Чему равна их сумма?
+  ask en: Two voltages, <a> [V] and <b> [V], are 90[deg] apart. What is their sum?
+  answer: sqrt(a*a+b*b) [V]
+  trap: a+b | Так было бы, если бы стрелки смотрели в одну сторону. | That would be so if the arrows pointed the same way.
+  hint ru: Стрелки под прямым углом: корень из суммы квадратов.
+  hint en: The arrows are at a right angle: the root of the sum of the squares.
+  solve: U=\sqrt{<a>^2+<b>^2}<≈sqrt(a*a+b*b)>[V]
+? a = 10 50 100 230; g = 60 90 120
+  ask ru: Два напряжения по <a> [V] сдвинуты на <g>[deg]. Чему равна их сумма?
+  ask en: Two voltages of <a> [V] each are <g>[deg] apart. What is their sum?
+  answer: sqrt((a+a*cosd(g))**2+(a*sind(g))**2) [V]
+  trap: 2*a | Так было бы без сдвига. | That would be so without a shift.
+  hint ru: Разложи второе напряжение на части: косинус вдоль первого, синус поперёк.
+  hint en: Split the second voltage: the cosine along the first one, the sine across it.
+  solve: U_x=<a>+<a>\cos<g>[deg]<≈a+a*cosd(g)>
+  solve: U_y=<a>\sin<g>[deg]<≈a*sind(g)>
+  solve: U=\sqrt{U_x^2+U_y^2}<≈sqrt((a+a*cosd(g))**2+(a*sind(g))**2)>[V]
+
+## reactance | Катушка и конденсатор | Coil and capacitor
+words: реактивн\w* сопротивл|катушк\w* и конденсатор|индуктивн\w* сопротивл|[её]мкостн\w* сопротивл|reactance|coil and capacitor
+idea ru: Катушка не любит, когда ток меняется, поэтому чем выше частота, тем сильнее она мешает. Конденсатор наоборот: высокие частоты пропускает легко, а постоянный ток не пропускает совсем. Это реактивное сопротивление, тоже в омах, но тепла оно не даёт.
+idea en: A coil dislikes changing current, so the higher the frequency, the more it holds back. A capacitor is the opposite: it lets high frequencies through easily and direct current not at all. This is reactance, also in ohms, but it makes no heat.
+life ru: На этом стоят фильтры в колонках: катушка отдаёт низкие звуки большому динамику, а конденсатор высокие звуки маленькому.
+life en: The filters in loudspeakers work this way: a coil gives the low sounds to the big speaker, and a capacitor the high sounds to the small one.
+formula: X_L=2\pi fL
+formula: X_C=\frac{1}{2\pi fC}
+note ru: L индуктивность, генри. C ёмкость, фарады.
+note en: L is inductance in henries, C is capacitance in farads.
+? f = 50 100 1000; L = 5 10 50 100 200
+  ask ru: Катушка <L> [mH], частота <f> [Hz]. Чему равно её реактивное сопротивление?
+  ask en: A coil of <L> [mH] at <f> [Hz]. What is its reactance?
+  answer: 2*pi*f*L/1000 [Ohm]
+  trap: f*L/1000 | Не хватает двух пи. | Two pi is missing.
+  hint ru: Переведи миллигенри в генри и умножь на два пи и на частоту.
+  hint en: Turn the millihenries into henries, then multiply by two pi and the frequency.
+  solve: X_L=2\pi\cdot<f>\cdot<L/1000><≈2*pi*f*L/1000>[Ohm]
+? f = 50 100 1000; C = 1 4.7 10 47 100
+  ask ru: Конденсатор <C> [uF], частота <f> [Hz]. Чему равно его реактивное сопротивление?
+  ask en: A capacitor of <C> [uF] at <f> [Hz]. What is its reactance?
+  answer: 1000000/(2*pi*f*C) [Ohm]
+  trap: 2*pi*f*C/1000000 | Это перевёрнутая величина: раздели единицу на неё. | That is the inverse: divide one by it.
+  hint ru: Переведи микрофарады в фарады, умножь на два пи и на частоту, а потом раздели единицу на то, что вышло.
+  hint en: Turn the microfarads into farads, multiply by two pi and the frequency, then divide one by the result.
+  solve: X_C=\frac{1}{2\pi\cdot<f>\cdot<C>\cdot10^{-6}}<≈1000000/(2*pi*f*C)>[Ohm]
+? L = 1 2 10 50; C = 1 10 47 100
+  ask ru: Катушка <L> [mH] и конденсатор <C> [uF]. На какой частоте их сопротивления равны? Это резонанс.
+  ask en: A coil of <L> [mH] and a capacitor of <C> [uF]. At which frequency are their reactances equal? This is resonance.
+  show: f_0=\frac{1}{2\pi\sqrt{LC}}
+  answer: 1/(2*pi*sqrt(L*C*0.000000001)) [Hz]
+  trap: 1/sqrt(L*C*0.000000001) | Это угловая частота. Раздели ещё на два пи. | That is the angular frequency. Divide by two pi as well.
+  hint ru: Возьми всё в генри и фарадах: L·C = <L*C>·10⁻⁹.
+  hint en: Take henries and farads: L·C = <L*C>·10⁻⁹.
+  solve: LC=<L*C>\cdot10^{-9}
+  solve: f_0=\frac{1}{2\pi\sqrt{<L*C>\cdot10^{-9}}}<≈1/(2*pi*sqrt(L*C*0.000000001))>[Hz]
+
+## cosphi | Косинус фи и треугольник мощностей | Power factor and the power triangle
+words: косинус\w* фи|коэффициент\w* мощност|треугольник\w* мощност|реактивн\w* мощност|power factor|power triangle|reactive power|cos ?(?:phi|φ)
+idea ru: Когда ток сдвинут от напряжения, мощностей три. Полная это просто вольты на амперы. Активная действительно работает и греет, это полная, умноженная на косинус фи. Реактивная только бегает туда и обратно, это полная на синус фи. Вместе они стороны прямоугольного треугольника.
+idea en: When the current is shifted from the voltage, there are three powers. The apparent one is simply volts times amps. The active one really works and heats: apparent times cosine phi. The reactive one only runs back and forth: apparent times sine phi. Together they are the sides of a right triangle.
+life ru: Кружка пива: само пиво это активная мощность, пена реактивная, а кружка нужна на всё вместе, это полная. Косинус фи говорит, сколько в кружке пива.
+life en: A mug of beer: the beer is the active power, the foam is the reactive one, and the mug must hold both, that is the apparent power. The power factor tells how much of the mug is beer.
+formula: S=U\cdot I\qquad P=S\cos\varphi\qquad Q=S\sin\varphi
+formula: S^2=P^2+Q^2
+note ru: S в вольт-амперах (ВА), P в ваттах, Q в варах.
+note en: S is in volt-amps (VA), P in watts, Q in vars.
+arrows: 0,0>4,0 P; 4,0>4,3 Q; 0,0>4,3 S
+? U = 230; I = 2 3 5 8 10; c = 0.6 0.7 0.8 0.85 0.9
+  ask ru: Двигатель берёт <I> [A] при <U> [V], косинус фи <c>. Какая у него активная мощность?
+  ask en: A motor takes <I> [A] at <U> [V] with a power factor of <c>. What is its active power?
+  answer: U*I*c [W]
+  trap: U*I | Это полная мощность. Умножь ещё на косинус фи. | That is the apparent power. Multiply by the power factor as well.
+  hint ru: Вольты на амперы дают полную мощность, а работает только её часть.
+  hint en: Volts times amps give the apparent power, and only a part of it works.
+  solve: P=UI\cos\varphi=<U>\cdot<I>\cdot<c>=<U*I*c>[W]
+? P = 300 400 600 800 1200; Q = 300 400 500 900
+  ask ru: Активная мощность <P> [W], реактивная <Q> [var]. Чему равна полная мощность?
+  ask en: The active power is <P> [W], the reactive power <Q> [var]. What is the apparent power?
+  answer: sqrt(P*P+Q*Q) [VA]
+  trap: P+Q | Они под прямым углом: складывай квадраты. | They are at a right angle: add the squares.
+  hint ru: Это гипотенуза треугольника мощностей.
+  hint en: It is the hypotenuse of the power triangle.
+  solve: S=\sqrt{P^2+Q^2}=\sqrt{<P>^2+<Q>^2}<≈sqrt(P*P+Q*Q)>[VA]
+? P = 300 600 1100 1500; I = 8 10 12; U = 230
+  ask ru: Ваттметр показывает <P> [W], амперметр <I> [A], вольтметр <U> [V]. Чему равен косинус фи?
+  ask en: A wattmeter shows <P> [W], an ammeter <I> [A], a voltmeter <U> [V]. What is the power factor?
+  answer: P/(U*I)
+  trap: U*I/P | Косинус не бывает больше единицы: переверни дробь. | A cosine is never more than one: turn the fraction over.
+  hint ru: Раздели активную мощность на полную.
+  hint en: Divide the active power by the apparent power.
+  solve: S=<U>\cdot<I>=<U*I>[VA]
+  solve: \cos\varphi=\frac{P}{S}=\frac{<P>}{<U*I>}<≈P/(U*I)>
+
+## three | Трёхфазный ток | Three-phase current
+words: тр[её]хфазн|три фазы|three.?phase|3.?phase
+idea ru: Три фазы это три одинаковые волны, сдвинутые на 120 градусов, треть оборота. В каждый миг их сумма равна нулю, поэтому нулевой провод почти не нужен. Между фазой и нулём 230 вольт, а между двумя фазами в корень из трёх раз больше, 400. Общая мощность это корень из трёх, умноженный на линейное напряжение, ток и косинус фи.
+idea en: Three phases are three equal waves shifted by 120 degrees, a third of a turn. At every moment their sum is zero, so the neutral wire is hardly needed. Between a phase and neutral there are 230 volts, between two phases the square root of three times more, 400. The whole power is the square root of three times the line voltage, the current and the power factor.
+life ru: Три человека крутят один ворот, и каждый толкает в свою треть круга. Усилие получается ровным, без рывков. Поэтому трёхфазный двигатель сам трогается и не дрожит.
+life en: Three people turn one winch, each pushing in their own third of the circle. The effort is smooth, without jerks. That is why a three-phase motor starts by itself and does not shake.
+formula: U_L=\sqrt{3}\,U_{ph}
+formula: P=\sqrt{3}\,U_L\,I_L\cos\varphi
+note ru: Значок L: между двумя фазами. Значок ph: между фазой и нулём.
+note en: L means between two phases, ph between a phase and neutral.
+curve: sind(18*x); sind(18*x-120); sind(18*x-240) | 0..40/10 | t, [ms] | u
+? U = 110 127 220 230 400
+  ask ru: Между фазой и нулём <U> [V]. Сколько вольт между двумя фазами?
+  ask en: There are <U> [V] between a phase and neutral. How many volts are there between two phases?
+  answer: U*sqrt(3) [V]
+  trap: 2*U | Волны сдвинуты на 120 градусов, поэтому не вдвое, а в корень из трёх раз. | The waves are 120 degrees apart, so it is not twice but the square root of three times.
+  trap: U*sqrt(2) | Корень из двух это про амплитуду. Здесь корень из трёх. | The root of two is for the amplitude. Here it is the root of three.
+  trap: 3*U | Не втрое, а в корень из трёх раз. | Not three times but the square root of three times.
+  hint ru: Умножь на корень из трёх, это примерно 1,732.
+  hint en: Multiply by the square root of three, about 1.732.
+  solve: U_L=\sqrt{3}\cdot<U><≈U*sqrt(3)>[V]
+? P = 1.5 2.2 4 5.5 7.5 11; c = 0.8 0.85 0.9
+  ask ru: Трёхфазный двигатель берёт из сети 400 [V] мощность <P> [kW], косинус фи <c>. Какой ток в каждом проводе?
+  ask en: A three-phase motor takes <P> [kW] from a 400 [V] network with a power factor of <c>. What current flows in each wire?
+  answer: P*1000/(sqrt(3)*400*c) [A]
+  trap: P*1000/(400*c) | Не хватает корня из трёх. | The square root of three is missing.
+  trap: P*1000/(3*400*c) | Для линейного напряжения нужен корень из трёх, а не три. | With the line voltage it is the square root of three, not three.
+  trap: P*1000/(sqrt(3)*400) | Не забудь про косинус фи. | Do not forget the power factor.
+  hint ru: Вырази ток из формулы мощности: раздели ватты на корень из трёх, на 400 и на косинус фи.
+  hint en: Get the current out of the power formula: divide the watts by the root of three, by 400 and by the power factor.
+  solve: I=\frac{P}{\sqrt{3}\,U_L\cos\varphi}=\frac{<P*1000>}{1.732\cdot400\cdot<c>}<≈P*1000/(sqrt(3)*400*c)>[A]
+? I = 5 10 16 25 32; c = 0.8 0.9 1
+  ask ru: Трёхфазная розетка 400 [V], ток <I> [A] в каждой фазе, косинус фи <c>. Сколько это киловатт?
+  ask en: A three-phase socket of 400 [V] with <I> [A] in each phase and a power factor of <c>. How many kilowatts is that?
+  answer: sqrt(3)*400*I*c/1000 [kW]
+  trap: 400*I*c/1000 | Не хватает корня из трёх. | The square root of three is missing.
+  trap: 3*400*I*c/1000 | Втрое было бы для напряжения фазы 230. С 400 вольтами нужен корень из трёх. | Three times would be for the phase voltage of 230. With 400 volts it is the root of three.
+  hint ru: Корень из трёх умножь на напряжение, на ток и на косинус фи.
+  hint en: Multiply the root of three by the voltage, the current and the power factor.
+  solve: P=\sqrt{3}\cdot400\cdot<I>\cdot<c><≈sqrt(3)*400*I*c/1000>[kW]

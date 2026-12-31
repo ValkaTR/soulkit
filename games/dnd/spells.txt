@@ -1,0 +1,64 @@
+# Spells (SRD 5.2.1). One a line:
+# English name | русское имя | level (0: cantrip) | who knows it | a: action, b: bonus action, r: by itself when needed; c: concentration | what it does | in a few words | в двух словах
+# who: b bard, c cleric, r ranger, w wizard
+# what it does:
+#   hit 1d10 fire [more 1d10] [times 3] [then lit]         an attack roll; more: for every higher slot (a cantrip grows by itself)
+#   save dex 3d6 fire half [area 3] [more 1d6] [then X]     the enemy rolls; half: damage also if it saves; area: how many it can catch
+#   sure 1d4+1 times 3 force                                never misses
+#   heal 2d8 [more 2d8] [all]                               your ability is added
+#   self X / friend X                                       help for yourself or a friend
+#   tell                                                    no numbers: the master tells what happens
+Fire Bolt | огненный снаряд | 0 | w | a | hit 1d10 fire | a mote of fire from afar | сгусток огня издалека
+Ray of Frost | луч холода | 0 | w | a | hit 1d8 cold | an icy beam | ледяной луч
+Shocking Grasp | электрошок | 0 | w | a | hit 1d8 lightning near | lightning by touch | молния от касания
+Mage Hand | волшебная рука | 0 | bw | a | tell | a ghostly hand that lifts small things | призрачная рука, берёт мелкие вещи
+Minor Illusion | малая иллюзия | 0 | bw | a | tell | a sound or a small image | звук или небольшой образ
+Light | свет | 0 | bcw | a | tell | a thing glows like a torch | вещь светится как факел
+Guidance | указание | 0 | c | ac | friend guidance | a d4 more on a check | к4 к проверке
+Sacred Flame | священное пламя | 0 | c | a | save dex 1d8 radiant | light from above | свет с небес
+Vicious Mockery | злая насмешка | 0 | b | a | save wis 1d6 psychic then clumsy | an insult that hurts | обидная шутка, от которой больно
+Starry Wisp | звёздный огонёк | 0 | b | a | hit 1d8 radiant | a small star | маленькая звезда
+Magic Missile | волшебная стрела | 1 | w | a | sure 1d4+1 times 3 force more 1 | three darts that never miss | три стрелы, которые не промахиваются
+Shield | щит | 1 | w | r | self shield | armour +5 for a moment | КД +5 на миг, сам собой
+Mage Armor | доспехи мага | 1 | w | a | self mage_armor | armour 13 and your agility | КД 13 и твоя ловкость
+Burning Hands | огненные ладони | 1 | w | a | save dex 3d6 fire half area 3 more 1d6 | a fan of flame | веер пламени вблизи
+Thunderwave | волна грома | 1 | bw | a | save con 2d8 thunder half area 3 more 1d8 then away | a boom that throws back | грохот, который отбрасывает
+Chromatic Orb | цветной шарик | 1 | w | a | hit 3d8 choice more 1d8 | a ball of fire, ice, acid or lightning | шар огня, льда, кислоты или молнии
+Sleep | усыпление | 1 | bw | ac | save wis area 3 then drowsy | makes sleepy | клонит врагов в сон
+Charm Person | очарование личности | 1 | bw | a | save wis then friendly only humanoid | becomes friendly for an hour | человек на час становится другом
+Disguise Self | маскировка | 1 | bw | a | tell | you look different for an hour | час выглядишь иначе
+Detect Magic | обнаружение магии | 1 | bcrw | ac | tell | you sense magic nearby | чувствуешь магию рядом
+Feather Fall | падение пёрышком | 1 | bw | a | tell | you fall gently | мягко падаешь с любой высоты
+Dissonant Whispers | диссонирующий шёпот | 1 | b | a | save wis 3d6 psychic half more 1d6 then away | a terrible melody in the mind | жуткая мелодия в голове
+Hideous Laughter | жуткий смех | 1 | bw | ac | save wis then laughing | it falls down laughing | враг падает от хохота
+Faerie Fire | огонь фей | 1 | b | ac | save dex area 4 then lit | glowing enemies are easier to hit | враги светятся, по ним легче попасть
+Heroism | героизм | 1 | b | ac | friend heroism | some hit points every turn | немного здоровья каждый ход
+Cure Wounds | лечение ран | 1 | bcr | a | heal 2d8 more 2d8 | heals by touch | лечит касанием
+Healing Word | лечащее слово | 1 | bc | b | heal 2d4 more 2d4 | heals from afar, quickly | лечит издалека, быстро
+Bless | благословение | 1 | c | ac | friend bless all | a d4 more to hit and to save | к4 к атакам и спасброскам
+Guiding Bolt | путеводный луч | 1 | c | a | hit 4d6 radiant more 1d6 then marked | light that shows where to hit | свет, после него легче попасть
+Command | приказ | 1 | bc | a | save wis then stopped | one word that must be obeyed | одно слово, и враг подчиняется
+Inflict Wounds | нанесение ран | 1 | c | a | save con 2d10 necrotic half near more 1d10 | dark harm by touch | тёмное касание
+Shield of Faith | щит веры | 1 | c | bc | friend faith | armour +2 | КД +2
+Hunter's Mark | метка охотника | 1 | r | bc | self mark | a d6 more on the marked one | к6 урона по отмеченному
+Ensnaring Strike | опутывающий удар | 1 | r | bc | save str then webbed | vines hold the enemy | лозы держат врага
+Scorching Ray | палящий луч | 2 | w | a | hit 2d6 fire times 3 more 1 | three rays | три огненных луча
+Misty Step | туманный шаг | 2 | w | b | self step | you jump thirty feet away | прыжок сквозь туман на девять метров
+Mirror Image | отражения | 2 | bw | a | self mirror | three false copies of you | три ложных двойника
+Invisibility | невидимость | 2 | bw | ac | friend invisible | unseen until you attack | не видно, пока не нападёшь
+Hold Person | удержание личности | 2 | bcw | ac | save wis then held only humanoid | a person cannot move | человек не может двинуться
+Web | паутина | 2 | w | ac | save dex area 4 then webbed | sticky web | липкая паутина
+Shatter | дребезги | 2 | bw | a | save con 3d8 thunder half area 3 more 1d8 | a ringing crash | звон, от которого всё трескается
+Spiritual Weapon | духовное оружие | 2 | c | bc | self weapon | a floating weapon fights beside you | парящее оружие бьётся рядом
+Aid | подмога | 2 | bcr | a | friend aid all | 5 more hit points | на 5 здоровья больше
+Lesser Restoration | малое восстановление | 2 | bcr | b | friend cured | cures poison and blindness | снимает яд и слепоту
+Pass without Trace | бесследное передвижение | 2 | r | ac | self traceless | +10 to hiding | +10 к скрытности
+Suggestion | внушение | 2 | bw | ac | save wis then friendly | a reasonable idea is followed | враг слушается разумного совета
+Fireball | огненный шар | 3 | w | a | save dex 8d6 fire half area 5 more 1d6 | a great explosion | большой взрыв
+Lightning Bolt | молния | 3 | w | a | save dex 8d6 lightning half area 3 more 1d6 | a line of lightning | молния насквозь
+Fly | полёт | 3 | w | ac | friend fly | you fly for ten minutes | летаешь десять минут
+Haste | ускорение | 3 | w | ac | friend haste | armour +2 and one more attack | КД +2 и ещё одна атака
+Hypnotic Pattern | гипнотический узор | 3 | bw | ac | save wis area 5 then charmed | they stare at colours | враги засмотрелись на узор
+Fear | ужас | 3 | bw | ac | save wis area 4 then fleeing | they run | враги бегут прочь
+Mass Healing Word | множественное лечащее слово | 3 | bc | b | heal 2d4 more 1d4 all | heals everybody | лечит всех сразу
+Spirit Guardians | духовные стражи | 3 | c | ac | self guardians | spirits burn those who come near | духи жгут тех, кто рядом

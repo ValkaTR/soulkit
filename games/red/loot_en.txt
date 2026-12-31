@@ -1,0 +1,15 @@
+# What the beaten may have on them: kind | thing
+human | pack of synthetic noodles
+human | cracked phone with one message
+human | token for a free coffee
+human | forged identity card
+human | chip with somebody's music
+human | key card without a name
+human | engraved lighter
+human | ripperdoc's visiting card
+machine | working battery
+machine | camera lens
+machine | circuit board with a company logo
+machine | servo motor, still warm
+beast | shiny nut
+any | scrap of a metro map

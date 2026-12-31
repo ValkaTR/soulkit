@@ -1,0 +1,10 @@
+# Armour: id | English | по-русски
+none | no armour | без брони
+leathers | leathers | кожаная куртка
+kevlar | kevlar vest | кевларовый жилет
+light armorjack | light armour jacket | лёгкая бронекуртка
+bodyweight suit | armoured bodysuit | бронекомбинезон
+medium armorjack | medium armour jacket | средняя бронекуртка
+heavy armorjack | heavy armour jacket | тяжёлая бронекуртка
+flak | flak suit | осколочный бронекостюм
+metalgear | full metal armour | полный доспех

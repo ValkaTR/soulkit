@@ -1,0 +1,22 @@
+# Bad injuries: id | English | по-русски | what it means | что это значит
+arm lost | the arm is past saving | рука не подлежит ремонту | no two-handed weapons | ничего двуручного
+hand lost | the hand is past saving | кисть не подлежит ремонту | no two-handed weapons | ничего двуручного
+lung | a pierced lung | пробито лёгкое | hard to run | бегать трудно
+ribs | broken ribs | сломаны рёбра | every run hurts | каждый рывок отнимает здоровье
+arm | a broken arm | сломана рука | no two-handed weapons | ничего двуручного
+splinter | a splinter inside | осколок внутри | every run hurts | каждый рывок отнимает здоровье
+leg | a broken leg | сломана нога | hard to run | бегать трудно
+muscle | a torn muscle | порвана мышца | worse with fists and blades | хуже бьёт вблизи
+spine | a blow to the spine | удар в спину | loses the next action | следующее действие пропало
+fingers | crushed fingers | разбиты пальцы | worse with every weapon | хуже с любым оружием
+leg lost | the leg is past saving | нога не подлежит ремонту | cannot run or dodge | ни бегать, ни уворачиваться
+eye lost | the eye is past saving | глаз не подлежит ремонту | shoots much worse | стреляет намного хуже
+brain | a brain injury | травма головы | everything is harder | всё даётся труднее
+eye | a hurt eye | повреждён глаз | shoots worse | стреляет хуже
+concussion | a concussion | сотрясение | everything is harder | всё даётся труднее
+jaw | a broken jaw | сломана челюсть | hard to talk | говорить трудно
+whiplash | a hurt neck | повреждена шея | closer to the brink | ближе к краю
+skull | a cracked skull | трещина в черепе | blows to the head are worse | удары в голову опаснее
+ear | a hurt ear | повреждено ухо | loses balance | теряет равновесие
+windpipe | a crushed throat | повреждено горло | cannot speak | говорить нечем
+ear lost | the ear is past saving | ухо не подлежит ремонту | loses balance | теряет равновесие

@@ -1,0 +1,10 @@
+# What one can hide behind: id | English | по-русски
+steel | a steel door | стальная дверь
+engine | an engine block | капот с мотором
+concrete | a concrete block | бетонный блок
+car door | a car door | дверца машины
+container | a container | контейнер
+statue | a statue | статуя
+bar | a bar counter | барная стойка
+sofa | a sofa | диван
+table | an overturned table | перевёрнутый стол

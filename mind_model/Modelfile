@@ -1,0 +1,3 @@
+# soulkit-eyes: the language model and its eyes. See tools/make_mind.sh
+FROM ./Qwen3.8-27B-Heretic-Uncensored-BF16.i1-Q4_K_S.gguf
+FROM ../eyes_model/Qwen3.8-27B-Heretic-Uncensored-BF16.mmproj-f16.gguf

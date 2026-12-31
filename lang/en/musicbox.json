@@ -1,0 +1,11 @@
+{
+"мелоди|музык|шкатулк|песн|песенк|дн[её]м рожд|день рожд|дожд|melody|music|tune|song|birthday|rain": "melod|music|\\btune|\\bsong|birthday|\\brain\\b",
+"\\b(?:сыграй|сыграть|сыграешь|сыграем|поиграй|заиграй|заведи|завести|включи|включить|поставь|спой|споёшь|споешь|напой|послушать|play|sing)\\b(?:.{0,40}(?:{0})|\\s+(?:нам |мне |ещё |еще |пожалуйста )*(?:что-?нибудь|что-то|ещё|еще)\\b)|(?:{1}).{0,25}\\b(?:сыграй|сыграешь|поставь|включи|заведи|послушать)\\b": "\\b(?:play|sing|start|put on|turn on|listen to|hear)\\b(?:.{0,40}(?:{0})|\\s+(?:us |me |for |please )*(?:something|anything|another|one more|some)\\b)|(?:{1}).{0,25}\\b(?:play|sing|start|put on|turn on)\\b",
+"\\b(?:хватит|стоп|выключи|останови|прекрати|не играй|не включай|не надо|stop)\\b.{0,25}(?:{0}|играть|playing)|(?:{1}).{0,15}\\b(?:хватит|стоп|выключи|останови|stop)\\b": "\\b(?:stop|enough|quit|turn off|don't play|do not play|no more|silence|shut off)\\b.{0,25}(?:{0}|play|playing|singing)|(?:{1}).{0,15}\\b(?:stop|enough|off)\\b",
+"\\[\\s*(?:шкатулка\\s*:?\\s*)?(игра\\w*|стоп)\\s*(?::\\s*([^\\]]*))?\\]": "\\[\\s*(?:music box\\s*:?\\s*)?(play\\w*|stop)\\s*(?::\\s*([^\\]]*))?\\]",
+"стоп": "stop",
+"У тебя есть музыкальная шкатулка. Твои мелодии: ": "You have a music box. Your melodies: ",
+". Играет только шкатулка, петь и играть другое ты пока не умеешь. Шкатулку открываешь ты сама: чтобы она заиграла, закончи ответ знаком с названием, например [играть: ": ". Only the box plays; you cannot sing or play anything else yet. You open the box yourself: to make it play, end your answer with a sign with the name, for example [play: ",
+"], чтобы замолчала, знаком [стоп]. Знак никто не видит и не слышит, без него шкатулка молчит. Ставь его, когда тебя просят сыграть или соглашаются на твоё предложение, а просто говоря о музыке, не ставь. Звуки шкатулки словами не описывай.\n": "], and to make it stop, with the sign [stop]. Nobody sees or hears the sign, and without it the box is silent. Use it when you are asked to play or somebody accepts your offer, and not when you simply talk about music. Do not describe the sounds of the box in words.\n",
+"шкатулк|мелоди": "music box|melod"
+}

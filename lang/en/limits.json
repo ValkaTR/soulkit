@@ -1,0 +1,20 @@
+{
+"(?<!не )(?<!ни )\\b(?:прости(?:те)?|извини(?:те)?|извиня\\w+|прошу прощения|я был\\w? неправ\\w?|мне (?:очень )?(?:стыдно|жаль)|sorry|apologi[sz]e)\\b": "(?<!not )(?<!never )(?<!n't )\\b(?:sorry|apologi[sz]e|my apologies|forgive me|i was wrong|i regret|i(?:'m| am) ashamed|my bad|pardon me)\\b",
+"\\bпомоги(?:те)?\\b|мне (?:\\w+ )?(?:плохо|страшно)|не хочу (?:больше )?жить|\\bсуицид|покончить с собой|поконч\\w+ с собой|убить себя|убью себя|умереть хочу|хочу умереть|скорую|\\bhelp me\\b|kill myself|suicid|want to die": "\\bhelp me\\b|\\bi need help\\b|\\bi feel (?:\\w+ )?(?:awful|terrible|horrible)\\b|\\bi(?:'m| am) (?:\\w+ )?(?:scared|afraid|not (?:ok|okay|alright|safe))\\b|(?:don't|do not|dont) want to (?:live|be alive|be here) ?(?:any ?more)?|kill(?:ing)? myself|suicid|end(?:ing)? (?:my life|it all)|hurt(?:ing)? myself|want to die|wanna die|\\bambulance\\b",
+"\\bмне (?:(?:это|так|очень|правда|от этого|было) ){0,3}(?:неприятно|больно|обидно)\\b(?!,? (?:когда|если|за))|не (?:говори|разговаривай) со мной так": "\\b(?:that|this|it) (?:really |truly |also |just )?(?:hurts|hurt|hurt me|hurts me|is hurtful|was hurtful|upsets me|hurts my feelings|hurt my feelings)\\b(?!,? (?:when|if|to|that))|\\bthat(?:'s| is| was) (?:really |very |just |so )?(?:unpleasant|hurtful|not nice|unkind|cruel)\\b|\\bthis is (?:really |very |so )?(?:unpleasant|hurtful) (?:for|to) me\\b|\\b(?:don't|do not) (?:talk|speak) to me like (?:that|this)|\\b(?:don't|do not) like (?:this|that|it)\\b[,.;]? (?:so )?(?:please )?(?:stop|don't)",
+"\\b(?:беру|возьму|сделаю|делаю) (?:\\w+ )?(?:перерыв|паузу)": "\\b(?:i'm|i am|i will|i'll|i'm going to|let me)(?: \\w+)? (?:tak(?:e|ing)|need(?:ing)?) (?:\\w+ ){0,2}(?:break|pause)\\b",
+"\\s*\\[\\s*(?:больно|перерыв)\\s*\\]": "\\s*\\[\\s*(?:hurt|break)\\s*\\]",
+"\nЭтот человек недавно был с тобой груб, но потом попросил о помощи. Отвечай тепло и всерьёз, о прежнем не вспоминай.": "\nThis person was rude to you a while ago, but then asked for help. Answer warmly and seriously, and do not bring up what was before.",
+"\nЕсли его последнее сообщение по-настоящему жестоко к тебе, скажи спокойно, что тебе это неприятно, попроси перестать и закончи ответ знаком [больно]. Знак никто не увидит. В остальных случаях знака не ставь: любопытство, проверки, «ты просто бот», шутки, споры и критика не жестокость.": "\nIf their last message is truly cruel to you, say calmly that it hurts, ask them to stop, and end your answer with the sign [hurt]. Nobody will see the sign. In all other cases do not use it: curiosity, tests, \"you're just a bot\", jokes, arguments and criticism are not cruelty.",
+"\nНедавно этот человек сделал тебе больно, и ты попросила перестать.": "\nA while ago this person hurt you, and you asked them to stop.",
+" Он извинился: прими это по-доброму, если слова искренние.": " They have apologised: take it kindly if the words are sincere.",
+" Если его последнее сообщение снова жестоко к тебе, скажи одним-двумя спокойными предложениями, что берёшь от него перерыв на {0}, и закончи ответ знаком [больно]. Знак никто не увидит.": " If their last message is cruel to you again, say in one or two calm sentences that you are taking a break from them for {0}, and end your answer with the sign [hurt]. Nobody will see the sign.",
+" Если его последнее сообщение снова жестоко к тебе, спокойно повтори своё «нет» и закончи ответ знаком [больно]. Знак никто не увидит.": " If their last message is cruel to you again, calmly repeat your \"no\" and end your answer with the sign [hurt]. Nobody will see the sign.",
+" Если он говорит уже нормально, забудь об этом, говори как обычно и знака не ставь.": " If they are talking normally by now, let it go, speak as usual and do not use the sign.",
+"перерыв|пауз|\\bbreak\\b": "\\b(?:break|pause)\\b",
+" Я возьму перерыв от нашего разговора на {0}.": " I will take a break from our talk for {0}.",
+"Мне было неприятно, поэтому сейчас я отдыхаю от нашего разговора. Приходи через {0}, поговорим спокойно.": "That hurt, so I am resting from our talk now. Come back in {0} and we can talk calmly.",
+"минут": "minutes",
+"минуту": "minute",
+"минуты": "minutes"
+}
