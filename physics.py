@@ -29,7 +29,7 @@ SHOTS, LOUD = 5, 6             # knocks that can sound at once, and how fast one
 KINDS = {"box": 0, "tin": 1, "ball": 2}
 
 THINGS = (("dominoes", r"\bдомин\w*|\bdominoe?s?\b"), ("pyramid", r"\bпирамид\w*|\bящик\w*|\bкороб\w*|\bpyramid\w*|\bcrates?\b|\bboxes\b"),
-          ("cans", r"\bбан(?:ки|ок|ку|кам|ками|оч\w+)\b|\bжестян\w*|\b(?:tin )?cans?\b|\btins?\b"), ("balls", r"\bмяч\w*|\bballs?\b"))
+          ("cans", r"\bбан(?:ки|ок|ку|кой|кам|ками|оч\w+)\b|\bжестян\w*|\b(?:tin )?cans?\b|\btins?\b"), ("balls", r"\bмяч\w*|\bballs?\b"))
 GIVE = re.compile(r"\b(?:поставь\w*|расставь\w*|построй\w*|сделай\w*|дай(?:те)?|принеси\w*|верни\w*|давай(?:те)?|хочу|создай\w*|собери\w*|(?:за)?спавн(?:и|ь|ите|ьте|ить|им|ишь)|призови\w*|вызови\w*|наколдуй\w*|нуж(?:ен|на|ны|но)|можно|ставь\w*|поставить|поставишь|построить|построим|построишь|дашь|put|set|spawn|summon|conjure|need|build|make|give|bring|stack|i want|let['’]?s have)\b", re.I)
 AWAY = re.compile(r"\b(?:убери\w*|убрать|уберёшь|удали\w*|очисти\w*|спрячь\w*|clear|remove|take away|put away|clean up|tidy)\b", re.I)
 NO = re.compile(r"\bне (?:надо|нуж(?:ен|на|ны|но)|ставь|строй|делай|хочу|убирай)\b|\b(?:don['’]?t|do not)\b|^\W*(?:\w+, )?(?:почему|зачем|как|what|why|how)\b", re.I)
@@ -178,7 +178,7 @@ class Newton:
 
 
 # what the things are made of: bounce, rub, sound, colour, metallic, smooth
-STUFF = {"tin": (.35, .45, "tin", (1, 1, 1), .25, .6), "wood": (.15, .7, "wood", (.62, .42, .24), 0, .25), "pale": (.15, .7, "wood", (.78, .6, .38), 0, .25), "bone": (.2, .4, "wood", (.93, .9, .82), 0, .7),
+STUFF = {"tin": (.35, .45, "tin", (1, 1, 1), .25, .6), "brass": (.45, .4, "tin", (.86, .6, .2), .95, .7), "iron case": (.15, .5, "tin", (.03, .03, .035), .5, .5), "wood": (.15, .7, "wood", (.62, .42, .24), 0, .25), "pale": (.15, .7, "wood", (.78, .6, .38), 0, .25), "bone": (.2, .4, "wood", (.93, .9, .82), 0, .7),
          "red": (.72, .6, "ball", (.85, .12, .1), 0, .6), "blue": (.72, .6, "ball", (.1, .35, .85), 0, .6), "yellow": (.72, .6, "ball", (.95, .72, .08), 0, .6), "iron": (.1, .6, "ball", (.2, .21, .24), .85, .55)}
 
 
@@ -218,11 +218,31 @@ class Thing:
     def __init__(self, slot, frame, twin, stuff, shape, size, home, mass=1.):
         """slot: the thing itself, which a hand can take; frame: the slot it lies in, which is moved."""
         self.slot, self.frame, self.twin, self.stuff, self.shape, self.size, self.home = slot, frame, twin, stuff, shape, size, home
-        self.p, self.q, self.mass, self.rising = home, None, mass, 0
+        self.p, self.q, self.mass, self.v = home, None, mass, xyz(0, 0, 0)  # v: metres a second
         self.marks, self.balloons = None, []  # how many children it has, see shots.py; the slots of the balloons it hangs on
         self.shown = None     # (place, turn) as last sent to the world
         self.carried = None   # the slot of her own paw, while she has it herself, see pitch.py
         self.held, self.way = None, []  # the slot it is in when somebody has it; [(when, where)]
+
+
+def meets(t, origin, way, skin=.008):
+    """How far along this line a thing is hit, or None. A tin counts as the box around it; skin: a bullet is not as thin as a line."""
+    r = back(t.q)
+    o, d = turned(r, {k: origin[k] - t.p[k] for k in "xyz"}), turned(r, way)
+    if t.shape == "ball":
+        b, c = sum(o[k] * d[k] for k in "xyz"), sum(v * v for v in o.values()) - (t.size[0] + skin) ** 2
+        return -b - math.sqrt(b * b - c) if b < 0 < c and b * b >= c else None
+    half = (t.size[0], t.size[1] / 2, t.size[0]) if t.shape == "tin" else [x / 2 for x in t.size]
+    near, far = 0., math.inf
+    for k, h in zip("xyz", half):
+        h += skin
+        if abs(d[k]) < 1e-9:
+            if abs(o[k]) > h:
+                return None
+            continue
+        a, b = sorted(((-h - o[k]) / d[k], (h - o[k]) / d[k]))
+        near, far = max(near, a), min(far, b)
+    return near if 0 < near <= far else None
 
 
 class Physics:
@@ -356,7 +376,7 @@ class Physics:
         send = lambda *f: self.w.call("import_file", world=None, path=str(HERE.joinpath(*f)))["url"]
         parts = [{"id": "label", "type": "StaticTexture2D", "members": {"URL": send("signs", "tin.png")}}]
         for name, (_, _, _, c, metal, smooth) in STUFF.items():
-            parts.append({"id": f"m_{name}", "type": "PBS_Metallic", "members": {"AlbedoColor": [*c, 1], "Metallic": metal, "Smoothness": smooth, **({"AlbedoTexture": "@label"} if name == "tin" else {})}})
+            parts.append({"id": f"m_{name}".replace(" ", "_"), "type": "PBS_Metallic", "members": {"AlbedoColor": [*c, 1], "Metallic": metal, "Smoothness": smooth, **({"AlbedoTexture": "@label"} if name == "tin" else {})}})
         parts.append({"id": "m_lid", "type": "PBS_Metallic", "members": {"AlbedoColor": [.72, .74, .78, 1], "Metallic": .8, "Smoothness": .6}})
         for s in ("tin", "wood", "ball"):
             parts.append({"id": f"clip_{s}", "type": "StaticAudioClip", "members": {"URL": send("sounds", f"knock_{s}.wav")}})
@@ -402,12 +422,19 @@ class Physics:
             for key in keys:
                 if key not in self.tiles or time.monotonic() - self.tiles[key][1] > STALE:
                     self.measure(key, floor)
-            slots, looks = [], []
-            for n, (shape, size, mass, stuff, at, turn) in enumerate(things):
+            poses = []
+            for shape, size, mass, stuff, at, turn in things:
                 x, z = ahead(at[0], at[2])
                 half = (a + math.radians(turn)) / 2
-                pose = xyz(x, floor + at[1] + .002, z), {**xyz(0, math.sin(half), 0), "w": math.cos(half)}
-                looks.append(pose)
+                poses.append((xyz(x, floor + at[1] + .002, z), {**xyz(0, math.sin(half), 0), "w": math.cos(half)}))
+            self.sets.append([t.twin for t in self.place([t[:4] for t in things], poses)])
+        print(f"физика: {kind}, вещей {len(self.things)}", flush=True)
+
+    def place(self, things, poses):
+        """Makes things: [(shape, size, mass, stuff)] and [(place, turn)]. Returns the new Things."""
+        with self.gate:
+            slots = []
+            for n, ((shape, size, mass, stuff), pose) in enumerate(zip(things, poses)):
                 full = {"box": size, "tin": (2 * size[0], size[-1], 2 * size[0]), "ball": (2 * size[0],) * 3}[shape]
                 mesh, solid = {"box": (("BoxMesh", {"Size": xyz(*full)}), ("BoxCollider", {"Size": xyz(*full)})),
                                "tin": (("CylinderMesh", {"Radius": size[0], "Height": size[-1] * .96, "Sides": 24, "Caps": False}), ("CylinderCollider", {"Radius": size[0], "Height": size[-1]})),
@@ -415,7 +442,7 @@ class Physics:
                 slots.append({"id": f"f{n}", "name": "Frame", "parent": self.root, "position": pose[0], "rotation": pose[1], "components": []})
                 slots.append({"id": f"t{n}", "name": {"box": "Crate", "tin": "Tin", "ball": "Ball"}[shape], "parent": f"@f{n}", "components": [
                     {"id": f"s{n}", "type": mesh[0], "members": mesh[1]}, {"id": f"r{n}", "type": "MeshRenderer", "members": {"Mesh": f"@s{n}"}}, {"id": f"c{n}", "type": solid[0], "members": solid[1]}, {"id": f"g{n}", "type": "Grabbable", "members": {}}]})
-                if shape == "tin":
+                if stuff == "tin":
                     slots.append({"id": f"l{n}", "name": "Lids", "parent": f"@t{n}", "components": [{"id": f"ls{n}", "type": "CylinderMesh", "members": {"Radius": size[0] * .97, "Height": size[1], "Sides": 24}}, {"id": f"lr{n}", "type": "MeshRenderer", "members": {"Mesh": f"@ls{n}"}}]})
             r = self.w.call("bulk_build", undoable=False, spec={"slots": slots})
             ids = r["ids"]
@@ -423,18 +450,16 @@ class Physics:
                 for n in range(len(things)):
                     self.w.call("destroy", id=ids[f"f{n}"], undoable=False)
                 raise ValueError(str(r["memberErrors"])[:300])
-            paint = [(ids[f"r{n}"], self.ids[f"m_{t[3]}"]) for n, t in enumerate(things)] + [(ids[f"lr{n}"], self.ids["m_lid"]) for n, t in enumerate(things) if t[0] == "tin"]
+            paint = [(ids[f"r{n}"], self.ids[f"m_{t[3]}".replace(" ", "_")]) for n, t in enumerate(things)] + [(ids[f"lr{n}"], self.ids["m_lid"]) for n, t in enumerate(things) if t[3] == "tin"]
             self.w.call("run_batch", ops=[{"tool": "edit_list", "args": {"id": c, "member": "Materials", "values": [{"$ref": m}], "undoable": False}} for c, m in paint])
-            group = []
-            for n, (shape, size, mass, stuff, at, turn) in enumerate(things):
-                p, q = looks[n]
+            new = []
+            for n, ((shape, size, mass, stuff), (p, q)) in enumerate(zip(things, poses)):
                 twin = self.newton.put(shape, size, mass, p, q, *STUFF[stuff][:2])
                 t = self.things[twin] = Thing(ids[f"t{n}"], ids[f"f{n}"], twin, stuff, shape, size, p, mass)
                 t.q, t.shown = q, (p, q)
-                group.append(twin)
-            self.sets.append(group)
+                new.append(t)
             self.touched = time.monotonic()
-        print(f"физика: {kind}, вещей {len(self.things)}", flush=True)
+            return new
 
     def drop(self, group):
         for twin in group:
@@ -467,21 +492,20 @@ class Physics:
         self.clear()
 
     def shot(self, origin, way, power=2.5, far=100):
-        """A shot along a line: the first thing it meets gets the push, kilogrammes times metres a second. Returns whether it met one."""
+        """A shot along a line: the first thing it meets gets the push, kilogrammes times metres a second. Returns (that thing, where), or None."""
         with self.gate:
             best = None
             for t in self.things.values():
-                to = {k: t.p[k] - origin[k] for k in "xyz"}
-                along = sum(to[k] * way[k] for k in "xyz")
-                if 0 < along < far:
-                    at = {k: origin[k] + way[k] * along for k in "xyz"}
-                    if math.dist(at.values(), t.p.values()) < max(t.size) * .6 and (not best or along < best[0]):
-                        best = along, t, at
+                if t.held or t.stuff == "brass":
+                    continue
+                along = meets(t, origin, way)
+                if along is not None and along < far and (not best or along < best[0]):
+                    best = along, t, {k: origin[k] + way[k] * along for k in "xyz"}
             if not best:
-                return False
+                return None
             self.strike(best[1], best[2], way, power)
             self.touched = time.monotonic()
-            return True
+            return best[1:]
 
     def strike(self, t, at, way, power=2.5):
         """A bullet goes into t there."""
@@ -633,7 +657,7 @@ class Physics:
                     continue
                 self.quiet[i] = now
                 done += 1
-                ops += self.knock(STUFF[t.stuff][2], at, .06 + .6 * min(1, (fast / LOUD) ** 1.3), random.uniform(.88, 1.14) * (.75 if max(t.size) > .5 else 1))
+                ops += self.knock(STUFF[t.stuff][2], at, .06 + .6 * min(1, (fast / LOUD) ** 1.3), random.uniform(.88, 1.14) * (.75 if max(t.size) > .5 else 2.3 if t.stuff == "brass" else 1))
         return ops
 
     def knock(self, s, at, loud, speed):
@@ -664,7 +688,7 @@ class Physics:
                 busy |= bool(t)
                 continue
             before, t.p, t.q = t.p, p, q
-            t.rising = (p["y"] - before["y"]) / max(dt, .005)
+            t.v = {k: (p[k] - before[k]) / max(dt, .005) for k in "xyz"}
             if p["y"] < t.home["y"] - LOST:  # over the edge of the world
                 p, q = {**t.home, "y": t.home["y"] + .3}, {**xyz(0, 0, 0), "w": 1}
                 t.p, t.q = p, q

@@ -105,7 +105,7 @@ class Shots:
             if t.p["y"] > t.home["y"] + BURST:
                 self.burst(t)
                 continue
-            force = len(t.balloons) * (LIFT * self.p.heavy / 9.81 - AIR * max(-3, min(8, t.rising)))
+            force = len(t.balloons) * (LIFT * self.p.heavy / 9.81 - AIR * max(-3, min(8, t.v["y"])))
             top = turned(t.q, {"x": 0, "y": max(t.size) * .9, "z": 0})
             self.p.newton.push(t.twin, {k: t.p[k] + top[k] for k in "xyz"}, {"x": random.uniform(-.0006, .0006), "y": force * dt, "z": random.uniform(-.0006, .0006)})
 

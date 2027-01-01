@@ -2,6 +2,7 @@
 
 ## Not yet a version: on the way to 1.1
 
+- `pistol.py`, `pistol_model.py`: a pistol in the wrist slot of a real user, its meshes and sounds made by the program (`tools/pistol_art.py`). The barrel is turned to the target whatever the hand does; `physics.meets` finds what the bullet meets; casings and the empty magazine are things with weight.
 - `shots.py`: a thing with a new child has been shot, for guns leave their holes in the slot of what they hit; a `CharacterForceField` that comes to life is an explosion. Balloons with lift and drag. No change in the mod.
 - `physics.py`: every thing lies in a frame, an empty slot, and only the frame is moved: a picture that arrives after a hand has closed cannot shift what is in the hand. `newton/bridge.cpp`: rolling resistance, 0.3 m/s², for balls and tins that touch something; the library is built anew.
 - `spinner.py`, `pages.py`: words and spinner are one line of a monospaced text, joined by ProtoFlux; the window of the answer is empty meanwhile.

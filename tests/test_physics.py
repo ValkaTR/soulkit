@@ -31,6 +31,13 @@ d = P.plan("dominoes"); gaps = [math.dist(a[4], b[4]) for a, b in zip(d, d[1:])]
 assert P.Physics.thrown([(0, V(0, 0, 0)), (.1, V(0, .2, .5))]) == V(0, 2, 5) and abs(P.Physics.thrown([(0, V(0, 0, 0)), (.1, V(9, 0, 0))])["x"] - P.FASTEST) < 1e-9
 
 
+# what a bullet meets: really the box, the tin, the ball, however they are turned, and not the air beside them
+def body(shape, size, p=V(0, 0, 5), q=Q): t = P.Thing("s", "f", 1, "wood", shape, size, p); t.q = q; return t
+ahead, diag = V(0, 0, 1), {**V(0, math.sin(math.pi / 8), 0), "w": math.cos(math.pi / 8)}
+for t, o, far in ((body("box", (1, 1, 1)), V(0, 0, 0), 4.5), (body("box", (1, 1, 1)), V(.6, 0, 0), None), (body("box", (1, 1, 1), q=diag), V(.6, 0, 0), 4.9), (body("box", (1.1, .75, .5)), V(0, .45, 0), None), (body("tin", (.06, .17)), V(0, .08, 0), 4.94), (body("tin", (.06, .17)), V(.08, 0, 0), None),
+                  (body("ball", (.1,)), V(0, .09, 0), 4.96), (body("ball", (.1,)), V(0, .12, 0), None), (body("ball", (.1,)), V(0, 0, 9), None), (body("box", (1, 1, 1)), V(0, 0, 9), None)):
+    d = P.meets(t, o, ahead); assert (d is None) == (far is None) and (d is None or abs(d - far) < .05), (t.shape, o, d)
+
 class World:
     """A floor at height 1, an abyss beyond x = 20, and one person."""
     def __init__(self): self.s, self.sounds, self.n, self.rays, self.people, self.lock = {"Root": {"parent": None, "name": "Root"}, "hand": {"parent": "user", "name": "Holder"}, "user": {"parent": "Root", "name": "User Kot (1)"}}, 0, 0, 0, [], threading.Lock()

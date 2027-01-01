@@ -10,12 +10,12 @@ from trouble import trouble
 from turntable import back, turned
 
 BALL = r"(?:мяч\w*|шар\w*|balls?)"
-AT = (("cans", r"\bбан(?:ки|ок|ку|кам|ками|оч\w+)\b|\bжестян\w*|\bcans?\b|\btins?\b"), ("pyramid", r"\bпирамид\w*|\bящик\w*|\bpyramid\w*|\bcrates?\b|\bboxes\b"), ("dominoes", r"\bдомин\w*|\bdominoe?s?\b"))
+AT = (("cans", r"\bбан(?:ки|ок|ку|ка|ке|кой|кам|ками|ках|оч\w+)\b|\bжестян\w*|\bcans?\b|\btins?\b"), ("pyramid", r"\bпирамид\w*|\bящик\w*|\bpyramid\w*|\bcrates?\b|\bboxes\b"), ("dominoes", r"\bдомин\w*|\bdominoe?s?\b"))
 HITS = re.compile(r"\b(?:сбей\w*|сбивай\w*|сшиби\w*|выбей\w*|попади\w*|разнеси\w*|разрушь\w*|разбей\w*|сломай\w*|ломай\w*|урони\w*|повали\w*|снеси\w*|круши\w*|knock|hit|smash|topple|destroy|wreck|shoot down|break)\b", re.I)
 THROWS = re.compile(rf"\b(?:кинь\w*|кидай\w*|брось\w*|бросай\w*|бросок|швырни\w*|метни\w*|запусти\w*|throw|toss|pitch|lob)\b", re.I)
 ME = re.compile(r"\b(?:мне|в меня|лови\w*|поймаю|to me|at me|throw me|toss me|catch)\b", re.I)
 NO = re.compile(r"\bне (?:надо|нужно|кидай|бросай|сбивай|ломай|трогай)\b|\b(?:don['’]?t|do not)\b|^\W*(?:\w+, )?(?:почему|зачем|как|why|how)\b", re.I)
-SHAPE = {"cans": lambda t: t.shape == "tin", "pyramid": lambda t: t.shape == "box" and max(t.size) < .5 and t.stuff != "bone", "dominoes": lambda t: t.stuff == "bone"}
+SHAPE = {"cans": lambda t: t.stuff == "tin", "pyramid": lambda t: t.shape == "box" and max(t.size) < .5 and t.stuff != "bone", "dominoes": lambda t: t.stuff == "bone"}
 SETS = {"me": "дай мяч", "cans": "поставь банки", "pyramid": "построй пирамиду", "dominoes": "расставь домино"}  # what has to be there, as physics.wanted() understands it
 FAST, SOFT = 9.5, 5.0       # metres a second over the ground: at things, and to somebody
 OFF = .03                   # so many metres beside the aim, for every metre of the way

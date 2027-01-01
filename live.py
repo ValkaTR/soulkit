@@ -7,7 +7,7 @@ Without Resonite (with the McpLink mod), or with --console, she lives in the ter
 She can only chat: nothing said to her is ever run as a command.
 """
 import argparse, contextlib, datetime, json, math, os, pathlib, queue, random, re, signal, subprocess, sys, threading, time, traceback, types, urllib.error, urllib.request
-import afk, hues, notebook, paint, typeface, album, around, avatar, bedside, blank, board, body, calculator, care, caretaker, character, chat, circle, compass, console, contact, crowd, epic, errand, eyes, facts, flash, font, forget, formula, friends, gaze, gear, grim, gravity, growth, hands, hologram, homeworld, keeper, letters, level, lids, listen, master, messenger, metrics, mind, mini, models, mouth, musicbox, names, orders, outfit, pages, panels, places, rights, roam, curious, service, papers, people, physics, pitch, plate, player, plot, power, relief, reminders, renew, settings, showing, slips, soundlab, steps, spinner, sulk, teacher, teleport, things, together, tongue, trail, translator, turntable, wakes, wiki, junk, presence
+import afk, hues, notebook, paint, typeface, album, around, avatar, bedside, blank, board, body, calculator, care, caretaker, character, chat, circle, compass, console, contact, crowd, epic, errand, eyes, facts, flash, font, forget, formula, friends, gaze, gear, grim, gravity, growth, hands, hologram, homeworld, keeper, letters, level, lids, listen, master, messenger, metrics, mind, mini, models, mouth, musicbox, names, orders, outfit, pages, panels, places, rights, roam, curious, service, papers, people, physics, pistol, pitch, plate, player, plot, power, relief, reminders, renew, settings, showing, slips, soundlab, steps, spinner, sulk, teacher, teleport, things, together, tongue, trail, translator, turntable, wakes, wiki, junk, presence
 from trouble import trouble
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -880,6 +880,7 @@ class Life:
     pleased = 0  # until then her eyes are closed with pleasure
     gear = None  # what it can take in the paw, see gear.py
     rover = None  # it goes where it wants, see roam.py
+    pistol = None  # her own pistol, see pistol.py
     physics = None  # tins, crates and balls with weight, see physics.py
     gravity = None  # she falls when somebody lets go of her in the air, see gravity.py
     talked, met_box = 0, False  # talked: when the last talk was that she has not thought over yet; met_box: whether she knows of her music box
@@ -3718,18 +3719,63 @@ class Life:
         kind, at = physics.wanted(text), pitch.asked(text)
         if self.physics and (brake := physics.brake(text)) and not (kind or at):  # also in the middle of a story
             return character.me.gender(self.physics.halts(brake, self.lang))
-        if not (kind or at or physics.named(text)) or not self.physics or not self.setting("physics", True) or self.isk.stories.inside(self.isk.people.key(who), text):
+        gun = pistol.asked(text) if self.real and self.body else None
+        if not (kind or at or gun or physics.named(text)) or not self.physics or not self.setting("physics", True) or self.isk.stories.inside(self.isk.people.key(who), text):
             return ""
-        if not (kind or at):
+        if gun == "away" and not (self.pistol and self.pistol.ids):
+            return "" if self.gear and self.gear.held() else character.me.gender(pistol.TOLD["en" if self.lang == "en" else "ru"]["none"])
+        if not (kind or at or gun):
             return character.me.gender(physics.SAY["en" if self.lang == "en" else "ru"]["bare"])
         try:
             u = next((u for u in self.w.call("users")["users"] if (u["isLocal"] if who.host else who.uid and u["id"] == who.uid)), None)
+            if gun and u and u.get("headPosition") and (physics.library().exists() or gun in ("take", "away", "person")):
+                return character.me.gender(self.pistols(gun, u))
+            at = at or {"juggle": "cans"}.get(gun, gun if gun in pitch.SETS else None)
+            if gun and not at:
+                return ""
             if at and self.body and u and u.get("headPosition") and physics.library().exists():
                 return character.me.gender(self.pitches(at, u))
             return character.me.gender(self.physics.told(pitch.SETS[at] if at else text, *self.looks(u), self.lang))
         except (Gone, KeyError, TypeError) as e:
             trouble("физика:", e, 300)
             return ""
+
+    def holster(self):
+        """Nobody sleeps or leaves with a pistol in the paw."""
+        try:
+            if self.pistol:
+                self.pistol.away()
+        except Exception as e:  # the world may be gone
+            trouble("убираю пистолет:", e, 300)
+
+    def pistols(self, what, u):
+        """She shoots with her own pistol, in a thread, while she answers; see pistol.py. What is missing is set up first."""
+        lang = "en" if self.lang == "en" else "ru"
+        self.touring += 1
+        turn, (eye, looks) = self.touring, self.looks(u)
+        gun = self.pistol = self.pistol or pistol.Pistol(self.w, self.physics, self.body, lambda: self.stand)
+        side = steps.paw(steps.handed(self.flesh.home), self.pawed)
+        side = self.gear.free(side) if self.gear else side
+        gun.free = lambda paw: not self.gear or not (n := self.gear.held()) or n["side"] != paw
+        def head():
+            return next((x["headPosition"] for x in self.w.call("users")["users"] if x["id"] == u["id"] and x.get("headPosition")), None)
+        def job():
+            with self.walks:
+                try:
+                    at = "cans" if what == "juggle" else what
+                    if at in pitch.SHAPE:
+                        if not gun.targets(at):
+                            self.physics.set(at, eye, looks)
+                            time.sleep(.8)
+                        if self.physics.frozen:
+                            self.physics.halts("go", lang)
+                    gun.act(what, side, head, lambda: self.asleep or self.touring != turn or self.halted, lambda key, n=0: self.tell(pistol.SAYS[lang][key].format(n=n), polite=True), lang)
+                except Exception as e:
+                    trouble("пистолет:", e, 300)
+        if self.rover:
+            self.rover.put()
+        threading.Thread(target=job, daemon=True).start()
+        return pistol.TOLD[lang][what if what in pistol.TOLD[lang] else "shoot"]
 
     def pitches(self, at, u):
         """She throws a ball at something, or to this person, in a thread, while she answers. What is missing is set up first."""
@@ -4651,6 +4697,7 @@ class Life:
             self.physics.close()
         if self.gravity:
             self.gravity.closed = True
+        self.holster()
         self.asleep = True
         time.sleep(1.2)  # her pulse ends first
         try:
@@ -4719,6 +4766,7 @@ class Life:
     def vanish(self):
         """Her body leaves the world."""
         self.asleep = True
+        self.holster()
         if self.physics:
             self.physics.close()
         if self.gravity:
