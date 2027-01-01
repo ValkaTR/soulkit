@@ -30,10 +30,10 @@ def shown(f):
     try: f(s)
     finally: c.screen = None
     return bare(s.out.getvalue())
-for line, subject, rest in (("дневник: Был дождь", "дневник", "Был дождь"), ("голос готов", "голос", "голос готов"), ("claude: add_slot {\"a\": 1}", "Claude", "add_slot"), ("claude: done  Готов куб ($0.2, 4 с)", "Claude", "готово. Готов куб"), ("claude: failed said нет", "Claude", "⚠ не получилось"),
-                            ("пьедестал, не вышло: ValueError('x')", "пьедестал", "⚠ не вышло"), ("[03:04:05] смотритель: Жду", "смотритель", "Жду"), ("карточка Kot: + дождь", "карточка", "Kot: + дождь"), ("карточка подождёт: со мной заговорили", "карточка", "карточка подождёт"), ("что-то новое", "·", "что-то новое"),
-                            ('состояние: {"mood": "рада"}', "настроение", "настроение: рада"), ("словарь: {битый", "словарь", "{битый"), ("мир переименовали: «a» → «b»", "жизнь", "мир переименовали"), ("звук не сохранился: x", "пьедестал", "⚠ звук")):
-    got = shown(lambda s: s.printed(line)); assert re.search(rf"\s{re.escape(c.named(subject, False))} │ {re.escape(rest)}", got), (line, got)
+for line, subject, rest in (("дневник: Был дождь", "дневник", "Был дождь"), ("голос готов", "голос", "голос готов"), ("claude: add_slot {\"a\": 1}", "Claude", "add_slot"), ("claude: done  Готов куб ($0.2, 4 с)", "Claude", "готово. Готов куб"), ("claude: failed said нет", "предупреждение", "Claude: не получилось"),
+                            ("пьедестал, не вышло: ValueError('x')", "предупреждение", "пьедестал: не вышло"), ("[03:04:05] смотритель: Жду", "смотритель", "Жду"), ("карточка Kot: + дождь", "карточка", "Kot: + дождь"), ("карточка подождёт: со мной заговорили", "карточка", "карточка подождёт"), ("что-то новое", "·", "что-то новое"),
+                            ('состояние: {"mood": "рада"}', "настроение", "настроение: рада"), ("словарь: {битый", "словарь", "{битый"), ("мир переименовали: «a» → «b»", "жизнь", "мир переименовали"), ("звук не сохранился: x", "предупреждение", "пьедестал: звук")):
+    got = shown(lambda s: s.printed(line)); assert re.search(rf"\s{re.escape(c.named(subject, False))} [│┃] {re.escape(rest)}", got), (line, got)
 # one exchange in one piece: the words, how she came to the answer, the answer. Other thoughts wait until after it
 def talk(s): c.thinking("said"); assert "ответ" in s.doing()[0]; c.thought("said", 3.2, .8, {"tokens_in": 8000, "tokens_out": 192}, None, 16384); c.spoke("Душа", "Привет")
 def whole(s): c.heard("", "Kot", "съешь меня", False); s.printed("кубик: 14 из 20"); c.thought("state", 1, None, {}, "interrupted"); s.printed("добыча: на воле → внутри"); talk(s); c.heard("", "Kot", "ой", False)
@@ -46,7 +46,7 @@ keep, c.HERE = c.HERE, pathlib.Path(tempfile.mkdtemp())
 s = c.Screen(Tty()); c.screen = s
 s.printed("голос готов"); c.heard("", "Kot", "привет, мышь", True); c.spoke("Душа", "Привет, Kot"); s.printed("дневник: Был Kot"); s.printed("пьедестал, не вышло: ValueError('x')"); s.printed("  File x", True)
 def after(f): n = len(s.out.getvalue()); f(); return bare(s.out.getvalue()[n:])
-got = after(s.turn); assert all(x in got for x in ("только разговор", "привет, мышь", "Привет, Kot", "⚠ не вышло", "File x")) and not any(x in got for x in ("голос готов", "Был Kot", "голосом")), got
+got = after(s.turn); assert all(x in got for x in ("только разговор", "привет, мышь", "Привет, Kot", "пьедестал: не вышло", "File x")) and not any(x in got for x in ("голос готов", "Был Kot", "голосом")), got
 assert (c.HERE / ".console").read_text() == "talk" and "F2  Показать всё" in bare(s.keys(120))
 assert after(lambda: s.printed("слух готов")) == "" and "ещё" in after(lambda: c.heard("", "Kot", "ещё", False))
 got = after(s.turn); assert all(x in got for x in ("всё вместе", "голос готов", "Был Kot", "слух готов", "ещё")) and got.index("голос готов") < got.index("привет, мышь") < got.index("ещё") and (c.HERE / ".console").read_text() == "all"

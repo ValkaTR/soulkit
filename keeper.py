@@ -855,10 +855,10 @@ def main(who, what, how=""):
             return print("готово")
         p = service("stop" if what == "sleep" else "start", unit(cfg) or "", limit=300)
         return print("готово" if not p.returncode else p.stderr.strip())
-    unit = cfg["resonite"].get("service", "avatar-resonite")
+    resonite = cfg["resonite"].get("service", "avatar-resonite")
     if what == "status":
-        at, mb = since(unit), held(unit)
-        up = service("-q", "is-active", unit).returncode == 0
+        at, mb = since(resonite), held(resonite)
+        up = service("-q", "is-active", resonite).returncode == 0
         print("персонаж:  ", "не спит" if live() and not state(home).get("asleep") else "спит")
         print("Resonite:  ", f"работает {(time.time() - at) / 3600:.1f} ч, память {(mb or 0) / 1024:.1f} ГБ" if up and at else "закрыт", "(и останется закрытым)" if state(home).get("off") else "")
         print("автозапуск:", autostart(cfg))

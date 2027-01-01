@@ -2,6 +2,8 @@
 
 ## Not yet a version: on the way to 1.1
 
+- `live.py`: `Ears.anew` was never connected, `player` never imported; `keeper.py`: `sleep`, `wake`, `status` from the console failed on a local name. `tests/test_words.py` looks through every module for names that do not exist.
+- `console.py`: what did not work stands there as «предупреждение», with its subject in the text.
 - `physics.py`: `brake`, `halts`: no steps are reckoned while it is on; hands are still followed, and what is let go keeps its speed until it goes on.
 - `panels.py`: the board of the metrics has a grip of its own, as both panels have.
 - `contact.py`, `keeper.py`: the goodbye comes before `contact_join` whenever anybody else is present, not only after a talk; `Life.leave(moved=True)` no longer speaks into the world that was left.

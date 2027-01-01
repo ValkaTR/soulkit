@@ -528,8 +528,9 @@ class Screen:
                 rest = "\n".join(filter(None, [rest[:at].rstrip(" :"), *told(json.loads(rest[at:]))]))
             except ValueError:
                 pass
-        ink = YELLOW if bad and not late else 71 if good and not bad else GREY
-        self.line(nick or "·", colour, ("⚠ " if bad and not late else "") + rest, ink, always=bool(bad and not late))
+        if bad and not late:  # something did not work, and she goes on without it
+            return self.line("предупреждение", YELLOW, f"{nick}: {rest}" if nick else rest, YELLOW, mark="┃", always=True)
+        self.line(nick or "·", colour, rest, 71 if good and not bad else GREY)
 
     # the lines at the bottom
 

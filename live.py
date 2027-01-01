@@ -7,7 +7,7 @@ Without Resonite (with the McpLink mod), or with --console, she lives in the ter
 She can only chat: nothing said to her is ever run as a command.
 """
 import argparse, contextlib, datetime, json, math, os, pathlib, queue, random, re, signal, subprocess, sys, threading, time, traceback, types, urllib.error, urllib.request
-import afk, hues, notebook, paint, typeface, album, around, avatar, bedside, blank, board, body, calculator, care, caretaker, character, chat, circle, compass, console, contact, crowd, epic, errand, eyes, facts, flash, font, forget, formula, friends, gaze, gear, grim, gravity, growth, hands, hologram, homeworld, keeper, letters, level, lids, listen, master, messenger, metrics, mind, mini, models, mouth, musicbox, names, orders, outfit, pages, panels, places, rights, roam, curious, service, papers, people, physics, pitch, plate, plot, power, relief, reminders, renew, settings, showing, slips, soundlab, steps, spinner, sulk, teacher, teleport, things, together, tongue, trail, translator, turntable, wakes, wiki, junk, presence
+import afk, hues, notebook, paint, typeface, album, around, avatar, bedside, blank, board, body, calculator, care, caretaker, character, chat, circle, compass, console, contact, crowd, epic, errand, eyes, facts, flash, font, forget, formula, friends, gaze, gear, grim, gravity, growth, hands, hologram, homeworld, keeper, letters, level, lids, listen, master, messenger, metrics, mind, mini, models, mouth, musicbox, names, orders, outfit, pages, panels, places, rights, roam, curious, service, papers, people, physics, pitch, plate, player, plot, power, relief, reminders, renew, settings, showing, slips, soundlab, steps, spinner, sulk, teacher, teleport, things, together, tongue, trail, translator, turntable, wakes, wiki, junk, presence
 from trouble import trouble
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -204,6 +204,7 @@ class Ears(threading.Thread):
         self.gauge = lambda who, k: None  # the button «Метрики» and those on its board
         self.work = lambda now, who, k, text: False  # the buttons of the task board, see Life.work()
         self.hold = lambda: None  # holds her voice, or lets it go on
+        self.anew = lambda: None  # «Сначала»
         self.taken, self.halt, self.bar = lambda: False, lambda who, k: None, lambda on: None  # whether an answer is on its way; ends it once the button k has been held long enough; how the buttons look meanwhile
         self.records = lambda: None  # the buttons that end the present recording, or None if there is none
         self.twice = lambda who: None  # a double click on her body
@@ -4335,7 +4336,7 @@ class Life:
         ears.twice = self.veil
         ears.gauge = self.gauge
         ears.work, ears.taken, ears.halt, ears.bar = self.work, self.taken_up, lambda who, k: self.halts(who, k), lambda on: self.bar(on)
-        ears.records, ears.hold = self.records, self.hold
+        ears.records, ears.hold, ears.anew = self.records, self.hold, self.anew
         self.events = ears.events  # what she hears comes in here too
         ears.start()
         print("живу в мире", self.w.name, flush=True)

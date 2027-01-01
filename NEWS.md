@@ -2,6 +2,7 @@
 
 In short, for whoever has just updated and wonders why. The character reads this too: ask "what's new?". The newest stands first; details are in [CHANGELOG.md](CHANGELOG.md).
 
+- Fixed: the button "From the start" threw the character out of the world, and the spinner beside "Thinking" never appeared. The console now marks small faults as a *warning*, beside *error*.
 - A brake for the physics: "stop the physics", "pause the physics", and everything stands still, even in the air. "Turn on the physics", and it flies on.
 - The board with the metrics can be taken in the hand by itself, and no longer pulls the character along. Close it, and it goes back to its place.
 - Called to another world, a character with an account of its own first finishes its goodbye and only then leaves.
