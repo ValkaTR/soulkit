@@ -4,7 +4,7 @@ Then nobody hears an answer before the program has read all of it: tidy() makes 
 Tools are only offered when the words call for them (called_for), and where there is something to calculate it is reminded of its calculator. A larger mind needs none of this."""
 import difflib, re
 
-import calculator, care, chance, character, letters, remember, rows, watch, web, wiki
+import calculator, care, chance, character, letters, remember, rows, smiley, watch, web, wiki
 
 TRIES = 3
 MIXED = re.compile(r"[a-z][\u0430-\u044f\u0451]|[\u0430-\u044f\u0451][a-z]", re.I)  # two alphabets in one word
@@ -78,7 +78,7 @@ def figures(text):
 
 def tidy(text):
     """What can be said aloud: no stage directions, marks or emoji, and no look-alike letters inside a word of the other alphabet."""
-    text = MARKS.sub("", text.split("</think>")[-1])
+    text = smiley.kept(text.split("</think>")[-1], lambda t: MARKS.sub("", t))
     text = re.sub(r"\w+", lambda m: m[0].translate(TWINS) if MIXED.search(m[0]) else m[0], text)
     return re.sub(r"[ \t]*\n\s*", "\n", re.sub(r"[ \t]{2,}", " ", text)).strip()
 

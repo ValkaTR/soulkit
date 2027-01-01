@@ -398,7 +398,7 @@ def build(w, title, seconds, url, picture, icons, name, tag, at, turn, scale=(1,
         if room:
             at_ = w.call("reflect_get", target=ids["wave_w"], path="Mesh.Points")["value"]["$ref"]
             batch([put(proxy(w.call("get_slot", id=ids["pace_dots"], depth=0)), Drive={"$ref": at_})])
-        fluxkit.settle(w, [h["id"] for h in homes] + [ids["pace_dots"]] * room)
+        fluxkit.settle(w, [h["id"] for h in homes] + ([ids["pace_dots"]] if room else []))  # only the analyser has them
         hues.remember(plan["slots"], ids)
         hues.WAVES[ids["top"]] = ids["wave_w"]
     except Exception:

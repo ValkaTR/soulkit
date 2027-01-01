@@ -6,14 +6,14 @@ A sleeping skill costs no room in the mind: no word about it in the prompt, no t
 It stays awake for a while after its last use and then sleeps again. In quiet moments, when nobody waits, «авто» counts as on."""
 import re, time
 
-import notebook, paint, soundlab, typeface
+import beatmaker, notebook, paint, soundlab, typeface
 
 NAME, MINUTES = "wake_skill", 30
 # name: what it is for. These the mind may wake by itself
 CHOICE = {
     "calculator": "точный счёт, уравнения, даты", "dice": "честный жребий: монетка, кубики, выбрать наугад; ряд из ровно стольких букв, слогов или повторов", "remember": "поиск в своих записях о прошлом", "watch": "секундомер и обратный отсчёт",
     "letters": "передать слова другому человеку", "wikipedia": "найти или проверить факт в Википедии", "web": "загуглить, то есть поискать в интернете: новости, погода, что угодно свежее", "plots": "начертить график", "formulas": "написать формулы на доске",
-    "music": "сыграть мелодию на шкатулке", "sounds": "сделать звук: волны, шумы, сирены, морзянку, картинку по SSTV или в спектре", "showing": "повесить снимок, включить записанный звук или показать анализатор", "epic": "сказать голосом с эхом, как в соборе", "reminders": "напомнить о чём-то в нужное время", "notebook": "записать что-то в блокнотик человека, прочитать или вычеркнуть", "fonts": "сменить шрифт или размер букв на табло", "colours": "сменить цвет или фактуру своих панелей", "size": "стать больше или меньше ростом",
+    "music": "сыграть мелодию на шкатулке", "sounds": "сделать звук или свой музыкальный трек: волны, шумы, сирены, морзянку, картинку по SSTV или в спектре", "showing": "повесить снимок, включить записанный звук или показать анализатор", "epic": "сказать голосом с эхом, как в соборе", "reminders": "напомнить о чём-то в нужное время", "notebook": "записать что-то в блокнотик человека, прочитать или вычеркнуть", "fonts": "сменить шрифт или размер букв на табло", "colours": "сменить цвет или фактуру своих панелей", "size": "стать больше или меньше ростом",
     "stories": "сыграть с человеком в историю, в роли", "teacher": "учить математике по шагам", "wisdom": "чему ты научилась у людей", "beliefs": "во что ты веришь сама"}
 # these only help the program to understand the person, so words alone wake them
 WORDS = "radio", "dictionary", "claims", "jokes", "metrics", "album", "looks", "memes", "places"
@@ -30,7 +30,7 @@ HINTS = {k: re.compile(x, re.I) for k, x in {
     "formulas": r"формул|уравнени|на доск|интеграл|производн|formula|equation|integral|derivative|on the board",
     "music": r"музык|мелоди|шкатулк|сыграй|\bmusic|melody|\btune|\bsong|play (?:me|something)",
     "showing": r"анализатор|осциллограф|analy[sz]er|oscilloscope|(?:покажи|повесь|убери|достань).{0,40}(?:снимо?к|фот|картин|график)|(?:включи|проиграй|поставь).{0,40}(?:звук|запис|музык)|(?:show|hang|take down).{0,40}(?:picture|photo|image|plot)|play.{0,40}(?:sound|record)",
-    "sounds": soundlab.WANTED.pattern,
+    "sounds": soundlab.WANTED.pattern + "|" + beatmaker.WANTED.pattern + "|" + beatmaker.WISH.pattern,
     "notebook": notebook.WANTED.pattern,
     "fonts": typeface.WANTED.pattern,
     "colours": paint.WANTED.pattern,

@@ -49,7 +49,7 @@
 "жреби|монетк|кубик|наугад|случайн\\w+ числ|выбери за|\\bcoin|\\bdice\\b|\\brandom|\\broll\\b|\\bdraw lots|\\bбукв|гласн|слог|случайн\\w+ цифр|\\d+ раз\\b|\\bletters?\\b|vowel|consonant|syllable|\\d+ times\\b": "\\bcoin|\\bdice\\b|\\brandom|\\broll\\b|\\bdraw lots|\\bletters?\\b|vowel|consonant|syllable|\\d+ times\\b",
 "загуглить, то есть поискать в интернете: новости, погода, что угодно свежее": "google something, that is search the internet: news, weather, anything recent",
 "гугл|в (?:интернете|инете|сети)\\b|поищи|найди мне|новост|погод[аеуы]|google|internet|\\bonline\\b|search (?:for|the web)|look (?:it )?up|\\bnews\\b|weather": "google|internet|\\bonline\\b|search (?:for|the web)|look (?:it )?up|\\bnews\\b|weather",
-"сделать звук: волны, шумы, сирены, морзянку, картинку по SSTV или в спектре": "making a sound: waves, noises, sirens, Morse, a picture by SSTV or in the spectrum",
+"сделать звук или свой музыкальный трек: волны, шумы, сирены, морзянку, картинку по SSTV или в спектре": "making a sound or a track of music of your own: waves, noises, sirens, Morse, a picture by SSTV or in the spectrum",
 "записать что-то в блокнотик человека, прочитать или вычеркнуть": "write something in the notebook of the person, read it or cross it off",
 "сменить шрифт или размер букв на табло": "changing the font or the size of the letters on your panel",
 "сменить цвет или фактуру своих панелей": "change the colour or the texture of your panels"

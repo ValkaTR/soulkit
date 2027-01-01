@@ -18,6 +18,7 @@ ALL = {"diary": "she writes one, and rereads its end before each answer",
        "calculator": "the calculator", "dice": "the fair draw", "remember": "looking for something in her own memory", "watch": "stopwatch and countdown", "letters": "messages for others", "tone": "she notices how something was said: flat, drawn out, lively, and guesses at irony, see tone.py", "translator": "she translates between people who do not share a language, see translator.py", "manual": "she explains SoulKITx from its own papers and helps others to set it up", "inventory": "she keeps things from her plate and takes them out again", "size": "she grows and shrinks when somebody asks",
        "friends": "she asks people to be friends in the Contacts tab of Resonite, see friends.py; only with an account of her own",
        "metrics": "the button that shows how her computer is, and the numbers when somebody asks",
+       "smileys": "faces of signs at the end of an answer, see smiley.py",
        "jokes": "the joy of numbers and pieces of Wikipedia she brings up by herself", "chat": "the talk of several people, and the buttons that belong to it", "claims": "she checks big claims before she agrees"}
 
 

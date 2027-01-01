@@ -49,6 +49,9 @@ parts_ = P.pieces(plan["slots"]); assert len(parts_) > 1 and sum(parts_, []) == 
 for x in parts_: there |= {s["id"] for s in x} | {c["id"] for s in x for c in s["components"]}; assert not {r for s in x for r in refs({"p": s.get("parent", ""), "c": s["components"]})} - there, "nothing refers to what comes later"
 
 
+real_build = P.build  # below it is a stand-in
+
+
 class World:
     """Players that can be built, carried, closed and asked for."""
     def __init__(self, there=()): self.n, self.slots, self.did, self.at, self.on, self.tied = 0, {s["id"]: s for s in there}, [], {}, set(), {}
@@ -150,3 +153,23 @@ except soundlab.Wrong: pass
 for t in ("Достань анализатор.", "Ну, включи его, включи анализатор.", "Что да? Включай анализатор быстро!"): assert showing.WATCH.search(t), t
 g = showing.Gallery; assert g.about_sound(None, ("analyser", [], "")) and g.about_sound(None, ("away", ["meter"], "")) and not g.about_sound(None, ("away", [], "")) and not g.about_sound(None, ("picture", [1], "")) and not g.about_sound(None, None)
 print("PLAYER OK")
+
+
+# the whole building, with a world that says yes to everything: once a part of the analyser was asked for in every player, and no player came at all
+import collections
+
+
+class Yes:
+    gone = ()
+    def call(self, tool, world=True, **a):
+        if tool == "bulk_build": return {"ids": {k: k for s in a["spec"]["slots"] for k in (s["id"], *(c["id"] for c in s["components"]))}}
+        if tool == "run_batch": return {"results": [{"ok": True, "success": True, "result": self.call(o["tool"], **o["args"])} for o in a["ops"]]}
+        if tool == "destroy": self.gone = (*self.gone, a["id"])
+        if tool == "import_file": return {"url": "local://x"}
+        if tool == "reflect_get": return {"value": {"$ref": "x"}}
+        return {"id": a.get("id"), "members": collections.defaultdict(lambda: {"id": "x"}), "components": [{"id": "x", "type": t} for t in ("FrooxEngine.FrooxEngine.ProtoFlux.CoreNodes.FieldDriveBase<float>.Proxy", "ProtoFluxNodeVisual")]}
+
+
+for room in (False, True):
+    w = Yes(); ids = real_build(w, "Ля", 2.5, "u", "p", {k: k for k in P.ICONS}, "Soul Player", "made:x", [0, 0, 0], [0, 0, 0, 1], (1, 1, 1), room)
+    assert ids["top"] and not w.gone and ("pace_dots" in ids) == room

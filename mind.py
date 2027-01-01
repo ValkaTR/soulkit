@@ -7,7 +7,7 @@
 In the chat: /mind ollama, /mind claude, /bye (writes a diary entry).
 """
 import argparse, contextlib, datetime, itertools, json, math, os, pathlib, re, sys, threading, time, types, urllib.error, urllib.request
-import models, notebook, paint, typeface, afk, album, around, beliefs, board, calculator, care, chance, character, chat, chronicle, circle, claims, console, dictionary, facts, features, forget, formula, friends, gaze, growth, guards, guide, gulp, ham, healing, letters, limits, looks, manly, master, memes, mistakes, newname, owner, people, photo, places, plot, remember, reminders, roam, rows, state, stories, sulk, teacher, things, tone, wakes, watch, web, wiki, wisdom, renew, slips, soundlab, steps
+import smiley, models, notebook, paint, typeface, afk, album, around, beliefs, board, calculator, care, chance, character, chat, chronicle, circle, claims, console, dictionary, facts, features, forget, formula, friends, gaze, growth, guards, guide, gulp, ham, healing, letters, limits, looks, manly, master, memes, mistakes, newname, owner, people, photo, places, plot, remember, reminders, roam, rows, state, stories, sulk, teacher, things, tone, wakes, watch, web, wiki, wisdom, renew, slips, soundlab, steps
 from trouble import trouble
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -435,6 +435,7 @@ class Soul:
             if self.murine(soul):
                 soul, he = manly.mouse(soul), he + manly.LINE
         whose = "" if playing else self.me.gender(owner.card(self.people.host_name, self.mind == "claude" or owner.PAID.exists()))
+        whose += self.me.gender(smiley.NOTE) if self.can("smileys") and not playing else ""
         return (f"{soul}\n{he}{whose}## Где ты и что умеешь\n{self.me.born()}{note}\n{diary}{NOW}{past}{learned}## Прямо сейчас\n"
                 f"Твои мысли работают на модели {self.cfg[self.mind].get('called') or self.cfg[self.mind]['model']}.{self.seers()} Скажи об этом, если спросят.\n{aside}\n{mood}## Твой собеседник\n{owner.speaker(who.host) if who and not playing else ''}{card}")
 

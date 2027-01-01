@@ -7,7 +7,7 @@ Without Resonite (with the McpLink mod), or with --console, she lives in the ter
 She can only chat: nothing said to her is ever run as a command.
 """
 import argparse, contextlib, datetime, json, math, os, pathlib, queue, random, re, signal, subprocess, sys, threading, time, traceback, types, urllib.error, urllib.request
-import afk, hues, notebook, paint, typeface, album, around, avatar, bedside, blank, board, body, calculator, care, caretaker, character, chat, circle, compass, console, contact, crowd, epic, errand, eyes, facts, flash, font, forget, formula, friends, gaze, gear, grim, gravity, growth, hands, hologram, homeworld, keeper, letters, level, lids, listen, master, messenger, metrics, mind, mini, models, mouth, musicbox, names, orders, outfit, pages, panels, places, rights, roam, curious, service, papers, people, physics, pistol, pitch, plate, player, plot, power, relief, reminders, renew, settings, showing, smoke, slips, soundlab, steps, spinner, squeak, sulk, teacher, teleport, things, together, tongue, trail, translator, turntable, wakes, wiki, junk, presence
+import smiley, beatmaker, afk, hues, notebook, paint, typeface, album, around, avatar, bedside, blank, board, body, calculator, care, caretaker, character, chat, circle, compass, console, contact, crowd, epic, errand, eyes, facts, flash, font, forget, formula, friends, gaze, gear, grim, gravity, growth, hands, hologram, homeworld, keeper, letters, level, lids, listen, master, messenger, metrics, mind, mini, models, mouth, musicbox, names, orders, outfit, pages, panels, places, rights, roam, curious, service, papers, people, physics, pistol, pitch, plate, player, plot, power, relief, reminders, renew, settings, showing, smoke, slips, soundlab, steps, spinner, squeak, sulk, teacher, teleport, things, together, tongue, trail, translator, turntable, wakes, wiki, junk, presence
 from trouble import trouble
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -2096,7 +2096,9 @@ class Life:
 
     def speak(self, sentence, parts):
         """Say a sentence of her answer, epic where she wants it. parts: remembers from one sentence to the next whether the echo is on."""
-        for words, grand in parts.of(steps.ACT.sub("", sentence).strip()):  # that is done and not said
+        for words, grand in parts.of(smiley.plain(smiley.drop(steps.ACT.sub("", sentence))).strip()):  # that is done and not said
+            if not re.search(r"\w", words):
+                continue
             self.uttered = self.saying
             self.saying.append((words, grand))
             self.mouth.say(words, epic=grand)
@@ -2669,8 +2671,8 @@ class Life:
 
     def look_switch(self, who):
         """The button «Автоглаза»: on only by the host, off by anybody."""
-        if not self.eyes or self.real:  # nobody could see on this avatar that its eyes are open
-            return self.explain("Глаз у меня пока нет.", "no eyes", who)
+        if not self.eyes:  # said at every press: a button that does nothing and is silent looks broken
+            return None if self.busy() else self.bubble("Глаз у меня пока нет.", polite=True)
         if not self.gazing and not who.host:
             return None if self.busy() else self.tell(character.me.gender(f"Включить мои глаза может только {character.HOST}. А выключить может каждый."), polite=True)
         self.look_self(not self.gazing)
@@ -2708,7 +2710,7 @@ class Life:
         if self.ears:
             self.ears.first = self.hush if self.spy else None
         was = curious.load(self.hearth())
-        if was["eyes"] and self.eyes and not self.real:
+        if was["eyes"] and self.eyes:
             self.look_self(True)
         if was["ears"] != curious.OFF and self.spy and self.around.can:
             self.hearing, self.glanced = was["ears"], time.time()
@@ -2907,6 +2909,14 @@ class Life:
             self.isk.lab.make({"title": "Чирик!", "parts": [{"kind": "squeak", "text": words[:squeak.MOST]}]}, None, own=True)
         except (soundlab.Wrong, OSError, ValueError) as e:
             trouble("чириканье:", e)
+        return self.isk.lab.take()
+
+    def composed(self, text, who):
+        """A track in the style these words ask for, ready to be played, or None."""
+        try:
+            self.isk.lab.make({"title": "Свой трек", "parts": [{"kind": "track", "style": beatmaker.style(text)}]}, None, who, text)
+        except (soundlab.Wrong, OSError, ValueError) as e:
+            trouble("трек:", e)
         return self.isk.lab.take()
 
     def whim(self, who, busy):
@@ -3565,6 +3575,8 @@ class Life:
             made = self.isk.lab.take()
             if not made and here and self.gallery and not self.hushed and not sounds and self.isk.can("sounds") and not self.isk.stories.now() and soundlab.chirps(text) and not self.isk.talk[-1]["secret"]:
                 made = self.chirped(self.isk.talk[-1]["answer"])  # she only said that she does
+            if not made and here and self.gallery and not self.hushed and not sounds and self.isk.cfg.get("small_mind") and self.isk.can("sounds") and not self.isk.stories.now() and beatmaker.wanted(text) and not self.isk.talk[-1]["secret"] and not self.isk.talk[-1].get("no"):
+                made = self.composed(text, who)  # the same with music: «трек готов», and nothing was made
             if made and self.gallery and not self.hushed and not sounds:
                 self.box.stop()
                 self.gallery.sing(made)

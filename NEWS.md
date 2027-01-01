@@ -2,6 +2,10 @@
 
 In short, for whoever has just updated and wonders why. The character reads this too: ask "what's new?". The newest stands first; details are in [CHANGELOG.md](CHANGELOG.md).
 
+- Every character composes music: "write a track for a club", "make a hip-hop beat", "piano, please", also techno, drum and bass, chill and 8-bit. Each track is a new one.
+- Repaired: the player with buttons and bars had stopped appearing, and a made sound was gone as soon as it had ended. Now it stays and can be heard again.
+- Characters put faces of typed signs at the end of an answer: :3 =^.^= ~(__^>. They are seen and not spoken. `"smileys": false` in `features` switches them off.
+- "Auto eyes" also works for a character with an account of its own, if its mind can see. One without eyes says so at every press.
 - The meow is back! A character may meow, purr, squeak and chirp before every answer, as often as it likes. Only dull little words it gets stuck on are left out.
 - The stub of a cigarette has real weight: it rolls, knocks at tins, and you can pick it up and throw it back at whoever has dropped it. They will notice. And casings no longer fall through the floor.
 - A character with its own account can smoke: "light a cigarette", "put out the cigarette", and now and then by itself. The things are yours to give: put them into `smoke/` of its folder, `smoke.py` says how. And whoever tells it "no smoking here" gets an answer of its own, with music. In the end the stub is flicked away, lies there for a while and fades.
