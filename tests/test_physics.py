@@ -39,7 +39,11 @@ class World:
         s = self.s[i]; p, q = s.get("position", V(0, 0, 0)), s.get("rotation", Q)
         if s["parent"] is None: return p, q
         o, t = self.at(s["parent"]); p = P.turned(t, p); return {k: o[k] + p[k] for k in "xyz"}, P.times(t, q)
-    def kids(self, i, deep): return [{**x, "id": k, "children": self.kids(k, deep - 1) if deep else []} for k, x in self.s.items() if x["parent"] == i]
+    def inside(self, i, top):
+        while i and i != top: i = self.s[i]["parent"]
+        return bool(i)
+    def put(self, i, **s): self.s[i] = {"parent": "Root", "name": i, **s}
+    def kids(self, i, deep): return [{**x, "id": k, "children": self.kids(k, deep - 1) if deep else sum(y["parent"] == k for y in self.s.values())} for k, x in self.s.items() if x["parent"] == i]
     def call(self, tool, **a):
         if tool == "run_batch": return {"results": [{"result": self.one(o["tool"], **o["args"])} for o in a["ops"]]}
         r = self.one(tool, **a)
@@ -48,6 +52,8 @@ class World:
     def one(self, tool, **a):
         with self.lock:
             if tool == "import_file": return {"url": "local://" + a["path"]}
+            if tool == "find_components": return {"matches": [{"slotId": i, "path": s["name"]} for i, s in self.s.items() if (s.get("field") if "Field" in a["typePattern"] else s.get("tool")) and self.inside(i, a["rootId"])]}
+            if tool == "ls_components": return {"components": [{"type": "SphereCollider", "members": {"Radius": {"value": 2}}}]}
             if tool == "users": return {"users": self.people}
             if tool == "raycast":
                 self.rays += 1; o = a["origin"]
@@ -69,7 +75,7 @@ class World:
                 while more := {i for i, x in self.s.items() if x["parent"] in gone} - gone: gone |= more
                 for i in gone: del self.s[i]
                 return {}
-            if tool == "get_slot": return {**s, "id": a["id"], "children": self.kids(a["id"], 1) if a["depth"] else []}
+            if tool == "get_slot": return {**s, "id": a["id"], "children": self.kids(a["id"], a["depth"]), "active": s.get("active", True)}
             if tool == "get_slot_transform": p, q = self.at(a["id"]); return {"global": {"position": p, "rotation": q, "scale": V(1, 1, 1)}}
             if tool == "update_slot": s.update({k: a[k] for k in ("position", "rotation") if k in a}, **({"parent": a["parentId"]} if "parentId" in a else {})); return {}
             raise AssertionError(tool)
@@ -161,6 +167,17 @@ if lib.exists():
     time.sleep(.2); ph.halts("stop", "ru"); high = ball.p["y"]; time.sleep(.5); assert ball.p["y"] == high > 2; ph.halts("go", "ru"); until(lambda: ball.p["y"] < 2)  # the brake
     with ph.gate: ph.newton.move(ball.twin, V(-3, 1.09, -4), Q); ph.newton.speed(ball.twin, V(-1, 0, 0))
     time.sleep(.5); assert ball.p["x"] < -3.2; until(lambda: ph.newton.read()[ball.twin][3]); assert ball.p["x"] > -5  # it rolls, and comes to rest by itself
+    # a gun of somebody else leaves a hole in a tin: the tin flies off, away from whoever shot; a hole that goes away, and a friend who comes, do nothing
+    ph.clear(); ph.set("cans", eye, 0); time.sleep(.7); who = []; ph.shot_by = lambda user, t: who.append((user, t)); tins = [t for t in ph.things.values() if t.shape == "tin"]
+    w.people = [{"id": "U-kot", "present": True, "headPosition": V(0, 2.6, 0), "headRotation": Q, "scale": 1, "rootSlot": {"$ref": "user"}}, {"id": "U-pes", "present": True, "headPosition": V(0, 2.6, -1), "headRotation": {**V(0, 1, 0), "w": 0}, "scale": 1}]
+    top = max(tins, key=lambda t: t.p["y"]); was = dict(top.p); w.put("hole", parent=top.slot, position=V(0, 0, 0)); until(lambda: who); assert who == [("U-kot", top)] and ph.shots.hits == {"U-kot": 1}
+    until(lambda: top.p["z"] > was["z"] + 1); w.one("destroy", id="hole"); time.sleep(.2); assert len(who) == 1
+    # a balloon gun: the tin goes up on its balloon, which bursts when it is shot
+    w.put("gun", parent="user", name="balloon blaster gun", tool=True); tin = next(t for t in tins if t is not top and t.p["y"] > 1.8); w.put("dart", parent=tin.slot, position=V(0, 0, 0)); until(lambda: tin.balloons); w.people = []; w.one("destroy", id="gun")
+    until(lambda: tin.p["y"] > 4.5, 12); assert len(who) == 2; sky = tin.balloons[0]; ph.strike(tin, tin.p, V(0, 0, 1)); assert not tin.balloons and sky not in w.s; until(lambda: tin.p["y"] < 1.3)
+    # a rocket bursts beside them: the field that was asleep in the gun does nothing, the one that comes to life tosses everything near it
+    w.put("launcher"); w.put("template", parent="launcher", active=False, field=True); time.sleep(.5); assert len(ph.shots.fuses) == 1
+    ball = next(t for t in ph.things.values() if t.shape == "ball"); was = dict(ball.p); w.put("boom", position=V(was["x"] - .5, was["y"], was["z"])); w.put("effect", parent="boom", field=True); until(lambda: ball.p["x"] > was["x"] + .8); assert ball.p["y"] > 1
     ph.clear(); ph.set("dominoes", eye, 0); d = list(ph.things.values()); time.sleep(.3)
     with ph.gate: ph.newton.push(d[0].twin, {**d[0].p, "y": d[0].p["y"] + .13}, V(.16, 0, 0))
     until(lambda: all(t.p["y"] < 1.14 for t in d), 8)  # one pushes the next, to the last

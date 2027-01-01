@@ -7,6 +7,7 @@ A thing in somebody's hand follows the hand there, and pushes others; let go, it
 The library is built once, by newton/build.sh, when somebody first asks. All things are hers and not persistent: they are gone with «убери», when she sleeps, or when nobody has touched them for a long while."""
 import ctypes, hashlib, math, os, pathlib, random, re, subprocess, threading, time
 
+import shots
 from trouble import trouble
 from turntable import back, times, turned
 
@@ -214,10 +215,11 @@ def plan(kind):
 
 
 class Thing:
-    def __init__(self, slot, frame, twin, stuff, shape, size, home):
+    def __init__(self, slot, frame, twin, stuff, shape, size, home, mass=1.):
         """slot: the thing itself, which a hand can take; frame: the slot it lies in, which is moved."""
         self.slot, self.frame, self.twin, self.stuff, self.shape, self.size, self.home = slot, frame, twin, stuff, shape, size, home
-        self.p, self.q = home, None
+        self.p, self.q, self.mass, self.rising = home, None, mass, 0
+        self.marks, self.balloons = None, []  # how many children it has, see shots.py; the slots of the balloons it hangs on
         self.shown = None     # (place, turn) as last sent to the world
         self.carried = None   # the slot of her own paw, while she has it herself, see pitch.py
         self.held, self.way = None, []  # the slot it is in when somebody has it; [(when, where)]
@@ -234,6 +236,7 @@ class Physics:
         self.heavy, self.touched, self.turn_of, self.quiet = None, 0, 0, {}
         self.measuring = set()
         self.frozen = False               # the brake is on, see brake()
+        self.shots, self.shot_by = None, lambda user, t: None  # guns of other people, see shots.py; called when somebody has hit t
 
     # -- asking
 
@@ -372,8 +375,9 @@ class Physics:
             newton.close()
             raise
         self.newton, self.ids, self.root = newton, r["ids"], r["ids"]["root"]
-        self.heavy = None
+        self.heavy, self.shots = None, shots.Shots(self)
         threading.Thread(target=self.run, daemon=True).start()
+        threading.Thread(target=self.shots.watch, args=(lambda: self.newton is newton and not self.closed,), daemon=True).start()
 
     def set(self, kind, eye, look):
         """Puts a set up in front of somebody: eye: where their eyes are; look: which way they look, in degrees, or None."""
@@ -425,7 +429,7 @@ class Physics:
             for n, (shape, size, mass, stuff, at, turn) in enumerate(things):
                 p, q = looks[n]
                 twin = self.newton.put(shape, size, mass, p, q, *STUFF[stuff][:2])
-                t = self.things[twin] = Thing(ids[f"t{n}"], ids[f"f{n}"], twin, stuff, shape, size, p)
+                t = self.things[twin] = Thing(ids[f"t{n}"], ids[f"f{n}"], twin, stuff, shape, size, p, mass)
                 t.q, t.shown = q, (p, q)
                 group.append(twin)
             self.sets.append(group)
@@ -475,10 +479,22 @@ class Physics:
                         best = along, t, at
             if not best:
                 return False
-            mass = {"tin": .09, "ball": .4}.get(t.shape if (t := best[1]) else "", 2.5)
-            self.newton.push(t.twin, best[2], {k: way[k] * min(power, mass * 12) for k in "xyz"})
+            self.strike(best[1], best[2], way, power)
             self.touched = time.monotonic()
             return True
+
+    def strike(self, t, at, way, power=2.5):
+        """A bullet goes into t there."""
+        with self.gate:
+            if self.newton and t.twin in self.things:
+                if t.balloons and power > .5:  # a dart with one more balloon does not hurt them
+                    self.shots.burst(t)
+                self.newton.push(t.twin, at, {k: way[k] * min(power, t.mass * 12) for k in "xyz"})
+                self.touched = time.monotonic()
+
+    def pop(self, at):
+        """Orders for the sound of a bursting balloon."""
+        return self.knock("wood", at, .6, 2.6)
 
     # -- running
 
@@ -568,7 +584,7 @@ class Physics:
 
     def freed(self, t, pose, v=None):
         v = v or self.thrown(t.way)
-        t.held, t.way = None, []
+        t.held, t.way, t.marks = None, [], None
         t.p, t.q = pose["position"], pose["rotation"]
         t.shown = t.p, t.q
         self.batch([{"tool": "update_slot", "args": {"id": t.frame, "position": t.p, "rotation": t.q}},  # both in the same moment: nothing is seen to jump
@@ -616,13 +632,16 @@ class Physics:
                 if not t or now - self.quiet.get(i, 0) < .09 or done >= 3:
                     continue
                 self.quiet[i] = now
-                s, k = STUFF[t.stuff][2], self.turn_of % SHOTS
-                self.turn_of += 1
                 done += 1
-                ops += [{"tool": "update_slot", "args": {"id": self.ids[f"at_{s}{k}"], "position": at}}, {"tool": "set_member", "args": {"id": self.ids[f"out_{s}{k}"], "member": "Volume", "value": round(.06 + .6 * min(1, (fast / LOUD) ** 1.3), 3), "undoable": False}},
-                        {"tool": "set_member", "args": {"id": self.ids[f"play_{s}{k}"], "member": "Speed", "value": round(random.uniform(.88, 1.14) * (.75 if max(t.size) > .5 else 1), 3), "undoable": False}},
-                        {"tool": "call_method", "args": {"target": self.ids[f"play_{s}{k}"], "method": "Play", "args": []}}]
+                ops += self.knock(STUFF[t.stuff][2], at, .06 + .6 * min(1, (fast / LOUD) ** 1.3), random.uniform(.88, 1.14) * (.75 if max(t.size) > .5 else 1))
         return ops
+
+    def knock(self, s, at, loud, speed):
+        k = self.turn_of % SHOTS
+        self.turn_of += 1
+        return [{"tool": "update_slot", "args": {"id": self.ids[f"at_{s}{k}"], "position": at}}, {"tool": "set_member", "args": {"id": self.ids[f"out_{s}{k}"], "member": "Volume", "value": round(loud, 3), "undoable": False}},
+                {"tool": "set_member", "args": {"id": self.ids[f"play_{s}{k}"], "member": "Speed", "value": round(speed, 3), "undoable": False}},
+                {"tool": "call_method", "args": {"target": self.ids[f"play_{s}{k}"], "method": "Play", "args": []}}]
 
     def look(self, dt):
         """One picture. Returns whether anything is moving."""
@@ -636,6 +655,7 @@ class Physics:
         if g != self.heavy:
             self.heavy = g
             self.newton.gravity(g)
+        self.shots.lift(dt)
         self.newton.step(dt)
         ops, busy = [], False
         for twin, (p, q, fast, asleep) in self.newton.read().items():
@@ -644,6 +664,7 @@ class Physics:
                 busy |= bool(t)
                 continue
             before, t.p, t.q = t.p, p, q
+            t.rising = (p["y"] - before["y"]) / max(dt, .005)
             if p["y"] < t.home["y"] - LOST:  # over the edge of the world
                 p, q = {**t.home, "y": t.home["y"] + .3}, {**xyz(0, 0, 0), "w": 1}
                 t.p, t.q = p, q
@@ -661,6 +682,7 @@ class Physics:
         if out[0] is None:
             raise KeyError("her things are gone")
         self.hands(out[0]["children"])
+        self.shots.look(out[0]["children"])
         return busy
 
     def run(self):

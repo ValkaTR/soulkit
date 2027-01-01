@@ -32,6 +32,7 @@ class World:
         with self.lock:
             if tool == "import_file": return {"url": "x"}
             if tool == "users": return {"users": []}
+            if tool == "find_components": return {"matches": []}
             if tool == "raycast":
                 o, d = a["origin"], a["direction"]
                 return {"hits": [{"point": V(o["x"], 1, o["z"]), "normal": V(0, 1, 0), "path": "Root/Floor", "distance": o["y"] - 1}] if d["y"] < -.9 and o["y"] > 1 else []}
