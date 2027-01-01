@@ -19,7 +19,7 @@ ICONS = "play", "pause", "stop", "loop", "volume"
 SIZE, UNIT = (1000, 640), .0009  # of the canvas, and metres for one of its units
 WIDE, HIGH = SIZE[0] * UNIT, SIZE[1] * UNIT
 RATE, LOW, HIGHEST = 48000, 50., 20000.
-BARS, WINDOWS = 160, (8192, 4096, 2048, 1024, 512, 256, 128)
+BARS, ALL, WINDOWS = 160, 512, (8192, 4096, 2048, 1024, 512, 256, 128)
 FLOOR = 72       # decibels from the bottom of the picture to a sine at full volume
 FULL = .27       # what FFT_RealAnalyzer gives for such a sine: a half, times the mean of the Hamming window
 LIVELY = 56      # the same for the bars: below that the analyser shows mostly what its own window does
@@ -79,10 +79,10 @@ def png(picture, file):
     pathlib.Path(file).write_bytes(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", wide, rows, 8, 2, 0, 0, 0)) + chunk(b"IDAT", zlib.compress(lines, 6)) + chunk(b"IEND", b""))
 
 
-def lines():
+def lines(bars=BARS):
     """For each bar: (which window, its lines there, None: the loudest of them counts, or how far from the first to the second it looks). The lines of an analyser are two of its steps wide on either side; the smallest step is taken with which a tone between two bars is still seen."""
-    out, r = [], (HIGHEST / LOW) ** (1 / BARS)
-    for b in range(BARS):
+    out, r = [], (HIGHEST / LOW) ** (1 / bars)
+    for b in range(bars):
         low, high = LOW * r ** b, LOW * r ** (b + 1)
         n = next((n for n in WINDOWS if RATE / n * 1.8 >= high - low), WINDOWS[-1])
         step, f = RATE / n, math.sqrt(low * high)
@@ -96,6 +96,7 @@ def lines():
 
 def parts(title, seconds, url, picture, icons, name, tag, at, turn, scale, room=False):
     """(the plan for bulk_build, [(component, member, component, its member)]: wires between single fields, which it cannot lay)"""
+    bars = ALL if room else BARS
     vec = lambda *a: dict(zip("xyzw", a))
     col = lambda hex_, a=1.: {"baseColor": {**{k: int(hex_[i:i + 2], 16) / 255 for k, i in zip("rgb", (0, 2, 4))}, "a": a}, "profile": "sRGB"}
     part = lambda i, kind, **m: {"id": i, "type": kind, "members": m}
@@ -144,13 +145,20 @@ def parts(title, seconds, url, picture, icons, name, tag, at, turn, scale, room=
         rect(f"grid{f}", label, "live", x - .0012, 0, x + .0012, 1, fill(f"grid{f}", "2a3580"))
         rect(f"hz{f}", "Text", "live", x + .006, .9 if room else .84, x + .12, .99, part(f"hz{f}_t", UIX + "Text", Content=label, Color=col("7f8fd0"), Size=20., HorizontalAlign="Left", VerticalAlign="Middle"))
     warm, cold = (255, 168, 64), (72, 196, 255)
-    for b in range(BARS):
-        t = b / (BARS - 1)
-        rect(f"bar{b}", "Bar", "live", (b + .18) / BARS, 0, (b + .82) / BARS, .004, fill(f"bar{b}", "".join(f"{round(p + (q - p) * t):02x}" for p, q in zip(warm, cold))))
+    for b in range(bars):
+        t = b / (bars - 1)
+        rect(f"bar{b}", "Bar", "live", (b + .18) / bars, 0, (b + .82) / bars, .004, fill(f"bar{b}", "".join(f"{round(p + (q - p) * t):02x}" for p, q in zip(warm, cold))))
     area("scope", "Oscilloscope", *((24, 16, 976, 220) if room else (740, 400, 976, 572)), fill("scope", "050818"), *([part("scope_k", UIX + "Mask", ShowMaskGraphic=True)] if room else []), part("scope_g", UIX + "GraphicChunkRoot"))
     rect("zero", "Zero", "scope", 0, .496, 1, .504, fill("zero", "2a3580"))
-    over = TALLER / 2 if room else .46
-    rect("wave", "Wave", "scope", .01, .5 - over, .99, .5 + over, part("wave_w", UIX + "RectMesh<FrooxEngine.AudioSourceWaveformMesh>"))
+    over = TALLER / 2
+    if not room:  # a pause keeps the picture. The bars can be held, but this mesh draws whatever comes, silence too: so a little camera looks at it while it sounds, and its last picture is what stays
+        wide, high = 236, 172
+        x, y = ((740 + 976) / 2 - SIZE[0] / 2) * UNIT, ((400 + 572) / 2 - SIZE[1] / 2) * UNIT
+        rect("still", "Kept", "scope", .01, .04, .99, .96, part("still_x", UIX + "RawImage", Texture="@film", InteractionTarget=False))
+        slot("moving", "Moving", "top", part("moving_c", UIX + "Canvas", Size=vec(wide * .98, high * .92), StartingOffset=-470, AcceptRemoteTouch=False, AcceptPhysicalTouch=False), pos=(x, y, -.0012), size=(UNIT,) * 3)
+        rect("zero2", "Zero", "moving", 0, .4957, 1, .5043, fill("zero2", "2a3580"))
+        slot("eye", "Camera for the pause", "top", part("film", "RenderTextureProvider", Size={"x": 694, "y": 474}), part("eye_c", "Camera", RenderTexture="@film", Projection="Perspective", FieldOfView=2 * math.degrees(math.atan(high * .46 * UNIT / .3)), NearClipping=.001, FarClipping=100., Clear="Color", ClearColor=col("050818"), Postprocessing=False, RenderShadows=False, ForwardOnly=True), pos=(x, y, -.3))
+    rect("wave", "Wave", "scope" if room else "moving", *((.01, .5 - over, .99, .5 + over) if room else (0, 0, 1, 1)), part("wave_w", UIX + "RectMesh<FrooxEngine.AudioSourceWaveformMesh>"))
 
     number = lambda i, v, kind="float": part(i, NODE + f"ValueInput<{kind}>", Value=v)
     if not room:
@@ -189,7 +197,12 @@ def parts(title, seconds, url, picture, icons, name, tag, at, turn, scale, room=
 
         slot("loops", "Loop", "top", part("who_r", "FrooxEngine.ProtoFlux.GlobalReference<FrooxEngine.IPlayable>", Reference="@player"), part("who", CORE + "ElementSource<FrooxEngine.IPlayable>", Source="@who_r"),
              part("press_r", "FrooxEngine.ProtoFlux.GlobalReference<FrooxEngine.IButton>", Reference="@loop_b"), part("press", NODE + "FrooxEngine.Interaction.ButtonEvents", Button="@press_r", Pressed="@turn"),
-             part("sounds", NODE + "FrooxEngine.Playback.IsPlaying", Source="@who"), part("silent", NODE + "Operators.NOT_Bool", A="@sounds"), part("is", NODE + "FrooxEngine.Playback.IsLooped", Source="@who"), part("not", NODE + "Operators.NOT_Bool", A="@is"), part("turn", NODE + "FrooxEngine.Playback.SetLoop", Target="@who", Loop="@not"))
+             part("sounds", NODE + "FrooxEngine.Playback.IsPlaying", Source="@who"), part("silent", NODE + "Operators.NOT_Bool", A="@sounds"),
+             part("where", NODE + "FrooxEngine.Playback.NormalizedPosition", Source="@who"), number("first", .0001), number("last", .9999), part("begun", NODE + "Operators.ValueGreaterThan<float>", A="@where", B="@first"), part("open", NODE + "Operators.ValueLessThan<float>", A="@where", B="@last"),
+             part("amid", NODE + "Operators.AND_Bool", A="@begun", B="@open"), part("held", NODE + "Operators.AND_Bool", A="@silent", B="@amid"), part("free", NODE + "Operators.NOT_Bool", A="@held"),  # held: it pauses somewhere in the middle
+             number("fast", QUICK), number("never", 0.), part("quick", NODE + "ValueConditional<float>", Condition="@held", OnTrue="@never", OnFalse="@fast"), part("is", NODE + "FrooxEngine.Playback.IsLooped", Source="@who"), part("not", NODE + "Operators.NOT_Bool", A="@is"), part("turn", NODE + "FrooxEngine.Playback.SetLoop", Target="@who", Loop="@not"))
+        for what, label, node in (("eye", "Camera sees", "sounds"), ("moving", "Wave moves", "free"), ("still", "Wave is kept", "held")):
+            slot(what + "_is", label, "top", part(what + "_d", CORE + "ValueFieldDrive<bool>", Value="@" + node))
         slot("lit", "Loop is on", "top", part("lit_d", CORE + "ValueFieldDrive<bool>", Value="@is"))
 
     # the bars
@@ -199,9 +212,9 @@ def parts(title, seconds, url, picture, icons, name, tag, at, turn, scale, room=
         wires.append((f"list{n}_r", "Reference", f"fft{n}", "FFT"))
     k = 20 / LIVELY
     four = lambda v: vec(v, v, v, v)
-    slot("ears", "Analysers", "top", *ears, number("by", four(k), "float4"), number("up", four(1 - k * math.log10(FULL) + room * ROOM / LIVELY), "float4"), number("quick", QUICK))
-    those = lines()
-    for g in range(0, BARS, 4):
+    slot("ears", "Analysers", "top", *ears, number("by", four(k), "float4"), number("up", four(1 - k * math.log10(FULL) + room * ROOM / LIVELY), "float4"), *([number("quick", QUICK)] if room else []))
+    those = lines(bars)
+    for g in range(0, bars, 4):
         c = []
         for b in range(g, g + 4):
             n, ks, between = those[b]
@@ -217,13 +230,14 @@ def parts(title, seconds, url, picture, icons, name, tag, at, turn, scale, room=
               part(f"un{g}", NODE + "Operators.Unpack_Float4", V=f"@soft{g}")]
         slot(f"group{g}", f"Bars {g + 1}-{g + 4}", "ears", *c)
         for b, axis in zip(range(g, g + 4), "XYZW"):
-            slot(f"drive{b}", f"Bar {b + 1}", f"group{g}", number(f"x{b}", (b + .82) / BARS), part(f"top{b}", NODE + "Operators.Pack_Float2", X=f"@x{b}"), part(f"d{b}", CORE + "ValueFieldDrive<float2>", Value=f"@top{b}"))
+            slot(f"drive{b}", f"Bar {b + 1}", f"group{g}", number(f"x{b}", (b + .82) / bars), part(f"top{b}", NODE + "Operators.Pack_Float2", X=f"@x{b}"), part(f"d{b}", CORE + "ValueFieldDrive<float2>", Value=f"@top{b}"))
             wires.append((f"top{b}", "Y", f"un{g}", axis))
     return {"slots": slots}, wires
 
 
 def build(w, title, seconds, url, picture, icons, name, tag, at, turn, scale=(1, 1, 1), room=False):
     """Puts it into the world. Returns the ids of its parts. room: the analyser, which needs no sound, picture or icons."""
+    bars = ALL if room else BARS
     plan, wires = parts(title, seconds, url, picture, icons, name, tag, at, turn, scale, room)
     kit = relief.Kit(w)
     kit.dress(plan["slots"], {"back_i": relief.PANEL, **dict.fromkeys(("live_i", "scope_i", "slide_i"), relief.SUNK), **dict.fromkeys(("loop_on_i", "knob_i"), relief.PLAIN), **{k + "_off_i": relief.RAISED for k in STATES}})
@@ -241,8 +255,8 @@ def build(w, title, seconds, url, picture, icons, name, tag, at, turn, scale=(1,
     try:
         for slots in (first, *more):
             put_up(slots)
-        drives = [(f"d{b}", f"drive{b}", f"bar{b}_rt", "AnchorMax") for b in range(BARS)]
-        shown = [] if room else [("lit", "loop_on"), *((k + "_is", k + "_off") for k in STATES)]  # what comes and goes
+        drives = [(f"d{b}", f"drive{b}", f"bar{b}_rt", "AnchorMax") for b in range(bars)]
+        shown = [] if room else [("lit", "loop_on"), *((k + "_is", k + "_off") for k in STATES), *((k + "_is", k) for k in ("eye", "moving", "still"))]  # what comes and goes
         # the wires go from field to field, and those have names of their own, which have to be asked for
         want = list(dict.fromkeys([c for _, _, c, _ in [*wires, *drives]]))
         batch = lambda ops: [x["result"] for x in checked(w.call("run_batch", ops=ops))]
@@ -256,8 +270,9 @@ def build(w, title, seconds, url, picture, icons, name, tag, at, turn, scale=(1,
             time.sleep(.05)
         active = [w.call("reflect_get", target=ids[x], path="ActiveSelf_Field")["value"]["$ref"] for _, x in shown]
         put = lambda c, **m: {"tool": "update_component", "args": {"id": c, "members": m}}
-        batch([*(put(ids[a], **{m: {"$ref": field[b][n]["id"]}}) for a, m, b, n in wires), *(put(proxy(h), Drive={"$ref": field[c][m]["id"]}) for h, (_, _, c, m) in zip(homes, drives)), *(put(proxy(h), Drive={"$ref": a}) for h, a in zip(homes[BARS:], active)),
-               {"tool": "edit_list", "args": {"id": ids["board_r"], "member": "Materials", "values": [{"$ref": ids["board_m"]}], "undoable": False}}])
+        batch([*(put(ids[a], **{m: {"$ref": field[b][n]["id"]}}) for a, m, b, n in wires), *(put(proxy(h), Drive={"$ref": field[c][m]["id"]}) for h, (_, _, c, m) in zip(homes, drives)), *(put(proxy(h), Drive={"$ref": a}) for h, a in zip(homes[bars:], active)),
+               {"tool": "edit_list", "args": {"id": ids["board_r"], "member": "Materials", "values": [{"$ref": ids["board_m"]}], "undoable": False}},
+               *([] if room else [{"tool": "edit_list", "args": {"id": ids["eye_c"], "member": "SelectiveRender", "values": [{"$ref": ids["moving"]}], "undoable": False}}])])
         batch([{"tool": "reflect_set", "args": {"target": ids["wave_w"], "path": f"Mesh.{path}", "value": v}} for path, v in (  # a thing within a component
             ("Source.Target", {"$ref": ids["player"]}), ("Width.Value", 3.), ("Points.Value", 400), ("HistoryLength.Value", .02), ("Color.Value", {"baseColor": {"r": .35, "g": .85, "b": 1, "a": 1}, "profile": "sRGB"}))])
     except Exception:
@@ -272,7 +287,7 @@ def pieces(slots, most=1500):
     out, n = [[]], 0
     for s in slots:
         size = 1 + len(s["components"])
-        if n + size > most and s["id"].startswith("group"):  # the bars: they need only what stands already
+        if n + size > most and s["id"].startswith(("group", "bar")):  # the bars: they need only what stands already
             out.append([])
             n = 0
         out[-1].append(s)

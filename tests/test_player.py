@@ -34,15 +34,16 @@ assert len(names) == len(set(names)) and plan["slots"][0]["persistent"], [n for 
 def refs(v): return [v[1:]] if isinstance(v, str) and v.startswith("@") else [r for x in (v.values() if isinstance(v, dict) else v if isinstance(v, list) else ()) for r in refs(x)]
 missing = {r for s in plan["slots"] for r in refs({"p": s.get("parent", ""), "c": s["components"]})} - set(names); assert not missing, missing
 assert all(a in comps and b in comps for a, _, b, _ in wires) and all((P.SIGNS / f"{k}.png").exists() for k in P.ICONS)
-assert [comps[k]["members"]["OnPress"] for k in ("play_a", "pause_a", "stop_a")] == ["Resume", "Pause", "Stop"] and len(names) < 2600, len(names)
+assert [comps[k]["members"]["OnPress"] for k in ("play_a", "pause_a", "stop_a")] == ["Resume", "Pause", "Stop"] and len(names) < 2700, len(names)
 
 
 comps_ = comps; plan, wires = P.parts("Всё вокруг", 0, "", "", {}, "Soul Analyser", "room", [0, 0, 0], [0, 0, 0, 1], (1, 1, 1), True)  # the analyser of the room: an ear in place of the player, nothing to press but ✕
 comps = {c["id"]: c for s in plan["slots"] for c in s["components"]}; names = [s["id"] for s in plan["slots"]] + list(comps); assert len(names) == len(set(names))
 missing = {r for s in plan["slots"] for r in refs({"p": s.get("parent", ""), "c": s["components"]})} - set(names); assert not missing, missing
-assert all(a in comps and b in comps for a, _, b, _ in wires) and comps["player"]["type"] == "AudioListener" and not {"out", "clip", "play_b", "track"} & set(names) and "shut_b" in comps and sum(n.startswith("bar") and n.endswith("_i") for n in names) == P.BARS
+assert all(a in comps and b in comps for a, _, b, _ in wires) and comps["player"]["type"] == "AudioListener" and not {"out", "clip", "play_b", "track"} & set(names) and "shut_b" in comps and sum(n.startswith("bar") and n.endswith("_i") for n in names) == P.ALL == len(P.lines(P.ALL)) and all(sum(1 + len(s["components"]) for s in x) < 2000 for x in P.pieces(plan["slots"]))
 plan, wires = P.parts("Ля", 2.5, "u", "p", {k: k for k in P.ICONS}, "Soul Player", "made:x", [0, 0, 0], [0, 0, 0, 1], (1, 1, 1))
 assert comps_["play_d"]["members"]["Value"] == "@sounds" and comps_["pause_d"]["members"]["Value"] == "@silent", "the button that has nothing to do is grey"
+assert comps_["quick"]["members"] == {"Condition": "@held", "OnTrue": "@never", "OnFalse": "@fast"} and [comps_[k + "_d"]["members"]["Value"] for k in ("eye", "moving", "still")] == ["@sounds", "@free", "@held"] and "eye_c" not in comps, "a pause keeps the picture"
 
 parts_ = P.pieces(plan["slots"]); assert len(parts_) > 1 and sum(parts_, []) == plan["slots"] and all(sum(1 + len(s["components"]) for s in x) < 2000 for x in parts_); there = set()
 for x in parts_: there |= {s["id"] for s in x} | {c["id"] for s in x for c in s["components"]}; assert not {r for s in x for r in refs({"p": s.get("parent", ""), "c": s["components"]})} - there, "nothing refers to what comes later"

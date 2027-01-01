@@ -533,8 +533,8 @@ def build(w, real=True, ears=False, dish=False, lang=None, chatty=True, sees=Tru
         add(sid, sid + "_rt", "FrooxEngine.UIX.RectTransform", AnchorMin=vec((x0, y0)), AnchorMax=vec((x1, y1)))
         return sid
 
-    def text(sid, parent, content, color, size, null=None, align="Center", up="Middle"):
-        rect(sid + "_s", "Text", parent, .03, .06, .97, .94)
+    def text(sid, parent, content, color, size, null=None, align="Center", up="Middle", gap=(.03, .06)):
+        rect(sid + "_s", "Text", parent, gap[0], gap[1], 1 - gap[0], 1 - gap[1])
         m = dict(Content=content, Color=color, Size=float(size), HorizontalAlign=align, VerticalAlign=up,
                  HorizontalAutoSize=True, VerticalAutoSize=True, AutoSizeMin=12.0, AutoSizeMax=float(size))
         if null:
@@ -564,23 +564,34 @@ def build(w, real=True, ears=False, dish=False, lang=None, chatty=True, sees=Tru
         bubble = canvas("bub", "Bubble", (1.08, .92, -.25), 1100, 1500, -700, "side", 28, .001)  # on her right as one looks at her, as tall as she is
     else:
         bubble = canvas("bub", "Bubble", (0, .72, 0), 1100, 1500, -700, unit=.0006)
+    def rim(sid):
+        """The walls of a deep window, over what is in it: the text goes under its edge."""
+        rect(sid + "_rim", "Rim", sid, 0, 0, 1, 1)
+        add(sid + "_rim", sid + "_rg", "FrooxEngine.UIX.GraphicChunkRoot")  # else Resonite draws all letters last
+        add(sid + "_rim", sid + "_ri", "FrooxEngine.UIX.Image", Tint=col("4a5cc0"), InteractionTarget=False)
+
     backing("bub", 1100, 1500)
-    rect("asked", "Message to her", bubble, .03, .8, .9, .985)  # above: what she was asked, below: her answer
-    text("asked_t", "asked", "", col("99ccff"), 46, align="Left", up="Top")
-    rect("words", "Words", bubble, .03, .1, .97, .79)
+    rect("asked", "Message to her", bubble, .03, .802, .893, .985)
+    add("asked", "asked_i", "FrooxEngine.UIX.Image", Tint=col("0a0f2a"))  # above: what she was asked, below: her answer
+    text("asked_t", "asked", "", col("99ccff"), 46, align="Left", up="Top", gap=(40 / 949, 26 / 274))  # its rows begin above those of the answer
+    rim("asked")
+    rect("hole", "Window", bubble, .03, .1, .97, .79)
+    wall = relief.WALL
+    rect("words", "Words", "hole", wall / 1034, wall / 1035, 1 - wall / 1034, 1 - wall / 1035)  # between its walls
     add("words", "words_i", "FrooxEngine.UIX.Image", Tint=col("ffffff"))  # the window, white like paper; what sticks out of it is hidden, see scroll.py
     add("words", "words_m", "FrooxEngine.UIX.Mask", ShowMaskGraphic=True)
     rect("sheet", "Sheet", "words", 0, 0, 1, 1)
     add("sheet", "sheet_v", "FrooxEngine.UIX.ScrollRect", VerticalAlign="Top")
     add("sheet", "sheet_f", "FrooxEngine.UIX.ContentSizeFitter", VerticalFit="PreferredSize")
-    add("sheet", "sheet_l", "FrooxEngine.UIX.VerticalLayout", ForceExpandHeight=False, VerticalAlign="Top", PaddingTop=20.0, PaddingBottom=30.0, PaddingLeft=30.0, PaddingRight=30.0)
+    add("sheet", "sheet_l", "FrooxEngine.UIX.VerticalLayout", ForceExpandHeight=False, VerticalAlign="Top", PaddingTop=12.0, PaddingBottom=30.0, PaddingLeft=40. - wall, PaddingRight=40. - wall)
     rect("answer", "Text", "sheet", 0, 0, 1, 1)
     font.build(add, "answer")
     add("answer", "bubble", "FrooxEngine.UIX.Text", Font="@fonts", Content="...", Color=col("050505"), Size=float(font.SIZE), HorizontalAlign="Left", VerticalAlign="Top", HorizontalAutoSize=False, VerticalAutoSize=False)
+    rim("hole")
     for sid, x0, x1, t, size in (("back", .03, .15, "◀", 56), ("number", .16, .35, "1/1", 50), (f"k{FIRST}", .36, .58, STARTS, 46), (f"k{HOLD}", .595, .83, HOLDS, 46), ("forth", .845, .97, "▶", 56)):
         rect(sid, {f"k{HOLD}": "Pause", f"k{FIRST}": "From the start"}.get(sid) or sid.capitalize(), bubble, x0, .015, x1, .085)
         text(f"{sid}_t", sid, t, col("fff2e0"), size)
-    rect("close", "Close", bubble, .91, .93, .985, .985)
+    rect("close", "Close", bubble, .905, .937, .97, .985)
     text("close_t", "close", "✕", col("fff2e0"), 46)
     for sid in ("back", "forth", "close", f"k{HOLD}", f"k{FIRST}"):
         add(sid, f"{sid}_i", "FrooxEngine.UIX.Image", Tint=col("b03a44" if sid == "close" else "2a3580"))
@@ -605,7 +616,8 @@ def build(w, real=True, ears=False, dish=False, lang=None, chatty=True, sees=Tru
     add("field", "f_im", "FrooxEngine.UIX.Image", Tint=col("f4ead8"))
     add("field", "f_bt", "FrooxEngine.UIX.Button")
     add("field", "f_tf", "FrooxEngine.UIX.TextField")
-    text("msg", "field", None, col("10163a"), 44, plate.HINT, "Left")
+    text("msg", "field", None, col("10163a"), 44, plate.HINT, "Left", gap=(.045, .1))
+    rim("field")
     buttons = [(LABELS[SEND], SEND, .78, y0, .97, y1, "d2481c")]
     if ears:
         y0, y1 = rows(201, 130)
@@ -651,7 +663,7 @@ def build(w, real=True, ears=False, dish=False, lang=None, chatty=True, sees=Tru
         slot("little", "Front small", base, scale=slots[[s["id"] for s in slots].index("side")]["scale"].values(), turn=180)
         mini.build(vec, col, slot, add, painted, "little")
     names = [c["id"] for s in slots for c in s["components"]]
-    kit.dress(slots, {**{i: relief.PLAIN for i in names if i.endswith(("_fi", "_vi"))}, **{f"{i}_im": relief.PANEL for i in ("bub", "pan", "metrics_c", "sign_c")}, "words_i": relief.SUNK, "f_im": relief.SUNK})
+    kit.dress(slots, {**{i: relief.PLAIN for i in names if i.endswith(("_fi", "_vi"))}, **{f"{i}_im": relief.PANEL for i in ("bub", "pan", "metrics_c", "sign_c")}, **dict.fromkeys(("asked_i", "f_im"), relief.PANEL), "words_i": relief.PLAIN, **{f"{i}_ri": relief.RIM for i in ("asked", "hole", "field")}})
     r = w.call("bulk_build", spec={"slots": slots}, undoable=False)
     ids = r["ids"]
     if r.get("memberErrors"):

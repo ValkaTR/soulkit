@@ -11,8 +11,9 @@ from trouble import trouble
 
 SIGNS = pathlib.Path(__file__).with_name("signs")
 SIDE, EDGE = 256, 96                       # pixels: of a picture, and of its corners
-RAISED, SUNK, PLAIN, PANEL = "raised", "sunk", "plain", "panel"
-LOOKS = {RAISED: ("raised", 28), SUNK: ("sunk", 28), PLAIN: ("plain", 28), PANEL: ("plain", 44)}  # (the picture, how large its corners are in units of the canvas)
+RAISED, SUNK, PLAIN, PANEL, RIM = "raised", "sunk", "plain", "panel", "rim"
+LOOKS = {RAISED: ("raised", 28), SUNK: ("sunk", 28), PLAIN: ("plain", 28), PANEL: ("plain", 44), RIM: ("rim", 42)}  # (the picture, how large its corners are in units of the canvas)
+WALL = 42 * 30 / EDGE                      # how wide the walls of a rim are, in units of the canvas
 ROUND = 54 / EDGE                          # the part of a corner that is round
 FACETS = 1                                 # how many flat facets lead over an edge
 TURNS = np.linspace(0, math.pi / 2, 3)     # where the facets of the outline look in a quarter: side, one for the corner, side
@@ -34,6 +35,10 @@ def draw(kind):
     elif kind == "sunk":
         face, cut = np.ones_like(deep), np.where(up > 0, .74 - .30 * up, .74 - .18 * up)
         part = np.clip(deep - 15, 0, 1) * (1 - .22 * np.clip(1 - (deep - 15) / 30, 0, 1) * np.clip(up + .4, 0, 1))  # and a short shadow falls in
+    elif kind == "rim":  # the walls of a deep window, and the shadow they throw; lies over the text, which goes under it
+        wall = np.clip(deep - 30, 0, 1)
+        shade = .8 * np.clip(1 - (deep - 30) / 52, 0, 1) ** 1.4 * np.clip(.35 + up, 0, 1)
+        return np.where(up > 0, .62 - .42 * up, .62 - .38 * up) * (1 - wall), alpha * ((1 - wall) + wall * shade)
     else:
         face, cut, part = np.ones_like(deep), 1, 1
     return np.clip(face * part + cut * (1 - part), 0, 1), alpha

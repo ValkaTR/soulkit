@@ -14,9 +14,10 @@ volume = (a * np.cross(b, c)).sum() / 6; assert .96 < volume / (930 * 400 * 44) 
 data = relief.meshx(p, n, f); assert data.startswith(b"\x05MeshX\x08\0\0\0\x01\0\0\0") and len(data) < 30000 and data.endswith(f.astype("<i4").tobytes())
 
 with tempfile.TemporaryDirectory() as d:
-    for kind in ("raised", "sunk", "plain"):
+    for kind in ("raised", "sunk", "plain", "rim"):
         x = pathlib.Path(d) / f"{kind}.png"; relief.save(kind, x); assert x.read_bytes() == (relief.SIGNS / f"{kind}.png").read_bytes(), "python relief.py was forgotten"
 mid = relief.SIDE // 2; g = {k: relief.draw(k)[0][:, mid] for k in ("raised", "sunk")}
+rim = relief.draw("rim"); assert rim[1][mid, mid] == 0 and rim[1][10, mid] == 1 and rim[0][10, mid] < rim[0][-10, mid] and rim[1][40, mid] > .3 > rim[1][-40, mid], "the middle is open, the upper wall is dark and throws a shadow"
 assert g["raised"][8] > g["raised"][mid] > g["raised"][-8] and g["sunk"][8] < g["sunk"][-8] <= g["sunk"][mid] and relief.draw("plain")[1][0, 0] == 0
 
 I = relief.UIX + "Image"; brought = []

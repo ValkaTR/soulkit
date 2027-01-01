@@ -10,7 +10,7 @@ SWITCH = "/шрифт", "/font"  # typed in the console
 HERE = pathlib.Path(__file__).resolve().parent / "fonts"
 FONTS = ("DejaVu Serif", "DejaVuSerif.ttf"), ("DejaVu Serif, жирный", "DejaVuSerif-Bold.ttf"), ("Computer Modern, как в LaTeX", "cmunrm.otf"), ("обычный шрифт Resonite", None)
 USUAL, SIZE, SMALLEST, LARGEST = 1, 56, 30, 100  # the bold one, for thin strokes turn grey a few steps away; units of the canvas, 1100 of which are the width of the panel
-WIDTH = 974  # of a row, in the same units
+WIDTH = 954  # of a row, in the same units
 SPARE = ("fcff04f4bec2b3636f05ed894dc1f9a752c4cb587ee49857ec7a82abaf6ca016.ttf", "8c1dc004996029f804283dd398ca2a05d4d33ebcba5c0d25ea13fd2026572279.ttf",
          "4cac521169034ddd416c6deffe2eb16234863761837df677a910697ec5babd25.ttf", "b4a1dfdbfa13b4755e5eac20cb25c1d17ed5a745ceb89639595e8cf45a2b1e07.ttf",
          "cd07743a4c93d8da929afdd28c1d368f11da478a1093146a13610081c2a58440.ttf", "bcda0bcc22bab28ea4fedae800bfbf9ec76d71cc3b9f851779a35b7e438a839d.otf",
