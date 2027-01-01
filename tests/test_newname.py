@@ -39,7 +39,7 @@ w = J.naming.hears(host, "Your new name is Cloudy!"); assert w[0] == "ask" and "
 # the whole way, through the program
 L = live.Life.__new__(live.Life); L.flesh, L.selves, L.isk, L.eyes, L.ids, told, seen = me, {"ru": I, "en": J}, I, types.SimpleNamespace(ids={"brand_t": "B"}), {"tag_text": "T"}, [], {}
 L.minds = lambda: [I, J]; L.know = lambda: None; L.tell = lambda t, **k: told.append(t); L.w = types.SimpleNamespace(set=lambda id, **k: seen.update({id: k}))
-assert L.christen(console_, said) and L.christen(console_, "Да!") and told[-1] == "Готово, теперь я Облачко!" and seen == {"T": {"Text": "OblachkoAI"}, "B": {"Text": "OBLACHKO"}} and not L.christen(console_, "да")
+assert L.christen(console_, said) and L.christen(console_, "Да!") and told[-1] == "Готово, теперь я Облачко!" and seen == {"T": {"Text": live.outfit.coloured("OblachkoAI")}, "B": {"Text": "OBLACHKO"}} and not L.christen(console_, "да")
 assert (me.name, me.cases[4], me.latin, me.tag, me.stem) == ("Облачко", "Облачком", "Oblachko", "OblachkoAI", "Pipka") and (en.name, en.latin, en.tag) == ("Oblachko", "Oblachko", "OblachkoAI")
 soul = me.soul(); assert soul.startswith("# Облачко\n\nТы Облачко (полное имя OblachkoAI). У Облачка есть пипка на носу.") and "Раньше тебя звали Пипка:" in soul and "потому" not in soul and "You are Oblachko." in en.soul() and "called Pipka:" in en.soul()
 assert me.line("greeting", "") == "Привет! Я Облачко." and me.line("boops", []) == ["Ой, Облачко бупнули!"] and en.line("greeting", "") == "Hi! I'm Oblachko." and "Пипка" in me.get("also") and "Облачко" in en.get("also")

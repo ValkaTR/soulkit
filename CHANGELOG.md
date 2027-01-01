@@ -2,7 +2,9 @@
 
 ## Not yet a version: on the way to 1.1
 
-- `./service_on.sh`, `./service_off.sh`: the service set up, started and switched on for every start of the computer, or stopped and switched off.
+- The sign above the head: DejaVu Sans Mono, twice as large, in two colours (`"tag_colors"` in `character.json`). Things a character wears, from `characters/<id>/worn/` (`outfit.py`).
+- `./start.sh` sets up a user service if there is none (without systemd, or with `"as_service": false`, the character lives in the window as before). `./stop.sh` and «[выключить искина]» under F4 switch it off. Services are called `soulkitx_<folder>`; older ones are renamed at the next start, and `"autostart"` in the configuration is no longer needed. `./service_on.sh`, `./service_off.sh`: whether it wakes with the computer.
+- The inventory also answers to «хранилище», «банк предметов», "storage", "item bank".
 - The plate takes the outermost thing that can be grabbed, and nothing that is hidden inside it: a launcher was kept as the sound of its rocket. «Put it away» (`away` of the inventory) destroys a copy the character took out, and only such a copy.
 - `./update.sh [look]`: the update from a terminal; a service is stopped for it and started again.
 - Russian: a he who is a mouse says «мыш» (`manly.py`); what he writes of himself, and what the program tells him, has the endings of a he.

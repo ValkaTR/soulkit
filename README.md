@@ -276,13 +276,20 @@ Version 1.0 itself has no such button yet. Bring it to the newest version once b
 <a name="as-a-service"></a>
 ## As a service
 
-Normally the character lives as long as the terminal window is open. As a service it lives in the background: you may close the window, and after the computer starts and you log in, it wakes up by itself.
+The character lives as a service, in the background, and the console is only a window to it.
 
-    ./start.sh service install
+    ./start.sh          wakes it if it sleeps, and opens the console
+    ./stop.sh           switches it off: first the diary, then sleep
+    ./service_on.sh     it wakes by itself, with the computer
+    ./service_off.sh    it does not, only by ./start.sh
 
-From then on `./start.sh` is the door: if the service runs, its console opens; if it is off, it starts first. **Ctrl+C closes only the window**, the character stays awake. Good night is `/sleep`. Without a service `./start.sh` wakes the character in the window, as before.
+**Ctrl+C closes only the window**, the character lives on. From the console it is switched off with F4 › **[выключить искина]** (switch the AI off) › да (yes). `service_on.sh` and `service_off.sh` wake nobody and put nobody to sleep, they only change what happens with the computer; if there is no service yet, they set it up.
 
-The easiest way is two files: `./service_on.sh` sets the service up, wakes the character and keeps waking it with the computer, `./service_off.sh` sends it to sleep and stops doing so.
+The service is called after the folder: `~/soulkitx` is `soulkitx.service`, `~/kot` is `soulkitx_kot.service`. So this works, too: `systemctl --user status soulkitx_kot`. An older service with another name is renamed by itself when the character is started next.
+
+On a computer without systemd the character lives in the window, and Ctrl+C switches it off. To have it like that with systemd: `"as_service": false` in `config.json`, and take the service away.
+
+The rest:
 
 | In the terminal | In the character's console | What happens |
 |---|---|---|
@@ -295,7 +302,7 @@ The easiest way is two files: `./service_on.sh` sets the service up, wakes the c
 | `./start.sh service on`, `off` | `/service on`, `off` | whether it wakes up with the computer |
 | `./start.sh service log` | `/service log` | the last lines, if something is wrong |
 
-`./setup.sh` asks about it, too. No administrator's password is needed: it is a service of your user (systemd), its file lies in `~/.config/systemd/user`. Every folder of SoulKITx has its own. To let it run while nobody is logged in: `loginctl enable-linger`. Moving the folder? `service remove` first, then move it, then `service install` again.
+`./setup.sh` asks, too, whether it shall wake with the computer. No administrator's password is needed: it is a service of your user (systemd), its file lies in `~/.config/systemd/user`. Every folder of SoulKITx has its own. To let it run while nobody is logged in: `loginctl enable-linger`. Moving the folder? `service remove` first, then move it, then `service install` again.
 
 ## What it reads before it answers
 

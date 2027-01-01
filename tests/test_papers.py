@@ -148,4 +148,9 @@ except OSError: pass
 out = data.decode(errors="ignore"); assert not plan and "РЕДАКТОР" in out and (home / "soul.md").read_text() == "# Душа\nмышка\nиз редактора\n", (len(plan), re.sub(r"\x1b(?:\[[0-?]*[ -/]*[@-~]|[78])", "", out)[:2500])
 assert "пока писали" in out[out.index("РЕДАКТОР"):] and out.rindex("\x1b[?25h") > out.rindex("\x1b[?25l") and termios.tcgetattr(slave)[3] == was, out[-900:]
 assert papers.editor(pathlib.Path("/x/a.md"), 5) is None or papers.editor(pathlib.Path("/x/a.md"), 5)[-1] == "/x/a.md"
-shutil.rmtree(home); print("PAPERS OK")
+shutil.rmtree(home); # «[выключить искина]»: last on the first page, and only after a yes
+went = []; D = papers.Desk([home], lambda job: job(), None, None, None, lambda: went.append(1) or "сначала дневник, потом сон"); D.at = len(D.rows) - 1; assert D.rows[-1].text == "[выключить искина]"
+D.feed(ENTER.encode()); assert [r.text for r in D.rows] == ["нет", "да"] and D.at == 0; D.feed(ENTER.encode()); assert not went and not D.trail and "ничего" in D.said, "one Enter too many does nothing"
+D.feed(ENTER.encode()); D.feed("д".encode()); assert went == [1] and "дневник" in D.said; D.feed(ENTER.encode()); D.feed(b"n"); D.feed(ENTER.encode()); D.feed(b"\x1b[B"); D.feed(ENTER.encode()); assert went == [1, 1]
+D.feed("д".encode()); assert went == [1, 1] and "[выключить искина]" not in [r.text for r in papers.Desk([home], None, None, None).rows]
+print("PAPERS OK")

@@ -11,8 +11,8 @@ from trouble import trouble
 NAME, FOLDER = "inventory", "myobjectbank"
 MOST, HEAVY, ALL = 200, 100_000_000, 4_000_000_000  # things; bytes of one; bytes of all
 REACH, DOWN, PATIENCE = .8, .35, 50_000  # metres before whoever asked, and below their eyes; milliseconds for packing
-CALLED = re.compile(r"инвентар|\bсохрани|\bсохранить|\bсохранишь|\bоставь (?:это |её |его )?себе|\bзабери\b|возьми (?:это |её |его )?себе|\bприбереги|\bположи\b.{0,20}\bсебе|\bполк[аеиу]\b|\bдостань|\bдостать|\bдостанешь|\bвытащи|\bверни мо|\bзагрузи|\bзаспавни|\bотдай|\bвыложи|\bвыброси|\bубери\b|\bубрать\b|\bспрячь|\bчто у тебя (?:есть|там|лежит)|\binventor|\bsave\b|\bkeep (?:it|this|that)\b|\bstore\b|\btake (?:it |this |that )?out\b|\bbring back|\bgive .{0,20}back|\bload\b|\bspawn (?:me |us )?(?:a|an|the|my)\b|\bput .{0,20}away\b|\bremove\b|\bthrow .{0,20}away\b|\bwhat do you have", re.I)
-SAVES = re.compile(r"\bсохран|\bоставь\b|\bзабери\b|\bвозьми\b|\bприбереги|\bположи\b|\bsave\b|\bkeep\b|\bstore\b|\bput\b", re.I)
+CALLED = re.compile(r"инвентар|хранилищ|\bбанк\w* (?:предмет|вещ)|\bсундук|\bрюкзак|\bсохрани|\bсохранить|\bсохранишь|\bоставь (?:это |её |его )?себе|\bзабери\b|возьми (?:это |её |его )?себе|\bприбереги|\bположи\b.{0,20}\bсебе|\bполк[аеиу]\b|\bдостань|\bдостать|\bдостанешь|\bвытащи|\bверни мо|\bзагрузи|\bзаспавни|\bотдай|\bвыложи|\bвыброси|\bубери\b|\bубрать\b|\bспрячь|\bчто у тебя (?:есть|там|лежит)|\binventor|\bstorage\b|\bitem bank|\bbackpack|\bsave\b|\bkeep (?:it|this|that)\b|\bstore\b|\btake (?:it |this |that )?out\b|\bbring back|\bgive .{0,20}back|\bload\b|\bspawn (?:me |us )?(?:a|an|the|my)\b|\bput .{0,20}away\b|\bremove\b|\bthrow .{0,20}away\b|\bwhat do you have", re.I)
+SAVES = re.compile(r"\bсохран|\b(?:убери|закинь|спрячь)\b.{0,20} (?:в|к себе в) |\bоставь\b|\bзабери\b|\bвозьми\b|\bприбереги|\bположи\b|\bsave\b|\bkeep\b|\bstore\b|\bput\b", re.I)
 
 
 def called(text):
@@ -21,7 +21,7 @@ def called(text):
 
 
 def tool():
-    return NAME, ("Твой инвентарь: вещи из Resonite, которые ты хранишь. save: сохранить то, что сейчас лежит на твоей тарелке; load: достать вещь, копия появится перед тем, кто просит; away: убрать из мира копию, которую доставали; list: что у тебя есть; delete: выбросить насовсем, только если прямо просят. "
+    return NAME, ("Твой инвентарь, он же хранилище или банк предметов: вещи из Resonite, которые ты хранишь. save: сохранить то, что сейчас лежит на твоей тарелке; load: достать вещь, копия появится перед тем, кто просит; away: убрать из мира копию, которую доставали; list: что у тебя есть; delete: выбросить насовсем, только если прямо просят. "
                   "Сделано лишь то, о чём инструмент ответил «Готово»."), {
         "type": "object", "properties": {"do": {"type": "string", "enum": ["save", "load", "away", "list", "delete"]},
                                          "name": {"type": "string", "description": "Название вещи. Для save: как её назвал человек, иначе пусто"}}, "required": ["do"]}

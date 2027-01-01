@@ -11,7 +11,7 @@
 
 What it mends by itself: Resonite is not there, does not answer, does not open his Home, has lost his sound device. When that fails again and again, or the graphics driver does not answer (after an upgrade, for example), it restarts the computer, but at most once in six hours.
 The host can also write to him in the Contacts tab of Resonite, see contact.py.
-"autostart" in config.json names the user service that wakes the character with the computer.
+The user service the character lives in, and that wakes it with the computer, is found by service.py.
 
   keeper.py CHARACTER status | respawn | restart | update | "update all" | "auto on" | "auto off" | reboot | poweroff | on | off | autostart on | autostart off | sleep | wake     by hand, also while the character sleeps"""
 import datetime, json, math, os, pathlib, re, subprocess, sys, threading, time
@@ -110,9 +110,16 @@ def state(home):
         return {}
 
 
+def unit(cfg):
+    """The user service this character lives in, or None."""
+    import service as those
+    s = those.Service(cfg, "")
+    return s.name if s.there() else cfg.get("autostart")
+
+
 def autostart(cfg, on=None):
     """Whether the character wakes with the computer; on: from now on. Returns what to say."""
-    name = cfg.get("autostart")
+    name = unit(cfg)
     if not name:
         return "для этого персонажа автозапуска нет"
     if on is not None and (p := service("enable" if on else "disable", name)).returncode:
@@ -363,7 +370,7 @@ class Keeper(threading.Thread):
 
     def wakes_again(self):
         """Whether he comes back by himself after a restart of the computer."""
-        return bool(self.cfg.get("autostart")) and service("-q", "is-enabled", self.cfg["autostart"]).returncode == 0
+        return bool(name := unit(self.cfg)) and service("-q", "is-enabled", name).returncode == 0
 
     def beside(self, user):
         """Whether this person stands in the very world he is in."""
@@ -809,7 +816,7 @@ class Keeper(threading.Thread):
 def main(who, what, how=""):
     import character
     home = character.Character(who).home
-    cfg, live = character.settings(home), lambda: service("-q", "is-active", cfg["autostart"]).returncode == 0
+    cfg, live = character.settings(home), lambda: bool(name := unit(cfg)) and service("-q", "is-active", name).returncode == 0
     if what == "autostart":
         return print("автозапуск", autostart(cfg, {"on": True, "off": False}.get(how)))
     if what in ("sleep", "wake"):
@@ -817,7 +824,7 @@ def main(who, what, how=""):
         if what == "wake" and live():  # asleep since good night, with his keeper awake
             order(home, what)
             return print("готово")
-        p = service("stop" if what == "sleep" else "start", cfg["autostart"], limit=300)
+        p = service("stop" if what == "sleep" else "start", unit(cfg) or "", limit=300)
         return print("готово" if not p.returncode else p.stderr.strip())
     unit = cfg["resonite"].get("service", "avatar-resonite")
     if what == "status":

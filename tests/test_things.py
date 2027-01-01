@@ -42,6 +42,8 @@ was = T.out; T.out = []; assert "такой сейчас нет" in use("away");
 assert use("away", "Лампа", K).startswith("Ошибка") and use("away", "чайник", K).startswith("Готово") and w.done[-1] == ("destroy", {"id": "NEW"}) and len(T.out) == n - 1 and len(files()) == 3
 w.at = "Root/User Kot (ID1)/Hand/Holder/Лампа"; assert "отпустить" in use("away") and w.done[-1][0] == "stat"; w.at = "Root/Лампа"
 w.gone = True; assert "уже нет" in use("away") and len(T.out) == n - 2; w.gone = False; assert use("away").startswith("Готово: копии «Лампа»") and len(T.out) == n - 3
+for t in ("что у тебя в хранилище?", "закинь в банк предметов", "положи в сундук", "what is in your storage?"): assert things.called(t), t
+assert things.SAVES.search("убери это в хранилище") and not things.SAVES.search("убери её обратно") and things.called("убери это в хранилище")
 for t in ("убери её обратно", "put it away"): assert things.called(t), t
 # a picture on the turntable is made small there: its own size is kept
 P.table = types.SimpleNamespace(on={"id": "ID1", "was": {"global": {"scale": {"x": 9, "y": 9, "z": 9}, "rotation": {"x": 0, "y": 0, "z": 0, "w": 1}}}}); use("save", "картина"); assert T.load()[-1]["scale"]["x"] == 9; P.table = None

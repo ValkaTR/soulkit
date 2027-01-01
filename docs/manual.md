@@ -179,7 +179,9 @@ There is a Russian Шорох (`characters/shoroh_ru`) and an English one (`char
 | `hearing/server.py`, `hearing/try.py` | her hearing, GigaAM v4 or Whisper: speech to text, and trying it without her |
 | `service.py` | the character as a service of the user: set up, take away, start, stop; what `./start.sh` does without options |
 | `manly.py` | the Russian of a he: «мыш» instead of «мышь», and the right endings where a mind or a text of the program forgets that it is a he |
-| `service_on.sh`, `service_off.sh` | the character as a service, now and with every start of the computer, or neither (`service.py switch on \| off`) |
+| `stop.sh` | switches the character off, after the diary (`service.py end`); so does «[выключить искина]» under F4 |
+| `service_on.sh`, `service_off.sh` | whether the character wakes with the computer; sets the service up if there is none, starts and stops nothing (`service.py switch on \| off`) |
+| `outfit.py` | what a character always wears: the name above the head in two colours (`"tag_colors": ["#ffb020", "#ff5a3c"]` in `character.json`) and things on the body, like a watch: `worn/worn.json` and its `.resonitepackage` files in the character's folder, closed to git; the file explains the format |
 | `update.sh` | the newest engine from a terminal (`service.py update`, which uses `renew.py`) |
 | `context.py` | `./show_context.sh`: all that her mind reads before an answer, put together by the real code on a copy of her files, and caught before it reaches the mind; with words of yours it goes on and shows thoughts, tools and answer |
 | `caretaker.py` | started by `start.sh`: starts `live.py`, and after good night waits until somebody wakes her. Only with `"caretaker": true` in `config.json` (off for now) it also starts it again if the program breaks, and then only in the terminal |

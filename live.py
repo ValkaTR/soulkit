@@ -7,7 +7,7 @@ Without Resonite (with the McpLink mod), or with --console, she lives in the ter
 She can only chat: nothing said to her is ever run as a command.
 """
 import argparse, contextlib, datetime, json, math, os, pathlib, queue, random, re, signal, subprocess, sys, threading, time, traceback, types, urllib.error, urllib.request
-import afk, album, around, avatar, bedside, blank, board, body, calculator, care, caretaker, character, chat, circle, compass, console, contact, crowd, epic, errand, eyes, facts, flash, font, forget, formula, friends, gaze, gear, grim, growth, hands, hologram, homeworld, keeper, letters, lids, listen, master, messenger, metrics, mind, mini, models, mouth, musicbox, names, orders, pages, places, rights, roam, service, papers, people, plate, plot, reminders, renew, settings, showing, slips, steps, sulk, teacher, teleport, things, together, tongue, trail, translator, turntable, wakes, wiki, junk, presence
+import afk, album, around, avatar, bedside, blank, board, body, calculator, care, caretaker, character, chat, circle, compass, console, contact, crowd, epic, errand, eyes, facts, flash, font, forget, formula, friends, gaze, gear, grim, growth, hands, hologram, homeworld, keeper, letters, lids, listen, master, messenger, metrics, mind, mini, models, mouth, musicbox, names, orders, outfit, pages, places, rights, roam, service, papers, people, plate, plot, reminders, renew, settings, showing, slips, steps, sulk, teacher, teleport, things, together, tongue, trail, translator, turntable, wakes, wiki, junk, presence
 from trouble import trouble
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -832,6 +832,13 @@ class Life:
             self.font.wear(w, self.ids)
         except Exception as e:  # then her answers are in the usual letters
             trouble("шрифт ответа:", e)
+        if "tag_text" in self.ids and not real:
+            try:
+                outfit.sign(w, self.ids["tag"], self.ids["tag_text"], self.flesh.tag, self.flesh.get("tag_colors"))
+            except Exception as e:  # then her name is in the usual letters
+                trouble("табличка с именем:", e)
+        if self.body:
+            outfit.Outfit(w, self.body, self.flesh, real, lambda: not self.asleep).start()
         self.mini = mini.Mini(w, self.ids) if "mini" in self.ids else None
         self.metrics = metrics.View(w, self.ids, isk.cfg) if "metrics" in self.ids else None
         self.reach, self.whispering, self.hushed = VOICE, None, False
@@ -3741,7 +3748,7 @@ class Life:
         self.know()
         for ids, part, text in ((self.ids, "tag_text", me.tag), (self.eyes and self.eyes.ids or {}, "brand_t", me.latin.upper())):
             if part in ids:
-                self.w.set(ids[part], Text=text)
+                self.w.set(ids[part], Text=outfit.coloured(text, self.flesh.get("tag_colors")) if part == "tag_text" else text)
         print(f"имя: теперь {me.name} ({me.tag}). Вернуть прежнее: /имя назад", flush=True)
         self.tell(f"Готово, теперь я {character.me.name}!")
 
@@ -4560,7 +4567,8 @@ class House:
         def send(job):
             self.give((datetime.datetime.now().astimezone(), Who(console.WHO, people.CONSOLE), "paper", lambda: (job(), console.refresh())))
         first = self.life.lang if self.life else self.lang
-        return papers.Desk([self.selves[k].home for k in sorted(self.selves, key=lambda k: k != first)], send, papers.show, lambda file, line: papers.edit(file, line, console.lend), lambda kind, id: self.life.turn(id) if kind == "gender" else self.life.choose_model(kind, id))
+        return papers.Desk([self.selves[k].home for k in sorted(self.selves, key=lambda k: k != first)], send, papers.show, lambda file, line: papers.edit(file, line, console.lend), lambda kind, id: self.life.turn(id) if kind == "gender" else self.life.choose_model(kind, id),
+                           lambda: service.off(self.selves["ru"].cfg, pathlib.Path(self.selves["ru"].home).name))
 
     def give(self, event):
         with self.lock:

@@ -10,7 +10,7 @@ Read Resonite's rules about bots and accounts before you make one, and say in it
 4. Log in to Resonite there once with **the character's** account, and put on an avatar you may use. The program puts name and panel beside it. (The body in `characters/shoroh_ru/body/` is for a character without an account.)
 5. `resonite.sh` starts Resonite without Steam, at 30 pictures a second, with a silent sound device as the microphone. It expects Proton 10 and the Steam runtime "sniper" installed through Steam. Login and cache lie in `~/soulkit-own/resonite`.
 6. Optional: `resonite_update.sh login` once, and `keeper.py` keeps a copy of Resonite fresh. It needs steamcmd in `~/soulkit-own/steamcmd`. The password goes only to steamcmd.
-7. To live in the background and wake up with the computer: `./start.sh service install`, then `./start.sh`, which starts the service and opens its console (Ctrl+C closes only the window). [More about the service](../README.md#as-a-service). So that it also runs while nobody is logged in: `loginctl enable-linger`.
+7. To live in the background and wake up with the computer: `./service_on.sh`, then `./start.sh`, which starts the service and opens its console (Ctrl+C closes only the window). [More about the service](../README.md#as-a-service). So that it also runs while nobody is logged in: `loginctl enable-linger`.
 
 `keeper.py` looks after that Resonite: starts it, starts it anew when it hangs or grows too big, and as the last means restarts the computer. It also closes worlds the character was a guest in, fifteen minutes after leaving them, in case you go back there; `"tidy_minutes"` under `resonite` in the config changes that, 0 keeps them open.
 

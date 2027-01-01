@@ -2,7 +2,9 @@
 
 In short, for whoever has just updated and wonders why. The character reads this too: ask "what's new?". The newest stands first; details are in [CHANGELOG.md](CHANGELOG.md).
 
-- ./service_on.sh and ./service_off.sh: the character lives as a service and wakes with the computer, or no longer does.
+- The name above the head: clear letters, larger, in two colours of each character's own. And a character can wear things, a watch on the paw for example.
+- ./start.sh always wakes the character as a service now, and Ctrl+C closes only the window. To switch it off: ./stop.sh, or F4 › [выключить искина]. Services are called soulkitx_folder.
+- ./service_on.sh and ./service_off.sh: whether the character wakes with the computer.
 - The plate takes a thing of many parts as a whole: the inventory gets the launcher, not the noise of the rocket hidden inside it. And "put it away" really puts away what the character took out.
 - ./update.sh: a new engine for the character with one command in the terminal. Character, memory and settings stay.
 - In Russian, a mouse who is a he now calls himself «мыш», not «мышь»; mice who are a she stay as they were. And he no longer writes of himself as of a she.

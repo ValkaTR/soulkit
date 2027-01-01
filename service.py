@@ -1,15 +1,17 @@
 """The character as a service of the user (systemd): awake in the background, also without any window, and with the computer. One service for each folder of SoulKITx.
 
-  ./start.sh                      goes in: to the service if there is one (and starts it if it is off), otherwise the character wakes in this window
+  ./start.sh                      wakes the character as a service, if it sleeps, and opens its console. Ctrl+C there closes only the window. Without systemd the character wakes in this window
+  ./stop.sh                       the character writes the diary and is switched off; so does «[выключить искина]» under F4 in the console
+  ./service_on.sh, service_off.sh whether it wakes with the computer; neither starts nor stops anything
   ./start.sh service              how it stands
   ./start.sh service install      sets it up, and from then on the character wakes with the computer
   ./start.sh service remove       takes it away again; the character, the memory and the settings stay
   ./start.sh service start | stop | restart | on | off | log      on, off: whether it starts with the computer
 The same in the console: /служба, /служба установить, убрать, запустить, остановить, перезапустить, вкл, выкл.
 
-The service is called as "autostart" in the config of the character says, or soulkit-<name of the folder>. "service_needs" there: other user services that have to run first, like a mind of its own.
+The service is called soulkitx_<name of the folder>; one with an older name is found by its folder, and renamed when it is started next. "service_needs" in the config of the character: other user services that have to run first, like a mind of its own. "as_service": false there: ./start.sh wakes the character in the window, as long as no service is set up.
 It runs in a terminal of its own, see stay.py; Ctrl+C closes only the window, the character stays awake."""
-import json, os, pathlib, re, subprocess, sys, time
+import json, os, pathlib, re, signal, subprocess, sys, time
 
 HERE = pathlib.Path(__file__).resolve().parent
 UNITS = pathlib.Path(os.environ.get("XDG_CONFIG_HOME") or pathlib.Path.home() / ".config") / "systemd/user"
@@ -46,11 +48,9 @@ def ctl(*what, limit=60):
         return subprocess.CompletedProcess(what, 1, "", "systemd не отвечает: " + repr(e)[:100])
 
 
-def called(cfg):
-    if name := (cfg or {}).get("autostart"):
-        return name
+def called():
     part = re.sub(r"[^A-Za-z0-9_-]+", "-", HERE.name).strip("-").lower() or "character"
-    return part if part.startswith("soulkit") else f"soulkit-{part}"
+    return part if part.startswith("soulkitx") else f"soulkitx_{part}"
 
 
 def quoted(x):
@@ -60,18 +60,23 @@ def quoted(x):
 
 class Service:
     def __init__(self, cfg, who):
-        self.cfg, self.who, self.name = cfg, who, called(cfg)
-        self.file = UNITS / f"{self.name}.service"
+        self.cfg, self.who = cfg, who
+        self.name = called()
+        if not self.there():
+            own = (f.stem for f in sorted(UNITS.glob("*.service")) if self.there(f) and "stay.py" in self.text(f))
+            self.name = next(own, self.name)  # from before it was called soulkitx_...
 
-    def text(self):
+    file = property(lambda self: UNITS / f"{self.name}.service")
+
+    def text(self, file=None):
         try:
-            return self.file.read_text()
+            return (file or self.file).read_text()
         except OSError:
             return ""
 
-    def there(self):
+    def there(self, file=None):
         """Set up, and for this folder: a copy of SoulKITx beside it must not walk into the other one's service."""
-        m = re.search(r"(?m)^WorkingDirectory=(.+)$", self.text())
+        m = re.search(r"(?m)^WorkingDirectory=(.+)$", self.text(file))
         try:
             return bool(m) and pathlib.Path(self.plain(m[1])).resolve() == HERE
         except OSError:
@@ -100,7 +105,23 @@ class Service:
         """This very program is the service."""
         return "STAY" in os.environ
 
-    def install(self):
+    def move(self):
+        """A service with an older name gets the one it has today, while it does not run."""
+        new = called()
+        if self.name == new or not self.there() or (UNITS / f"{new}.service").exists() or self.runs():
+            return
+        old, on, self.name = self.file, self.enabled(), new
+        said = self.install(on)
+        if not self.there():
+            self.name = old.stem
+            return print("служба не переименована:", said)
+        ctl("disable", old.stem)
+        old.unlink(missing_ok=True)
+        ctl("daemon-reload")
+        print(f"служба {old.stem} теперь называется {new}", flush=True)
+
+    def install(self, on=True):
+        """on: it wakes with the computer."""
         if self.text() and not self.there():
             return f"служба {self.name} уже есть, но для другой папки: {self.file}. Не трогаю её"
         needs = [n if "." in n else n + ".service" for n in (self.cfg or {}).get("service_needs", ())]
@@ -116,8 +137,8 @@ class Service:
         tmp.write_text(new)
         os.replace(tmp, self.file)
         p = ctl("daemon-reload")
-        p = p if p.returncode else ctl("enable", self.name)
-        return f"не вышло: {p.stderr.strip()[:200]}" if p.returncode else f"установлена, называется {self.name}. Проснётся вместе с компьютером, когда ты войдёшь в систему; " + self.now()
+        p = p if p.returncode or not on else ctl("enable", self.name)
+        return f"не вышло: {p.stderr.strip()[:200]}" if p.returncode else f"установлена, называется {self.name}. " + ("Проснётся вместе с компьютером, когда ты войдёшь в систему; " if on else "Сама не просыпается; ") + self.now()
 
     def now(self):
         return "сейчас работает. Открыть консоль: ./start.sh" if self.runs() else "сейчас не работает. ./start.sh запустит её и откроет консоль"
@@ -143,6 +164,8 @@ class Service:
         if what in ("start", "stop", "restart"):
             if what == "start" and self.runs():
                 return self.now()
+            if what == "start":
+                self.move()
             if what != "stop" and not self.runs() and busy():
                 return "персонаж сейчас не спит в обычном окне. Закрой его там (Ctrl+C), потом запусти ./start.sh"
             if self.inside():  # it ends this program, too: nobody may wait for it
@@ -193,8 +216,16 @@ def enter():
         s, me = mine()
     except (OSError, ValueError, KeyError):
         return NONE  # live.py explains what is wrong
+    tty = sys.stdin.isatty() and sys.stdout.isatty()
     if not s.there():
-        return NONE
+        if not tty or (s.cfg or {}).get("as_service") is False or ctl("show-environment").returncode:
+            return NONE
+        if busy():
+            print("Персонаж уже не спит в другом окне, а не в службе. Закрой то окно (Ctrl+C), потом запусти ./start.sh ещё раз.")
+            return 1
+        print("служба:", s.install(on=False).split(". ")[0], flush=True)
+        if not s.there():
+            return NONE
     if not (sys.stdin.isatty() and sys.stdout.isatty()):
         print("служба:", s.do("start"))
         return 0
@@ -202,7 +233,8 @@ def enter():
         if busy():
             print("Персонаж уже не спит в другом окне, а не в службе. Закрой то окно, потом запусти ./start.sh ещё раз.")
             return 1
-        print("Служба выключена. Запускаю, это около минуты...", flush=True)
+        s.move()
+        print("Персонаж спит. Бужу, это около минуты...", flush=True)
         ctl("reset-failed", s.name)
         if (p := ctl("start", s.name, limit=300)).returncode:
             print("Не вышло:", p.stderr.strip()[:300])
@@ -220,7 +252,11 @@ def enter():
         print("Служба не открыла свой терминал. Её последние слова:\n" + s.do("log"))
         return 1
     import stay
-    return stay.look(s.at()) or 0
+    code = stay.look(s.at()) or 0
+    if ctl("show", "-p", "ActiveState", "--value", s.name).stdout.strip() in ("activating", "failed"):
+        print("Программа сломалась и пробует снова и снова. Выключить её: ./stop.sh. Последние слова:\n" + s.do("log"))
+        return 1
+    return code
 
 
 def update():
@@ -254,29 +290,69 @@ def update():
 
 
 def switch(on):
-    """./service_on.sh: the character is awake now and after every start of the computer. ./service_off.sh: neither, but everything stays."""
+    """./service_on.sh, ./service_off.sh: whether the character wakes with the computer. Set up first, if there is no service yet; nobody is woken or put to sleep."""
     s, _ = mine()
-    if on and not s.there():
-        print("служба:", s.do("install"))
-        if not s.there():
-            return 1
-    elif not on and not s.there():
-        print("служба:", s.do("status"))
-        return 0
-    print("служба:", s.do("on" if on else "off"))
-    runs = s.runs()
-    if on and not runs:
-        print("Бужу, это около минуты...", flush=True)
-    elif not on and runs:
-        print("Персонаж дописывает дневник и ложится спать, это может занять минуту...", flush=True)
-    if on != runs:
-        print("служба:", s.do("start" if on else "stop"))
-    return 0 if s.runs() == on else 1
+    s.move()
+    if not s.there():
+        print("служба:", s.install(on))
+    else:
+        print(f"{s.name}:", s.do("on" if on else "off"))
+    return 0 if s.there() and s.enabled() == on else 1
+
+
+def awake():
+    """The process to be told good night, for a character who is awake in an ordinary window, or None."""
+    try:
+        i = os.stat(HERE / ".lock").st_ino
+        pid = next(int(l.split()[4]) for l in pathlib.Path("/proc/locks").read_text().splitlines() if "FLOCK" in l and "->" not in l and l.split()[5].endswith(f":{i}"))
+        line = lambda p: pathlib.Path(f"/proc/{p}/cmdline").read_bytes()
+        up = int(re.search(r"(?m)^PPid:\s*(\d+)", pathlib.Path(f"/proc/{pid}/status").read_text())[1])
+        return up if b"caretaker.py" in line(up) else pid if b"live.py" in line(pid) or b"caretaker.py" in line(pid) else None
+    except (OSError, StopIteration, IndexError, ValueError, TypeError):
+        return None
+
+
+def stop():
+    """./stop.sh"""
+    s, _ = mine()
+    service = s.there() and s.runs()
+    pid = None if service else awake()
+    if not service and not pid:
+        print("Персонаж и так выключен." if not busy() else "Кто-то здесь не спит, но кто, не понимаю. Закрой то окно сам: Ctrl+C.")
+        return 1 if busy() else 0
+    print("Персонаж дописывает дневник и выключается, это может занять минуту...", flush=True)
+    if service:
+        print(f"{s.name}:", s.do("stop"))
+        return 1 if s.runs() else 0
+    os.kill(pid, signal.SIGTERM)
+    for _ in range(480):
+        if not busy():
+            print("Выключен, дневник записан.")
+            return 0
+        time.sleep(.5)
+    print("Он ещё пишет. Подожди немного.")
+    return 1
+
+
+def off(cfg, who):
+    """«[выключить искина]» in the console: this very program."""
+    s = Service(cfg, who)
+    if s.inside():
+        return s.do("stop")
+    up = os.getppid()
+    try:
+        ours = b"caretaker.py" in pathlib.Path(f"/proc/{up}/cmdline").read_bytes()
+    except OSError:
+        ours = False
+    os.kill(up if ours else os.getpid(), signal.SIGTERM)
+    return "сначала дневник, потом сон"
 
 
 def main(*words):
     if words in (("switch", "on"), ("switch", "off")):
         return switch(words[1] == "on")
+    if words == ("end",):
+        return stop()
     if words == ("update",):
         return update()
     if words == ("enter",):

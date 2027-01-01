@@ -63,6 +63,5 @@
     "most_gb": 14,
     "leave": [],
     "update": "~/soulkitx/own_account/resonite_update.sh"
-  },
-  "autostart": "soulkitx"
+  }
 }

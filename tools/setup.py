@@ -311,10 +311,11 @@ def show(rows):
 # --- all of it
 
 def served():
-    """Whether the character of this folder is set up as a service."""
+    """Whether the character of this folder wakes with the computer."""
     try:
         import service
-        return service.mine()[0].there()
+        s = service.mine()[0]
+        return s.there() and s.enabled()
     except (OSError, ValueError, KeyError):
         return False
 
@@ -384,7 +385,7 @@ def main():
     own = choose(t("How shall the character come into Resonite?", "Как персонаж придёт в Resonite?"), {
         "host": t("as a creature in your world, under your account (easy)", "зверьком в твоём мире, под твоим аккаунтом (просто)"),
         "own": t("as a user with an account of their own, best on a second computer", "пользователем со своим аккаунтом, лучше на втором компьютере")}, "own" if body() == "user" else "host", "host", yes)
-    back = shutil.which("systemctl") and agrees(t("Shall the character live as a service: awake in the background, also without a window, and with the computer? ./start.sh then opens the console. You can change it later: /service in the console", "Персонажу жить службой: не спать в фоне, даже без окна, и просыпаться вместе с компьютером? Консоль тогда откроет ./start.sh. Поменять можно потом: /служба в консоли"), own == "own" or served(), yes)
+    back = shutil.which("systemctl") and agrees(t("Shall the character wake with the computer? You can change it later: ./service_on.sh, ./service_off.sh", "Персонажу просыпаться вместе с компьютером? Поменять можно потом: ./service_on.sh, ./service_off.sh"), own == "own" or served(), yes)
     want = own == "host" and resonite and agrees(t("Put the mods the character needs into Resonite (ResoniteModLoader and McpLink)?", "Поставить в Resonite нужные персонажу моды (ResoniteModLoader и McpLink)?"), True, yes)
 
     system(mind, yes)
@@ -418,7 +419,7 @@ def main():
     good = show(check(mind, senses, resonite, own == "own"))
     if back != served():
         head(t("The service", "Служба"))
-        run(sys.executable, "-B", ROOT / "service.py", "install" if back else "remove")
+        run(sys.executable, "-B", ROOT / "service.py", "switch", "on" if back else "off")
     if good:
         print(t(f"\nWake {latin}:\n  ./start.sh --console     in the terminal\n  ./start.sh               in the world you have open in Resonite", f"\nРазбудить:\n  ./start.sh --console     в терминале\n  ./start.sh               в мире, который открыт в Resonite"))
         if own == "own":

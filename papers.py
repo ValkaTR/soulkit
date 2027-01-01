@@ -374,6 +374,9 @@ def spoken_number(path, x):
     return x + 1 if inside(path) == ("scene",) else x
 
 
+OFF = ("выключить",)  # where «[выключить искина]» leads
+
+
 class Row:
     """One line to choose. go: where Enter leads; path: where its value stands in the file."""
 
@@ -385,7 +388,8 @@ class Row:
 class Desk:
     """send(what, then): lets her main thread do something, then(words) tells how it went. show(file): opens a picture. edit(file, line): opens the editor, returns the new text or None."""
 
-    def __init__(self, homes, send, show, edit, choose=None):
+    def __init__(self, homes, send, show, edit, choose=None, off=None):
+        self.off = off  # switches this being off and says so, or None
         self.all, self.which = [Papers(h) for h in homes], 0
         self.send, self.show, self.edit, self.choose = send, show, edit, choose  # choose(kind, id): another model, see models.py; kind "gender": "he" or "she"
         self.body = character.me.home if character.me.home in homes else homes[0]  # whose rights.json counts for both selves
@@ -401,7 +405,7 @@ class Desk:
         """Reads anew what is shown."""
         try:
             self.rows = self.find()
-            if not self.trail or self.skills() or self.models() or self.rights() and len(self.trail[-1][2]) > 1:  # our own words, and not those of a file
+            if not self.trail or self.asks() or self.skills() or self.models() or self.rights() and len(self.trail[-1][2]) > 1:  # our own words, and not those of a file
                 for r in self.rows:
                     r.text, r.label, r.note, r.group = map(console.his, (r.text, r.label, r.note, r.group))
         except (OSError, ValueError, KeyError, TypeError) as e:
@@ -415,8 +419,11 @@ class Desk:
                     *([Row("Он или она", character.me.get("gender"), "Enter меняет сразу: голос, слова и характер; память остаётся", path=("character_is",), value="she" if character.me.he else "he", group="Настройки")] if character.me.either and character.me.home == self.papers.home else []),
                     Row("Какая лапа", steps.TITLES[steps.handed(self.body)], "Enter меняет: левша, правша или обе; какой машет", path=("hand",), value=steps.handed(self.body), group="Настройки"),
                     Row("Права", note="кому, кроме хоста, можно обновлять, перезапускать и выключать; действуют сразу", go=("Права", rights.home_of(self.body), ("rights",)), group="Настройки"),
-                    Row("Модели", note="text to text, image to text, голос и слух; меняются сразу, новые появляются сами", go=("Модели", self.papers.home / "config.json", ("models",)), group="Настройки")]
+                    Row("Модели", note="text to text, image to text, голос и слух; меняются сразу, новые появляются сами", go=("Модели", self.papers.home / "config.json", ("models",)), group="Настройки"),
+                    *([Row("[выключить искина]", note="сначала дневник, потом сон; разбудить: ./start.sh", go=("Выключить?", self.papers.home / "config.json", OFF), group="Выключение")] if self.off else [])]
         _, file, path, _ = self.trail[-1]
+        if path == OFF:
+            return [Row("нет", path=OFF, value=False), Row("да", path=OFF, value=True)]
         if self.skills():
             return [Row(STANDS[self.papers.able(k)], title, hint, path=(k,), value=self.papers.able(k), group=group) for group, those in SKILLS.items() for k, title, hint in those]
         if self.rights():
@@ -467,6 +474,14 @@ class Desk:
             if of is not None and k == "id" and "injuries" not in of:
                 out[-1].note = R.about(R.MONSTERS[v]) + "; + и − меняют"
         return out
+
+    def asks(self):
+        """Whether one stands before «Выключить?»."""
+        return bool(self.trail) and self.trail[-1][2] == OFF
+
+    def answer(self, yes):
+        self.back()
+        self.said = console.his(self.off()) if yes else "ничего не изменено"
 
     def skills(self):
         """Whether one stands before her switches."""
@@ -539,7 +554,7 @@ class Desk:
 
     def list_(self):
         """The list one stands in, or None."""
-        if not self.trail or self.skills() or self.models() or self.rights() or self.trail[-1][1].is_dir() or self.trail[-1][1].suffix in TEXTS:
+        if not self.trail or self.asks() or self.skills() or self.models() or self.rights() or self.trail[-1][1].is_dir() or self.trail[-1][1].suffix in TEXTS:
             return None
         _, file, path, _ = self.trail[-1]
         try:
@@ -588,6 +603,7 @@ class Desk:
                 self.which, self.trail, self.at = (self.which + 1) % len(self.all), [], 0
                 self.look()
             case " ": self.picture()
+            case "д" | "Д" | "y" | "Y" | "н" | "Н" | "n" | "N" if self.asks(): self.answer(key in "дДyY")
             case "+" | "=": self.step(r, 1)
             case "-" | "−": self.step(r, -1)
 
@@ -647,6 +663,8 @@ class Desk:
             return self.do(lambda: self.choose("gender", r.value) if self.choose else "менять можно, только когда она не спит")
         if not self.trail and r.path == ("hand",):
             return self.do(lambda: steps.TITLES[steps.turn(self.body, steps.HANDS[(steps.HANDS.index(r.value) + 1) % 3])])
+        if self.asks():
+            return self.answer(r.value)
         if self.models():
             return self.do(lambda: self.choose(r.path[0], r.value) if self.choose else "менять модели можно, только когда она не спит")
         file = self.trail[-1][1]
