@@ -34,6 +34,18 @@ seen.clear(); text = "начало " + "слово " * 20000 + "конец"; ass
 last = seen[-1][1][-1]["content"]; assert seen[-1][0] <= limit and last.startswith("начало") and last.endswith("конец") and "[…]" in last
 small = {"num_ctx": 8192, "spare": 700, "options": {"num_predict": 1200}}; assert mind.spare(small) == 1200 and mind.spare({"num_ctx": 32768}) == mind.THINKING
 
+# nothing of the talk is left to leave out: the oldest days of the diary go first, then the tools, never the soul
+soul = "# Душа\nТы мышь.\n## Дневник\n" + "старое " * 3000 + "НОВОЕ" + mind.NOW + "сейчас"
+short = mind.without_past(soul, 9000); assert len(short) == len(soul) - 9000 and short.startswith("# Душа\nТы мышь.\n## Дневник\n[…]") and short.endswith("НОВОЕ" + mind.NOW + "сейчас") and mind.without_past("# Душа\nкоротко", 50) == "# Душа\nкоротко" and mind.without_past(soul, 10 ** 6) == soul
+asked_ = []
+def narrow(cfg, system, messages, exact=False, trace=None):
+    asked_.append((system, cfg.get("may_call", True))); tokens = int(sum(mind.size(cfg, system, messages)[:1]) / 3)
+    if tokens > 8192: raise mind.MindError('"n_prompt_tokens":%d' % tokens)
+    trace["tokens_in"] = tokens; yield "ok"
+mind.MINDS["ollama"] = narrow; cfg, one = {**small, "tools": [("x", "д" * 9000, {})]}, [{"role": "user", "content": "почирикай"}]
+trace = {}; assert list(i.fitted(cfg, soul, one, False, trace)) == ["ok"] and trace["diary_cut"] and asked_[-1][1] and "НОВОЕ" in asked_[-1][0]
+trace = {}; assert list(i.fitted(cfg, "# Душа\n" + "я " * 9000, one, False, trace)) == ["ok"] and trace["tools_left_out"] and not asked_[-1][1]
+
 # an old Ollama that cuts the question in half teaches her nothing
 def halved(cfg, system, messages, exact=False, trace=None): trace["tokens_in"] = cfg["num_ctx"] // 2 + 2; yield "Рад помочь"
 mind.MINDS["ollama"], before = halved, i.per_token; "".join(i.say("[x] привет", H)); assert i.per_token == before

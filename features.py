@@ -2,7 +2,7 @@
 
   "features": {"plots": false, "teacher": false}
 
-What is not named there is on. "auto" means that it sleeps until it is needed, and then wakes for a while: see wakes.py, which also names those that can. Off means off: no button, no tool, no thought in a quiet moment, and not a word about it in what the mind reads.
+What is not named there is on; for a small mind, which has little room, it is "auto". "auto" means that it sleeps until it is needed, and then wakes for a while: see wakes.py, which also names those that can. Off means off: no button, no tool, no thought in a quiet moment, and not a word about it in what the mind reads.
 What was noted before stays in its files, and is there again when the switch is.
 Some abilities have a switch of their own in config.json: voice, hearing, plate, claude_builds, wikipedia, sulks. Eyes come with a mind that has them.
 Always on: the profiles of people, secrets, the right to say no, forgetting, and care.py, for people who do not want to live."""
@@ -25,7 +25,7 @@ def state(cfg, name):
     """True, False or "auto". Wikipedia has its switch outside of "features"."""
     if name not in ALL and name != "wikipedia":
         raise ValueError(f"unknown feature {name!r}")
-    x = (cfg if name == "wikipedia" else cfg.get("features") or {}).get(name, True)
+    x = (cfg if name == "wikipedia" else cfg.get("features") or {}).get(name, "auto" if cfg.get("small_mind") else True)
     return x is not False if x != "auto" else "auto" if name in wakes.AUTO else True
 
 

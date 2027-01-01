@@ -66,7 +66,7 @@ class Interrupted(Exception):
 
 def size(cfg, system, messages):
     """How many letters and how many pictures a question has."""
-    tools = json.dumps(cfg.get("tools") or [], ensure_ascii=False)
+    tools = json.dumps(cfg.get("tools") or [] if cfg.get("may_call", True) else [], ensure_ascii=False)
     return len(system) + len(tools) + sum(len(str(m.get("content") or "")) + len(str(m.get("thinking") or "")) + 20 for m in messages), sum(len(m.get("images") or []) for m in messages)
 
 
@@ -97,6 +97,14 @@ def shorter(messages, tokens, letters):
             if n >= asked or messages[n]["role"] == "user":
                 break
     return messages[n:]
+
+
+def without_past(system, letters):
+    """A system prompt without so many letters of its last chapter, the diary, the oldest days first. The soul stands in front and stays."""
+    fixed, sign, now = system.partition(NOW)
+    head = fixed.rfind("\n## ")
+    at = fixed.find("\n", head + 1) + 1 if head > 0 else 0
+    return fixed[:at] + "[…]" + fixed[at + letters + 3:] + sign + now if at and letters > 0 and at + letters + 200 < len(fixed) else system
 
 
 NOW = "\x1e"  # in a prompt: what stands before it stays the same from answer to answer, what comes after it is only for this moment
@@ -570,11 +578,17 @@ class Soul:
                 if not over:
                     raise
                 self.measure(letters, pictures, int(over[1]))
-                less = shorter(messages, int(over[1]) - room, self.per_token)
+                much = int(over[1]) - room
+                less = shorter(messages, much, self.per_token)
                 if len(less) == len(messages) and note:
-                    less = squeezed(messages, math.ceil((int(over[1]) - room) * self.per_token))
-                if less == messages:
-                    raise
+                    less = squeezed(messages, math.ceil(much * self.per_token))
+                if less == messages:  # no talk is left to leave out: then first some of the diary, then the tools
+                    if (brief := without_past(system, math.ceil(much * self.per_token))) != system:
+                        system, trace["diary_cut"] = brief, True
+                    elif cfg.get("tools") and cfg.get("may_call", True):
+                        cfg, trace["tools_left_out"] = {**cfg, "may_call": False}, True
+                    else:
+                        raise
                 messages = less
         if not abs((trace.get("tokens_in") or 0) - cfg["num_ctx"] / 2) < 16 or letters / self.per_token < room * .6:  # exactly half: an old Ollama has cut it all the same, and that is no measure
             self.measure(letters, pictures, trace.get("tokens_in") or 0)
@@ -592,7 +606,7 @@ class Soul:
         out = [*([calculator.tool()] if self.can("calculator") and calculator.ready() and not solving else []), *([formula.tool()] if self.writing and not solving else []), *([chance.tool(), rows.tool()] if self.can("dice") else []), *([remember.tool()] if self.can("remember") else []), *([wiki.tool()] if self.wiki.on() else []), *([web.tool()] if self.can("web") and self.web.ready() else []), *([watch.tool()] if self.live and self.can("watch") else []), *([letters.tool()] if self.live and self.can("letters") else []), *([board.tool()] if self.builder else []), *([plot.tool()] if self.drafting else []), *([facts.tool()] if self.inquiring else []), *([self.dish[0]] if self.dish else [])]
         out += [growth.tool(self.growth.now)] if self.live and self.growth and self.can("size") else []
         out += [things.tool()] if self.keeping and self.things else []
-        out += [soundlab.tool()] if self.sounding else []
+        out += [soundlab.tool()] if self.sounding and not (self.cfg.get("small_mind") and soundlab.chirps(self.spoken or "")) else []  # that the program does by itself
         out += [notebook.tool()] if self.noting else []
         out += [typeface.tool()] if self.lettering else []
         out += [paint.tool()] if self.painting else []
