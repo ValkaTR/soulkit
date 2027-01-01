@@ -4,7 +4,7 @@ Then nobody hears an answer before the program has read all of it: tidy() makes 
 Tools are only offered when the words call for them (called_for), and where there is something to calculate it is reminded of its calculator. A larger mind needs none of this."""
 import difflib, re
 
-import calculator, care, chance, character, letters, remember, rows, smiley, watch, web, wiki
+import calculator, care, chance, character, letters, limits, remember, rows, smiley, watch, web, wiki
 
 TRIES = 3
 MIXED = re.compile(r"[a-z][\u0430-\u044f\u0451]|[\u0430-\u044f\u0451][a-z]", re.I)  # two alphabets in one word
@@ -128,6 +128,13 @@ def unstuck(said, before, plain):
     if not (m := first(said)) or not (w := words(m[1])) or len(w.split()) > 3 or PLAINLY.match(m[1]) or HURT.search(m[1]) or w in words(plain):
         return said
     return said[m.end():] if sum(words(re.split(r"[.!?…,\n]", t.strip(), maxsplit=1)[0]) == w for t in before) > 1 else said
+
+
+def unpunished(said, plain):
+    """Somebody has apologised: then no sentence may announce a break. And no lonely colon at the end."""
+    if limits.SORRY.search(plain):
+        said = "".join(p for p in re.split(r"(?<=[.!?…])(?=\s)", said) if not limits.REST.search(p)).strip() or "Ладно. Мир."
+    return re.sub(r"\s+:(?=\s*(?:\[|$))", "", said)
 
 
 def about_them(said):

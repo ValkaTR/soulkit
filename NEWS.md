@@ -2,6 +2,7 @@
 
 In short, for whoever has just updated and wonders why. The character reads this too: ask "what's new?". The newest stands first; details are in [CHANGELOG.md](CHANGELOG.md).
 
+- An apology works: in many words and with typing mistakes, and nobody is given a break for saying sorry. A second one on the same day counts after two minutes, and you can speak up for a friend: "forgive them, they are sorry".
 - Every character composes music: "write a track for a club", "make a hip-hop beat", "piano, please", also techno, drum and bass, chill and 8-bit. Each track is a new one.
 - Repaired: the player with buttons and bars had stopped appearing, and a made sound was gone as soon as it had ended. Now it stays and can be heard again.
 - Characters put faces of typed signs at the end of an answer: :3 =^.^= ~(__^>. They are seen and not spoken. Choose your own, unicode and emoji too: `/smileys` in the console, or `smileys.txt` in the character's folder. `"smileys": false` in `features` switches them off.

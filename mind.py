@@ -1058,9 +1058,11 @@ class Soul:
         if not grave and quiet.seen and not sign.seen and not re.search(r"\w", "".join(parts)):
             self.overhear(text, who, alone, voice, picture, (secret, waited and settled is not False))
             return
+        if who is None or who.host:
+            self.limits.pleaded(plain, "".join(parts))
         game = silly.sulks or sulking or story  # then "мне обидно" is part of the comedy, and only the sign is a real no
         if not grave and (sign.seen or not game and (limits.NO.search("".join(parts)) or limits.REST.search("".join(parts)))):
-            what, more = self.limits.hurt(who, "".join(parts))
+            what, more = self.limits.hurt(who, "".join(parts), plain)
             said_no = what
             if not "".join(parts).strip():
                 more = "Мне это неприятно. Перестань, пожалуйста." + more
@@ -1150,6 +1152,7 @@ class Soul:
                         said = yield from whole(nudged, True)
                     except MindError as e:  # the first answer was one, too
                         print("mind: при проверке ответа:", e, flush=True)
+            said = guards.unpunished(said, plain)
             deed, said = steps.deed(said), guards.tidy(guards.unechoed(said, plain))
             if not fact and not level and not guards.REPEAT.search(plain):
                 said = guards.unstuck(said, [t["answer"] for t in self.talk[-8:]], plain)

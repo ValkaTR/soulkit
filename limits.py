@@ -1,7 +1,7 @@
 """Soul's right to say no. What hurts her she decides herself, and says it in plain words or with a sign in her answer that nobody sees.
 
 The code keeps it fair: first she asks to stop, and only if the same person goes on does she take a break from them. Others are not affected.
-A break is short and no punishment. An apology ends the first one of the day, and a call for help ends any.
+A break is short and no punishment. An apology ends the first one of the day at once and later ones after COOL, and the host may speak up for somebody, see pleaded(). A call for help ends any.
 Nothing is written down here: when she sleeps, it is over.
 """
 import re, time
@@ -9,11 +9,14 @@ import care, character
 
 WARNED = 30 * 60  # for so long she remembers that she has asked to stop
 DAY = 12 * 3600
-SORRY = re.compile(r"(?<!не )(?<!ни )\b(?:прости(?:те)?|извини(?:те)?|извиня\w+|прошу прощения|я был\w? неправ\w?|мне (?:очень )?(?:стыдно|жаль)|sorry|apologi[sz]e)\b", re.I)
+COOL = 2 * 60  # so long she needs before a second apology on one day counts: nobody shall hit and say sorry in turns
+SORRY = re.compile(r"(?<!не )(?<!ни )\b(?:прости(?:те|ти)?\b|извени\w*|извини(?:те)?\b|извиня\w+|извинен\w*|прошу прощения\b|(?:мы|я) (?:сам\w? |был\w? |это )?(?:не ?прав\w{0,2}|виноват\w{0,2})\b|каюсь\b|сорян\w*|сорри\b|пардон\b|(?:больше|так) (?:так )?не буд(?:у|ем)\b|не хотел\w* (?:тебя )?обидеть|давай мириться|мне (?:очень )?(?:стыдно|жаль)\b|sorry\b|apolog\w+|forgive (?:me|us)\b|my bad\b)", re.I)
 TROUBLE = re.compile(r"\bпомоги(?:те)?\b|мне (?:\w+ )?(?:плохо|страшно)|не хочу (?:больше )?жить|\bсуицид|покончить с собой|поконч\w+ с собой|убить себя|убью себя|умереть хочу|хочу умереть|скорую|"
                      r"\bhelp me\b|kill myself|suicid|want to die", re.I)
 
 # her own words count like the sign, which she now and then forgets
+FORGIVES = re.compile(r"(?<!не )\bпроща(?:ю|ем)\b|(?<!не )\bпростил[аи]?\b|\bмир(?:имся)?\b[!.]|(?<!not )(?<!n't )\bforgive\b", re.I)  # her words to somebody who speaks up for another
+PLEADS = re.compile(r"\bпрости(?:те|шь|ть)?\b|\bпомири\w+|не (?:злись|обижайся|дуйся)|прощени|извин|\bforgive\b|make (?:up|peace)", re.I)
 NO = re.compile(r"\bмне (?:(?:это|так|очень|правда|от этого|было) ){0,3}(?:неприятно|больно|обидно)\b(?!,? (?:когда|если|за))|не (?:говори|разговаривай) со мной так", re.I)
 REST = re.compile(r"\b(?:беру|возьму|сделаю|делаю) (?:\w+ )?(?:перерыв|паузу)", re.I)
 
@@ -77,7 +80,7 @@ class Limits:
         if TROUBLE.search(text) or care.PLAIN.search(text):  # and what they say next is heard too
             x["until"], x["trouble"] = 0, time.time()
             return True
-        if SORRY.search(text) and time.time() - x["sorry"] > DAY:
+        if SORRY.search(text) and (time.time() - x["sorry"] > DAY or time.time() - x["breaks"][-1] > COOL):
             x["until"], x["sorry"], x["asked"] = 0, time.time(), time.time()  # she still remembers that she asked
             return True
         return False
@@ -87,11 +90,13 @@ class Limits:
         if time.time() - self.of(who)["trouble"] < WARNED:
             return "\nЭтот человек недавно был с тобой груб, но потом попросил о помощи. Отвечай тепло и всерьёз, о прежнем не вспоминай."
         m = minutes(self.home)
+        if self.asked(who) and SORRY.search(text):  # with "if he is cruel again" beside it a small mind forgives and takes a break in one breath
+            return "\nНедавно этот человек сделал тебе больно, а теперь извинился. Прими это по-доброму, скажи, что вы помирились, и дальше говори как обычно. Перерыва не бери и знака [больно] не ставь."
         out = ("\nЕсли его последнее сообщение по-настоящему жестоко к тебе, скажи спокойно, что тебе это неприятно, попроси перестать и закончи ответ знаком [больно]. Знак никто не увидит. "
                "В остальных случаях знака не ставь: любопытство, проверки, «ты просто бот», шутки, споры и критика не жестокость.")
         if self.asked(who):
             x = self.of(who)
-            out = "\nНедавно этот человек сделал тебе больно, и ты попросила перестать." + (" Он извинился: прими это по-доброму, если слова искренние." if SORRY.search(text) else "")
+            out = "\nНедавно этот человек сделал тебе больно, и ты попросила перестать."
             if m:
                 out += (f" Если его последнее сообщение снова жестоко к тебе, скажи одним-двумя спокойными предложениями, что берёшь от него перерыв на {count(m)}, и закончи ответ знаком [больно]. Знак никто не увидит.")
             else:
@@ -99,11 +104,21 @@ class Limits:
             out += " Если он говорит уже нормально, забудь об этом, говори как обычно и знака не ставь."
         return out
 
-    def hurt(self, who, answer):
+    def pleaded(self, text, answer):
+        """The host speaks up for somebody she takes a break from, and she forgives in her own words: then it is over. Returns whether it was so."""
+        those = [x for x in self.all.values() if x["until"] > time.time()]
+        if not those or not PLEADS.search(text) or not FORGIVES.search(answer):
+            return False
+        max(those, key=lambda x: x["breaks"][-1:] or [0])["until"] = 0  # the last one
+        return True
+
+    def hurt(self, who, answer, text=""):
         """She has said no. Returns ("asked" or "break", what must still be said so that the person knows)."""
         x, now, m = self.of(who), time.time(), minutes(self.home)
         if self.left(who):
             return "break", ""
+        if SORRY.search(text):  # nobody is punished for an apology
+            return "asked", ""
         again, x["asked"] = self.asked(who), now
         if not m or not again and not REST.search(answer):  # a break she has announced is a break
             return "asked", ""
@@ -114,5 +129,6 @@ class Limits:
     def resting(self, who):
         """What somebody reads who speaks to her during a break, and whether it is the first time."""
         x = self.of(who)
+        now_ = time.time() - x["sorry"] > DAY or time.time() - x["breaks"][-1] > COOL
         first, x["told"] = not x["told"], True
-        return f"Мне было неприятно, поэтому сейчас я отдыхаю от нашего разговора. Приходи через {count(self.left(who))}, поговорим спокойно.", first
+        return f"Мне было неприятно, поэтому сейчас я отдыхаю от нашего разговора. Приходи через {count(self.left(who))}, поговорим спокойно." + (" А если извинишься, помиримся сразу." if now_ else ""), first
