@@ -7,7 +7,7 @@
 In the chat: /mind ollama, /mind claude, /bye (writes a diary entry).
 """
 import argparse, contextlib, datetime, itertools, json, math, os, pathlib, re, sys, threading, time, types, urllib.error, urllib.request
-import catchwords, often, hearts, tender, smiley, models, notebook, paint, typeface, afk, album, around, beliefs, board, calculator, care, chance, character, chat, chronicle, circle, claims, console, dictionary, facts, features, forget, formula, friends, gaze, growth, guards, guide, gulp, ham, healing, letters, limits, looks, manly, master, memes, mistakes, newname, owner, people, photo, places, plot, remember, reminders, roam, rows, state, stories, sulk, teacher, things, tone, wakes, watch, web, wiki, wisdom, renew, slips, soundlab, steps
+import apes, catchwords, often, hearts, tender, smiley, models, notebook, paint, typeface, afk, album, around, beliefs, board, calculator, care, chance, character, chat, chronicle, circle, claims, console, dictionary, facts, features, forget, formula, friends, gaze, growth, guards, guide, gulp, ham, healing, letters, limits, looks, manly, master, memes, mistakes, moodmap, newname, owner, people, photo, places, plot, remember, reminders, roam, rows, state, stories, sulk, teacher, things, tone, wakes, watch, web, wiki, wisdom, renew, slips, soundlab, steady, steps
 from trouble import trouble
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -329,6 +329,8 @@ class Soul:
         self.state, self.fulfilled = state.State(self.home), []
         self.in_confidence = False  # whether she is about to say something that was asked for in confidence
         self.radio = ham.Radio(self.home, lambda key: self.people.callsign(key), self.me.get("callsign", ""), self.me.get("callsign_note", ""))
+        self.finds = apes.Finds()  # "hey, look what there is", for somebody weary of mankind
+        self.moods = moodmap.Board()  # the meme with the 64 squares
         self.hearts = hearts.Hearts()  # who loves in vain, or is followed
         self.tender = tender.Tender()  # who is sad just now
         self.grave, self.alerted = False, {}  # somebody does not want to live, see care.py; when the host was told about whom
@@ -444,7 +446,8 @@ class Soul:
         whose = "" if playing else self.me.gender(owner.card(self.people.host_name, self.mind == "claude" or owner.PAID.exists()))
         whose += "" if playing else catchwords.note(self.home, "en" if pathlib.Path(self.home).name.endswith("_en") else "ru")
         whose += smiley.note(self.home, "en" if pathlib.Path(self.home).name.endswith("_en") else "ru") if self.can("smileys") and not playing else ""
-        return (f"{soul}\n{he}{whose}## Где ты и что умеешь\n{self.me.born()}{note}\n{diary}{NOW}{past}{learned}## Прямо сейчас\n"
+        folk = "" if playing else apes.card(self.home, "en" if pathlib.Path(self.home).name.endswith("_en") else "ru", small)  # what people are like
+        return (f"{soul}\n{he}{whose}{folk}## Где ты и что умеешь\n{self.me.born()}{note}\n{diary}{NOW}{past}{learned}## Прямо сейчас\n"
                 f"Твои мысли работают на модели {self.cfg[self.mind].get('called') or self.cfg[self.mind]['model']}.{self.seers()} Скажи об этом, если спросят.\n{aside}\n{mood}## Твой собеседник\n{owner.speaker(who.host) if who and not playing else ''}{card}")
 
     def murine(self, soul=None):
@@ -963,6 +966,9 @@ class Soul:
             care_, was = (care.NONE, care.NONE) if self.duet else (care.stage(plain, theirs, lambda system, t: self._note("how serious", system, t, lambda: self.halt, secret=True, of=[self.people.key(who)]), bool(self.heard[0])), care.lately(theirs))
         except Interrupted:
             care_, was = care.lately(theirs), care.NONE
+        tongue_ = "en" if pathlib.Path(self.home).name.endswith("_en") else "ru"
+        if not self.duet and not self.heard[0]:
+            care_ = steady.level(plain, theirs, care_, care.lately(theirs))  # a bet, a joke, a leave-taking, see steady.py
         self.grave = grave = care_ >= care.DARK
         if self.cfg.get("small_mind") and not self.duet and (told := guards.stage(plain, theirs, care_)) != care_:
             care_, self.grave = told, told >= care.DARK
@@ -1039,8 +1045,11 @@ class Soul:
         if self.mind == "ollama" and self.can("looks") and not story:  # how people look stays with her own mind too
             card += self.looks.before(who, text.partition("] ")[2] or text, secret, shot if picture else None)
         words = self.dictionary.card(text.partition("] ")[2] or text, [t["message"].partition("] ")[2] for t in self.talk[-2:] if not t["private"]], self.people.key(who), lambda key, name: self.people.called(key, name, who), voice is not None) if self.can("dictionary") else ""
+        self.squares = []
         if self.has("memes") and not grave and not story:
-            words += self.meme(who, plain, picture and shot, joke=not (picture or secret or care_ or was or sulking or reckons or self.drafting or self.writing or self.cfg.get("small_mind") or self.limits.asked(who)) and self.can("memes"))
+            on, cells = self.moods.hears(self.people.key(who), plain, (shot or {}).get("print") if picture else None, self.talk[-1]["answer"] if self.talk and self.same(self.talk[-1]["who"], who) else "") if self.can("memes") and who is not None else (False, [])  # the meme with the 64 squares, see moodmap.py
+            self.squares = cells
+            words += moodmap.card(on, cells, tongue_, bool(self.cfg.get("small_mind")), plain, bool(picture)) if on else self.meme(who, plain, picture and shot, joke=not (picture or secret or care_ or was or sulking or reckons or self.drafting or self.writing or self.cfg.get("small_mind") or self.limits.asked(who)) and self.can("memes"))
         ask = "" if story or care_ or self.duet else self.wonder(who, alone, settled)
         if story:
             card += ask + words
@@ -1066,11 +1075,16 @@ class Soul:
         own = None if story or grave else self.radio.exam.words(self.people.key(who)) or self.school.words(self.people.key(who))
         if not story and not care_:
             self.chalk(self.people.key(who), secret)
-        tongue_ = "en" if pathlib.Path(self.home).name.endswith("_en") else "ru"
         lovelorn = hearts.card(self.hearts.hears(self.people.key(who), plain), tongue_) if not story and not grave and not self.duet and who is not None else ""  # see hearts.py
-        gentle = not story and not self.duet and who is not None and self.tender.hears(self.people.key(who), plain, care_ > care.NONE or bool(lovelorn))  # see tender.py
+        weary, find = self.finds.hears(self.people.key(who), plain, tongue_) if not (story or grave or lovelorn or self.duet) and who is not None else (False, "")  # see apes.py
+        weary = weary or len([c for c in self.squares if c["kind"] == moodmap.HEAVY]) > 1
+        gentle = not story and not self.duet and who is not None and self.tender.hears(self.people.key(who), plain, care_ > care.NONE or bool(lovelorn) or weary, grave=grave)  # see tender.py
         has = self.can("smileys") and bool(smiley.faces(self.home)), bool(catchwords.load(self.home))
         manner = often.SAYS[tongue_]["all"].format(lovelorn.rstrip(".")) if lovelorn else "" if grave or story or care_ else often.SAYS[tongue_]["all"].format(tender.HINT[tongue_]) if gentle else "" if judged else often.hint(self.home, tongue_, *has)
+        if not story and not self.duet and (held := steady.card(plain, care_, max(was, care.lately(theirs)), tongue_)):
+            manner = often.SAYS[tongue_]["all"].format(held.rstrip("."))
+        elif find:
+            manner = often.SAYS[tongue_]["all"].format(find + "; " + tender.HINT[tongue_])
         bare = often.Without(gentle or often.bans(manner, tongue_))
         meek = tender.Plainly(gentle, catchwords.load(self.home), tongue_)
         self.sums = []
@@ -1090,7 +1104,9 @@ class Soul:
         parts.append(spot.feed(piece, final=True) if spot else piece)
         if grave:
             host = "" if who is None or who.host or care_ < care.NOW or time.time() - self.alerted.get(self.people.key(who), 0) < care.AGAIN else self.people.host_name
-            parts = [care.checked("".join(parts), care_, theirs, host)]
+            told = "" if who is None or who.host else self.people.host_name
+            said = "".join(parts)
+            parts = [steady.more(care.checked(said if care.NEVER.search(said) else steady.clean(said, tongue_), care_, theirs, host), plain, care.lately(theirs), told, care.SAFE, tongue_)]
             if host:
                 self.alerted[self.people.key(who)] = time.time()
                 care.alert(who.name, self.letters, self.people.key(who), self.cfg.get("alerts_file"))

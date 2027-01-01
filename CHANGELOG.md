@@ -2,6 +2,9 @@
 
 ## Not yet a version: on the way to 1.1
 
+- `apes.py`: what people are like, always in the prompt (shorter for a small mind), replaced by `apes.md` in the folder of the character. Words decide whether somebody is weary of people or of life; then the mind first gets the hint to hear them, and after that a true find from a list. `tender.py` takes this weariness for sadness.
+- `moodmap.py`: the 64 squares of one well-known meme, in both languages, known by the print of the picture, by names and by lines. The picture itself is not included.
+- `steady.py`: corrects what `care.py` finds when somebody bets, jokes, says that it is no joke, asks for silence or leaves, and takes promises of silence and indifference out of the answer. After such words a laugh no longer brings the meow back.
 - `hearts.py`: words decide who speaks, the one who is followed or the one who follows, and the mind gets advice behind the words of the person. `care.py` also looks at "without him I need nothing".
 - `tender.py`: words decide whether somebody is sad; for the next messages of that person the mind gets a hint, and the program takes animal sounds, catchwords and faces out of the answer. Nothing of it is stored.
 - `often.py`: how often faces and catchwords come (`faces_often`, `catchwords_often` in `config.json`: own, never, rarely, sometimes, often, always). A dice for each answer, told to the mind behind the words of the person; where no face is wanted, the program takes it out.

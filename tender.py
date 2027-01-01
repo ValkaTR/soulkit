@@ -35,25 +35,25 @@ def sad(text):
 
 class Tender:
     def __init__(self):
-        self.of = {}  # {whose: [since when, messages without a sad word]}
+        self.of = {}  # {whose: [since when, messages without a sad word, whether it was about a life]}
 
-    def hears(self, key, text, heavy=False, now=None):
-        """A message of this person. heavy: care.py takes it seriously. Returns whether to be gentle in the answer."""
+    def hears(self, key, text, heavy=False, now=None, grave=False):
+        """A message of this person. heavy: care.py takes it seriously; grave: it is about their life, and then a laugh ends nothing. Returns whether to be gentle in the answer."""
         now = now or time.time()
         if heavy or sad(text):
-            self.of[key] = [now, 0]
+            self.of[key] = [now, 0, grave or bool((x := self.of.get(key)) and x[2])]
             return True
         if not (x := self.of.get(key)):
             return False
         x[1] += 1
-        if now - x[0] > LASTS or x[1] > MORE or LAUGH.search(text) or BETTER.search(text) or WISH.search(text):
+        if now - x[0] > LASTS or x[1] > MORE or WISH.search(text) or not x[2] and (LAUGH.search(text) or BETTER.search(text)):
             del self.of[key]
             return False
         return True
 
     def now(self, now=None):
         """Whether anybody was sad a short while ago: then she does nothing silly by herself."""
-        return any((now or time.time()) - at <= LASTS for at, _ in self.of.values())
+        return any((now or time.time()) - at <= LASTS for at, *_ in self.of.values())
 
 
 class Plainly:

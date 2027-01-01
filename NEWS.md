@@ -2,6 +2,9 @@
 
 In short, for whoever has just updated and wonders why. The character reads this too: ask "what's new?". The newest stands first; details are in [CHANGELOG.md](CHANGELOG.md).
 
+- The characters understand people better. Each of them now keeps a short text in mind about us, the slightly silly apes without fur whom they love very much: hear them first, do not lecture, and then "hey, look what there is!". To somebody weary of mankind they bring a real find: a people without chiefs, huts open to everybody, crows with a good memory. You can put your own text in its place: the file `apes.md` in the character's folder.
+- The characters know the meme with the 64 bald heads by heart, from "The Void" to "Escape Reality". Show the picture or say "I am Depression Pilgrim today", and you are understood without explaining.
+- Whoever tests a character with talk of suicide, dares it or jokes like that gets a calm and honest answer: no offence taken, no needless alarm, and no promise of silence when a life is at stake.
 - The characters can talk with somebody who is followed by a person in love, and with the one who is in love and follows: calm first, then one clear step. They talk people out of a false accusation, and believe those who really were molested.
 - When somebody is in grief, pain or fear, the character does without catchwords, faces, meows, chirps, laughter and news for a while, and does not walk away. Laugh, say that it is better or ask for a meow, and all is as usual again.
 - You decide how often the character puts a face or says a catchword: "use smileys less often", "use catchwords more often", `/smileys never`, or F4. Otherwise it decides for itself, as before.
