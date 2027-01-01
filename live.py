@@ -7,7 +7,7 @@ Without Resonite (with the McpLink mod), or with --console, she lives in the ter
 She can only chat: nothing said to her is ever run as a command.
 """
 import argparse, contextlib, datetime, json, math, os, pathlib, queue, random, re, signal, subprocess, sys, threading, time, traceback, types, urllib.error, urllib.request
-import afk, hues, notebook, paint, typeface, album, around, avatar, bedside, blank, board, body, calculator, care, caretaker, character, chat, circle, compass, console, contact, crowd, epic, errand, eyes, facts, flash, font, forget, formula, friends, gaze, gear, grim, gravity, growth, hands, hologram, homeworld, keeper, letters, level, lids, listen, master, messenger, metrics, mind, mini, models, mouth, musicbox, names, orders, outfit, pages, panels, places, rights, roam, curious, service, papers, people, physics, plate, plot, power, relief, reminders, renew, settings, showing, slips, soundlab, steps, spinner, sulk, teacher, teleport, things, together, tongue, trail, translator, turntable, wakes, wiki, junk, presence
+import afk, hues, notebook, paint, typeface, album, around, avatar, bedside, blank, board, body, calculator, care, caretaker, character, chat, circle, compass, console, contact, crowd, epic, errand, eyes, facts, flash, font, forget, formula, friends, gaze, gear, grim, gravity, growth, hands, hologram, homeworld, keeper, letters, level, lids, listen, master, messenger, metrics, mind, mini, models, mouth, musicbox, names, orders, outfit, pages, panels, places, rights, roam, curious, service, papers, people, physics, pitch, plate, plot, power, relief, reminders, renew, settings, showing, slips, soundlab, steps, spinner, sulk, teacher, teleport, things, together, tongue, trail, translator, turntable, wakes, wiki, junk, presence
 from trouble import trouble
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -3711,16 +3711,46 @@ class Life:
         self.tell("Готово, всё стоит! Играйте!" if how == "made" else "Физический движок не собрался. Прости!", polite=True)
 
     def toys(self, text, who):
-        """Tins, a pyramid, dominoes or balls for somebody who asks for them. Returns what she should know of it."""
-        kind = physics.wanted(text)
-        if not kind or not self.physics or not self.setting("physics", True) or self.isk.stories.inside(self.isk.people.key(who), text):
+        """Tins, a pyramid, dominoes or balls for somebody who asks for them, or a throw of her own at them. Returns what she should know of it."""
+        kind, at = physics.wanted(text), pitch.asked(text)
+        if not (kind or at) or not self.physics or not self.setting("physics", True) or self.isk.stories.inside(self.isk.people.key(who), text):
             return ""
         try:
             u = next((u for u in self.w.call("users")["users"] if (u["isLocal"] if who.host else who.uid and u["id"] == who.uid)), None)
-            return character.me.gender(self.physics.told(text, *self.looks(u), self.lang))
+            if at and self.body and u and u.get("headPosition") and physics.library().exists():
+                return character.me.gender(self.pitches(at, u))
+            return character.me.gender(self.physics.told(pitch.SETS[at] if at else text, *self.looks(u), self.lang))
         except (Gone, KeyError, TypeError) as e:
             trouble("физика:", e, 300)
             return ""
+
+    def pitches(self, at, u):
+        """She throws a ball at something, or to this person, in a thread, while she answers. What is missing is set up first."""
+        lang, side = "en" if self.lang == "en" else "ru", steps.paw(steps.handed(self.flesh.home), self.pawed)
+        side = self.gear.free(side) if self.gear else side
+        self.touring += 1
+        turn, (eye, looks) = self.touring, self.looks(u)
+        arm = pitch.Pitch(self.w, self.physics, self.body, lambda: self.stand)
+        def head():
+            return next((x["headPosition"] for x in self.w.call("users")["users"] if x["id"] == u["id"] and x.get("headPosition")), None)
+        def say(key, n=0):
+            self.tell(pitch.SAYS[lang][key].format(n=n), polite=True)
+        def job():
+            with self.walks:
+                try:
+                    if at != "me" and not arm.targets(at):
+                        self.physics.set(at, eye, looks)
+                        time.sleep(.8)
+                    if not arm.ball(at):
+                        self.physics.set("balls", eye, looks)
+                        time.sleep(.5)
+                    arm.throw(at, side, head, lambda: self.asleep or self.touring != turn or self.halted, say)
+                except Exception as e:
+                    trouble("бросок:", e, 300)
+        if self.rover:
+            self.rover.put()
+        threading.Thread(target=job, daemon=True).start()
+        return pitch.TOLD[lang]["me" if at == "me" else "things"]
 
     def gift(self, key, text, eye, u, far):
         """A compass for somebody who asks for one, or, once, for the way to somebody or something far off. Returns what she should know of it."""

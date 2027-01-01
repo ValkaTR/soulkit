@@ -1,4 +1,5 @@
 """Checks what she knows about her world: the topic a message speaks of comes to mind, and nothing else; both languages have the same topics."""
+import standin
 import pathlib, sys
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 import homeworld as h, tongue

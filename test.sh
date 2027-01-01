@@ -15,6 +15,9 @@ trap 'rm -rf "$copy"' EXIT; trap 'echo; kill $(jobs -p) 2>/dev/null; exit 130' I
 mkdir "$copy/engine" "$copy/tmp" "$copy/out"
 # the program itself, without what is large or somebody's own
 find . -mindepth 1 \( -path ./characters -o -path ./qwen4 -o -path ./computer -o -path ./work -o -name __pycache__ -o -type d -name '.?*' \) -prune -o \( -type l -o -type f -size -4M \) ! -name '*.log' ! -name .lock -print0 | tar -c --null -T - | tar -x -C "$copy/engine" || exit 1
+for c in characters/shoroh_*; do  # of the characters only the two that came with the program, and of them only what test_setup reads
+  [[ -d $c ]] && mkdir -p "$copy/engine/$c" && cp "$c/soul.md" "$c/character.json" "$copy/engine/$c/" 2>/dev/null
+done
 mkdir -p "$copy/engine/voice"
 ln -s "$here/.venv" "$copy/engine/.venv"; [[ -d voice/.venv ]] && ln -s "$here/voice/.venv" "$copy/engine/voice/.venv"
 cd "$copy/engine" || exit 1

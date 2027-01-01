@@ -2,6 +2,7 @@
 
 ## Not yet a version: on the way to 1.1
 
+- `pitch.py`: her own throws. The parabola is reckoned from paw to target, with a small error that grows with the distance. Real users hold the hand through `user_hold`, other bodies wave.
 - `keeper.py`: a host who is in the list of a world but not present in it no longer counts as company.
 - `physics.py`, `newton/`: tins, crates, dominoes and balls with weight. Newton Dynamics 4 (Julio Jerez, zlib licence, one fixed state, fetched and built by `newton/build.sh` into `~/.local/share/soulkit/newton`) runs beside the world through `bridge.cpp`; the ground is measured by rays in squares of 6 m. Hands, throws, people who walk into things, knocks with sound. `"physics": 0` in `config.json` turns it off.
 - The pedestal has colliders that carry people, and a hidden slope over its stairs.

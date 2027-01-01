@@ -182,6 +182,7 @@ class Thing:
         self.slot, self.twin, self.stuff, self.shape, self.size, self.home = slot, twin, stuff, shape, size, home
         self.p, self.q = home, None
         self.shown = None     # (place, turn) as last sent to the world
+        self.carried = None   # the slot of her own paw, while she has it herself, see pitch.py
         self.held, self.way = None, []  # the slot it is in when somebody has it; [(when, where)]
 
 
@@ -434,7 +435,7 @@ class Physics:
         """Who of the things is no longer here but in somebody's hand, and who has been let go."""
         here = {c["id"]: c for c in children}  # the root of her things stands at 0, so their places are those of the world
         for t in self.things.values():
-            if t.held and t.slot in here:
+            if t.held and not t.carried and t.slot in here:
                 self.freed(t, here[t.slot])
         gone = [t for t in self.things.values() if t.slot not in here]
         if not gone:
@@ -452,8 +453,8 @@ class Physics:
                 continue
             g, inside = pose["global"], s["parent"]
             if t.held != inside:
-                if self.kept(inside):
-                    t.held, t.way, t.was = inside, [], g
+                if t.carried == inside or self.kept(inside):
+                    t.held, t.way = inside, []
                     last, holder = t.shown, self.batch([{"tool": "get_slot_transform", "args": {"id": inside}}])[0]
                     if last and holder and math.dist(s["position"].values(), last[0].values()) < .002 < math.dist(g["position"].values(), last[0].values()):  # the last picture came just as the hand closed: meant for the world, it stands for a place inside the hand
                         o = holder["global"]
@@ -489,8 +490,36 @@ class Physics:
         v = {k: (q[k] - p[k]) / (b - a) for k in "xyz"}
         return {k: x * min(1, FASTEST / max(math.hypot(*v.values()), .01)) for k, x in v.items()}
 
-    def freed(self, t, pose):
-        v = self.thrown(t.way)
+    def carry(self, t, slot, palm, size=1., steps=8):
+        """Into her own paw. palm: where it lies, seen from that slot; size: how large that slot is, for the thing keeps its own."""
+        o = self.batch([{"tool": "get_slot_transform", "args": {"id": slot}}])[0]["global"]
+        with self.gate:
+            if t.twin not in self.things or t.held:
+                return False
+            r = back(o["rotation"])
+            a = turned(r, {k: (t.p[k] - o["position"][k]) / size for k in "xyz"})
+            t.carried = slot
+            self.batch([{"tool": "update_slot", "args": {"id": t.slot, "parentId": slot, "position": a, "rotation": times(r, t.q), "scale": xyz(*[1 / size] * 3)}}])
+        for i in range(1, steps + 1):  # it comes up to the paw
+            k = math.sin(math.pi / 2 * i / steps)
+            self.batch([{"tool": "update_slot", "args": {"id": t.slot, "position": {c: a[c] + (palm[c] - a[c]) * k for c in "xyz"}}}])
+            time.sleep(.025)
+        return True
+
+    def let_go(self, t, aim):
+        """Out of her paw. aim(place): the speed it flies off with, from there. Returns that place, or None if somebody else has it by now."""
+        with self.gate:
+            slot, t.carried = t.carried, None
+            s, pose = self.batch([{"tool": "get_slot", "args": {"id": t.slot, "depth": 0}}, {"tool": "get_slot_transform", "args": {"id": t.slot}}])
+            if t.twin not in self.things or not s or not pose or s["parent"] != slot:
+                return None
+            p, q = pose["global"]["position"], pose["global"]["rotation"]
+            self.batch([{"tool": "update_slot", "args": {"id": t.slot, "parentId": self.root, "position": p, "rotation": q, "scale": xyz(1, 1, 1)}}])
+            self.freed(t, {"position": p, "rotation": q}, aim(p))
+            return p
+
+    def freed(self, t, pose, v=None):
+        v = v or self.thrown(t.way)
         t.held, t.way = None, []
         t.p, t.q = pose["position"], pose["rotation"]
         t.shown = t.p, t.q
