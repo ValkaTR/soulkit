@@ -2,6 +2,7 @@
 
 In short, for whoever has just updated and wonders why. The character reads this too: ask "what's new?". The newest stands first; details are in [CHANGELOG.md](CHANGELOG.md).
 
+- F4, at the bottom, next to [выключить искина] (switch the AI off): restart or update the engine, start with the computer, automatic updates. For a character with an account of its own also restart, update or close Resonite, and restart or shut down the computer.
 - The panels are part of the character now: pull at one and you carry all of it. Tip the character over and the panels stay upright; turn it, and they come round softly.
 - Type /shutdown in the console to switch the character off: the same as ./stop.sh.
 - The name above the head: clear letters, larger, in two colours of each character's own. And a character can wear things, a watch on the paw for example.

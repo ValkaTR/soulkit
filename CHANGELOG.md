@@ -2,6 +2,7 @@
 
 ## Not yet a version: on the way to 1.1
 
+- `power.py`: the rows about power at the end of the first page under F4: engine, Resonite, computer, and switches for the start with the computer and for automatic updates.
 - `level.py`: panels stay upright while the character is carried and follow its heading softly, reckoned with ProtoFlux by everybody's own Resonite. For a character with an account of its own a panel is a grip of its seat and cannot be taken away alone; the second sign with the name over its panel is gone.
 - `SOULKIT_FROM=<folder with the history, or a git bundle> ./update.sh` updates without internet.
 - `/shutdown` (`/выключить`) in the console: the same as `./stop.sh`. An older McpLink that still runs in Resonite is named in one line, without an error text.

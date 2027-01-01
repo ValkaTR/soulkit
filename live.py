@@ -7,7 +7,7 @@ Without Resonite (with the McpLink mod), or with --console, she lives in the ter
 She can only chat: nothing said to her is ever run as a command.
 """
 import argparse, contextlib, datetime, json, math, os, pathlib, queue, random, re, signal, subprocess, sys, threading, time, traceback, types, urllib.error, urllib.request
-import afk, album, around, avatar, bedside, blank, board, body, calculator, care, caretaker, character, chat, circle, compass, console, contact, crowd, epic, errand, eyes, facts, flash, font, forget, formula, friends, gaze, gear, grim, growth, hands, hologram, homeworld, keeper, letters, level, lids, listen, master, messenger, metrics, mind, mini, models, mouth, musicbox, names, orders, outfit, pages, places, rights, roam, service, papers, people, plate, plot, reminders, renew, settings, showing, slips, steps, sulk, teacher, teleport, things, together, tongue, trail, translator, turntable, wakes, wiki, junk, presence
+import afk, album, around, avatar, bedside, blank, board, body, calculator, care, caretaker, character, chat, circle, compass, console, contact, crowd, epic, errand, eyes, facts, flash, font, forget, formula, friends, gaze, gear, grim, growth, hands, hologram, homeworld, keeper, letters, level, lids, listen, master, messenger, metrics, mind, mini, models, mouth, musicbox, names, orders, outfit, pages, places, rights, roam, service, papers, people, plate, plot, power, reminders, renew, settings, showing, slips, steps, sulk, teacher, teleport, things, together, tongue, trail, translator, turntable, wakes, wiki, junk, presence
 from trouble import trouble
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -4591,7 +4591,8 @@ class House:
             self.give((datetime.datetime.now().astimezone(), Who(console.WHO, people.CONSOLE), "paper", lambda: (job(), console.refresh())))
         first = self.life.lang if self.life else self.lang
         return papers.Desk([self.selves[k].home for k in sorted(self.selves, key=lambda k: k != first)], send, papers.show, lambda file, line: papers.edit(file, line, console.lend), lambda kind, id: self.life.turn(id) if kind == "gender" else self.life.choose_model(kind, id),
-                           lambda: service.off(self.selves["ru"].cfg, pathlib.Path(self.selves["ru"].home).name))
+                           lambda: service.off(self.selves["ru"].cfg, pathlib.Path(self.selves["ru"].home).name),
+                           lambda: power.rows(self.selves["ru"].cfg, pathlib.Path(self.selves["ru"].home).name, self.selves["ru"].home, lambda what: send(lambda: self.life.renew(what, Who(console.WHO, people.CONSOLE)))))
 
     def give(self, event):
         with self.lock:

@@ -388,8 +388,8 @@ class Row:
 class Desk:
     """send(what, then): lets her main thread do something, then(words) tells how it went. show(file): opens a picture. edit(file, line): opens the editor, returns the new text or None."""
 
-    def __init__(self, homes, send, show, edit, choose=None, off=None):
-        self.off = off  # switches this being off and says so, or None
+    def __init__(self, homes, send, show, edit, choose=None, off=None, powers=list):
+        self.off, self.powers, self.wish = off, powers, off  # off: switches this being off and says so, or None; powers(): the other rows about power, see power.py; wish: what a yes would do
         self.all, self.which = [Papers(h) for h in homes], 0
         self.send, self.show, self.edit, self.choose = send, show, edit, choose  # choose(kind, id): another model, see models.py; kind "gender": "he" or "she"
         self.body = character.me.home if character.me.home in homes else homes[0]  # whose rights.json counts for both selves
@@ -420,7 +420,8 @@ class Desk:
                     Row("Какая лапа", steps.TITLES[steps.handed(self.body)], "Enter меняет: левша, правша или обе; какой машет", path=("hand",), value=steps.handed(self.body), group="Настройки"),
                     Row("Права", note="кому, кроме хоста, можно обновлять, перезапускать и выключать; действуют сразу", go=("Права", rights.home_of(self.body), ("rights",)), group="Настройки"),
                     Row("Модели", note="text to text, image to text, голос и слух; меняются сразу, новые появляются сами", go=("Модели", self.papers.home / "config.json", ("models",)), group="Настройки"),
-                    *([Row("[выключить искина]", note="сначала дневник, потом сон; разбудить: ./start.sh", go=("Выключить?", self.papers.home / "config.json", OFF), group="Выключение")] if self.off else [])]
+                    *(Row(x.text, x.label, x.note, go=(x.asks, self.papers.home / "config.json", OFF) if x.asks else None, path=("power",), value=x, group=x.group) for x in self.powers()),
+                    *([Row("[выключить искина]", note="сначала дневник, потом сон; разбудить: ./start.sh", go=("Выключить?", self.papers.home / "config.json", OFF), group="Искин")] if self.off else [])]
         _, file, path, _ = self.trail[-1]
         if path == OFF:
             return [Row("нет", path=OFF, value=False), Row("да", path=OFF, value=True)]
@@ -481,7 +482,8 @@ class Desk:
 
     def answer(self, yes):
         self.back()
-        self.said = console.his(self.off()) if yes else "ничего не изменено"
+        self.said = console.his(self.wish()) if yes else "ничего не изменено"
+        self.look()
 
     def skills(self):
         """Whether one stands before her switches."""
@@ -645,8 +647,12 @@ class Desk:
     def enter(self, r, key="send"):
         if not r:
             return
+        if r.path == ("power",) and not r.go:
+            return self.do(r.value.do)
         if r.go:
             title, file, path = r.go
+            if path == OFF:
+                self.wish = r.value.do if r.path == ("power",) else self.off
             if not path and file.suffix == ".json":  # a file with one list in it: straight to the list
                 try:
                     doc = self.papers.read(file)

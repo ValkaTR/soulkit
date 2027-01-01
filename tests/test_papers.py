@@ -153,4 +153,32 @@ went = []; D = papers.Desk([home], lambda job: job(), None, None, None, lambda: 
 D.feed(ENTER.encode()); assert [r.text for r in D.rows] == ["нет", "да"] and D.at == 0; D.feed(ENTER.encode()); assert not went and not D.trail and "ничего" in D.said, "one Enter too many does nothing"
 D.feed(ENTER.encode()); D.feed("д".encode()); assert went == [1] and "дневник" in D.said; D.feed(ENTER.encode()); D.feed(b"n"); D.feed(ENTER.encode()); D.feed(b"\x1b[B"); D.feed(ENTER.encode()); assert went == [1, 1]
 D.feed("д".encode()); assert went == [1, 1] and "[выключить искина]" not in [r.text for r in papers.Desk([home], None, None, None).rows]
+# --- power: everything for a character with an account of its own, only the engine for the others; what interrupts asks first, a switch turns at once
+import keeper, power, renew, service
+home = pathlib.Path(tempfile.mkdtemp()); asked, auto, there = [], [False], []
+renew.auto = lambda on=None: auto.__setitem__(0, on) if on is not None else auto[0]
+class Unit:
+    def __init__(self, cfg, who): pass
+    def there(self): return True
+    def enabled(self): return bool(there)
+    def do(self, what): there[:] = [1] * (what == "on"); return what
+service.Service = Unit
+own = {"resonite": {"command": ["x"], "update": ["y"]}}
+see = lambda cfg: [r.text for r in power.rows(cfg, "soul_ru", home, asked.append)]
+assert not any("Resonite" in t or "компьютер]" in t for t in see({})) and "[обновить движок]" in see({})
+assert {"[перезапустить Resonite]", "[обновить Resonite]", "[закрыть Resonite]", "[перезагрузить компьютер]", "[выключить компьютер]", "[перезапустить искина]"} <= set(see(own))
+went = []; D = papers.Desk([home], lambda job: job(), None, None, None, lambda: went.append(1) or "сон", lambda: power.rows(own, "soul_ru", home, asked.append))
+def press(text, *keys):
+    D.at = next(n for n, r in enumerate(D.rows) if r.text == text)
+    for k in (ENTER, *keys): D.feed(k.encode())
+told = lambda: (home / "keeper_order").read_text() if (home / "keeper_order").exists() else None
+press("[перезапустить Resonite]", ENTER); assert told() is None and not D.trail and "ничего" in D.said, "«нет» comes first"
+press("[перезапустить Resonite]", "д"); assert told() == "restart" and "перезапускаю" in D.said
+press("[выключить компьютер]", "д"); assert told() == "poweroff"
+press("[перезапустить искина]", "д"); press("[обновить движок]", "д"); assert asked == ["engine", "engine new"]
+press("Просыпается с компьютером"); assert there and not D.trail and next(r for r in D.rows if r.text == "Просыпается с компьютером").label == "включён"
+press("Движок обновляется сам"); assert auto[0] is True; press("Resonite обновляется сам"); assert told() == "auto off"
+press("[выключить искина]", "д"); assert went == [1], "the question before does not stay in the yes of this one"
+(home / "keeper.json").write_text('{"off": true}'); assert "[открыть Resonite]" in see(own) and "[закрыть Resonite]" not in see(own)
+shutil.rmtree(home)
 print("PAPERS OK")

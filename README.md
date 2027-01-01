@@ -283,7 +283,7 @@ The character lives as a service, in the background, and the console is only a w
     ./service_autostart_on.sh     it wakes by itself, with the computer
     ./service_autostart_off.sh    it does not, only by ./start.sh
 
-**Ctrl+C closes only the window**, the character lives on. From the console it is switched off with `/shutdown`, or F4 › **[выключить искина]** (switch the AI off) › да (yes). `service_autostart_on.sh` and `service_autostart_off.sh` wake nobody and put nobody to sleep, they only change what happens with the computer; if there is no service yet, they set it up.
+**Ctrl+C closes only the window**, the character lives on. From the console it is switched off with `/shutdown`, or F4 › **[выключить искина]** (switch the AI off) › да (yes). In the same place, at the end of the first page: restart and update the engine, start with the computer, automatic updates, and for a character with an account of its own also Resonite and the whole computer. `service_autostart_on.sh` and `service_autostart_off.sh` wake nobody and put nobody to sleep, they only change what happens with the computer; if there is no service yet, they set it up.
 
 The service is called after the folder: `~/soulkitx` is `soulkitx.service`, `~/kot` is `soulkitx_kot.service`. So this works, too: `systemctl --user status soulkitx_kot`. An older service with another name is renamed by itself when the character is started next.
 

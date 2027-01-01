@@ -180,6 +180,7 @@ There is a Russian Шорох (`characters/shoroh_ru`) and an English one (`char
 | `service.py` | the character as a service of the user: set up, take away, start, stop; what `./start.sh` does without options |
 | `manly.py` | the Russian of a he: «мыш» instead of «мышь», and the right endings where a mind or a text of the program forgets that it is a he |
 | `stop.sh` | switches the character off, after the diary (`service.py end`); so do `/shutdown` in the console and «[выключить искина]» under F4 |
+| `power.py` | the other rows there: engine, Resonite, computer, and the switches for what happens by itself |
 | `service_autostart_on.sh`, `service_autostart_off.sh` | whether the character wakes with the computer; sets the service up if there is none, starts and stops nothing (`service.py switch on \| off`) |
 | `outfit.py` | what a character always wears: the name above the head in two colours (`"tag_colors": ["#ffb020", "#ff5a3c"]` in `character.json`) and things on the body, like a watch: `worn/worn.json` and its `.resonitepackage` files in the character's folder, closed to git; the file explains the format |
 | `update.sh` | the newest engine from a terminal (`service.py update`, which uses `renew.py`). Without internet: `SOULKIT_FROM=../soulkitx ./update.sh`, from another folder with the history, or from a file made there by `git bundle create all.bundle main --tags` |
