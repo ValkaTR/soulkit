@@ -265,6 +265,7 @@ TOOLS = {calculator.NAME: "calculator", chance.NAME: "dice", rows.NAME: "dice", 
 
 class Soul:
     invite, hosting = None, False  # the same for inviting somebody to her own home
+    duet = False  # she answers another character just now, see duet.py: their jokes are no cruelty, no secret and no cry for help
     befriend, liking, friendly = None, False, False  # see friends.py: how she asks somebody to be friends, set by live.py for a real user; whether she may think of it herself in this answer; whether she has the tool now
 
     def __init__(self, mind=None, home=None):
@@ -926,11 +927,11 @@ class Soul:
         self.heard = self.stories.hears(self.people.key(who), plain, alone and self.by_ourselves(who), who.name if who else "") if self.can("stories") else (None, "", None)
         theirs = [t for t in self.talk if t["who"] is not None and self.same(t["who"], who)]
         try:
-            care_, was = care.stage(plain, theirs, lambda system, t: self._note("how serious", system, t, lambda: self.halt, secret=True, of=[self.people.key(who)]), bool(self.heard[0])), care.lately(theirs)
+            care_, was = (care.NONE, care.NONE) if self.duet else (care.stage(plain, theirs, lambda system, t: self._note("how serious", system, t, lambda: self.halt, secret=True, of=[self.people.key(who)]), bool(self.heard[0])), care.lately(theirs))
         except Interrupted:
             care_, was = care.lately(theirs), care.NONE
         self.grave = grave = care_ >= care.DARK
-        if self.cfg.get("small_mind") and (told := guards.stage(plain, theirs, care_)) != care_:
+        if self.cfg.get("small_mind") and not self.duet and (told := guards.stage(plain, theirs, care_)) != care_:
             care_, self.grave = told, told >= care.DARK
             grave = self.grave
         if care_:
@@ -960,7 +961,7 @@ class Soul:
         spot = gulp.Sign(bool(story and story.get("gulp") and story["gulp"]["spot"] == gulp.IN)) if story or self.heard[1] == "wants" else None  # in any story: it also takes the asterisks away, or her voice would leave out what she does
         sulking = bool(self.sulks.active(self.people.key(who)))
         said_no = None
-        parts, secret, about = [], settled is None and self.is_secret(who, text) or self.in_confidence, bool(people.ABOUT.search(text.partition("] ")[2] or text))
+        parts, secret, about = [], not self.duet and (settled is None and self.is_secret(who, text) or self.in_confidence), bool(people.ABOUT.search(text.partition("] ")[2] or text))
         self.asking = who, alone, secret
         if not secret and not story:
             self.corrected(who, plain)
@@ -1007,7 +1008,7 @@ class Soul:
         words = self.dictionary.card(text.partition("] ")[2] or text, [t["message"].partition("] ")[2] for t in self.talk[-2:] if not t["private"]], self.people.key(who), lambda key, name: self.people.called(key, name, who), voice is not None) if self.can("dictionary") else ""
         if self.has("memes") and not grave and not story:
             words += self.meme(who, plain, picture and shot, joke=not (picture or secret or care_ or was or sulking or reckons or self.drafting or self.writing or self.cfg.get("small_mind") or self.limits.asked(who)) and self.can("memes"))
-        ask = "" if story or care_ else self.wonder(who, alone, settled)
+        ask = "" if story or care_ or self.duet else self.wonder(who, alone, settled)
         if story:
             card += ask + words
         else:
@@ -1060,7 +1061,7 @@ class Soul:
             return
         if who is None or who.host:
             self.limits.pleaded(plain, "".join(parts))
-        game = silly.sulks or sulking or story  # then "мне обидно" is part of the comedy, and only the sign is a real no
+        game = silly.sulks or sulking or story or self.duet  # then "мне обидно" is part of the comedy, and only the sign is a real no
         if not grave and (sign.seen or not game and (limits.NO.search("".join(parts)) or limits.REST.search("".join(parts)))):
             what, more = self.limits.hurt(who, "".join(parts), plain)
             said_no = what

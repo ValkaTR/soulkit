@@ -7,7 +7,7 @@ Without Resonite (with the McpLink mod), or with --console, she lives in the ter
 She can only chat: nothing said to her is ever run as a command.
 """
 import argparse, contextlib, datetime, json, math, os, pathlib, queue, random, re, signal, subprocess, sys, threading, time, traceback, types, urllib.error, urllib.request
-import smiley, beatmaker, afk, hues, notebook, paint, typeface, album, around, avatar, bedside, blank, board, body, calculator, care, caretaker, character, chat, circle, compass, console, contact, crowd, epic, errand, eyes, facts, flash, font, forget, formula, friends, gaze, gear, grim, gravity, growth, hands, hologram, homeworld, keeper, letters, level, lids, listen, master, messenger, metrics, mind, mini, models, mouth, musicbox, names, orders, outfit, pages, panels, places, rights, roam, curious, service, papers, people, physics, pistol, pitch, plate, player, plot, power, relief, reminders, renew, settings, showing, smoke, slips, soundlab, steps, spinner, squeak, sulk, teacher, teleport, things, together, tongue, trail, translator, turntable, wakes, wiki, junk, presence
+import duet, smiley, beatmaker, afk, hues, notebook, paint, typeface, album, around, avatar, bedside, blank, board, body, calculator, care, caretaker, character, chat, circle, compass, console, contact, crowd, epic, errand, eyes, facts, flash, font, forget, formula, friends, gaze, gear, grim, gravity, growth, hands, hologram, homeworld, keeper, letters, level, lids, listen, master, messenger, metrics, mind, mini, models, mouth, musicbox, names, orders, outfit, pages, panels, places, rights, roam, curious, service, papers, people, physics, pistol, pitch, plate, player, plot, power, relief, reminders, renew, settings, showing, smoke, slips, soundlab, steps, spinner, squeak, sulk, teacher, teleport, things, together, tongue, trail, translator, turntable, wakes, wiki, junk, presence
 from trouble import trouble
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -883,6 +883,7 @@ class Life:
     pistol = None  # her own pistol, see pistol.py
     smoke = None   # a cigarette and a lighter, see smoke.py
     physics = None  # tins, crates and balls with weight, see physics.py
+    duet = partner = None  # her talks with other characters, see duet.py; the one she speaks to just now
     gravity = None  # she falls when somebody lets go of her in the air, see gravity.py
     talked, met_box = 0, False  # talked: when the last talk was that she has not thought over yet; met_box: whether she knows of her music box
 
@@ -1491,7 +1492,9 @@ class Life:
         """config.json, "still_angle": how wide the sector in front of her is, in degrees, in which nobody makes her turn; 0: she always turns. exactly: even there."""
         try:
             if self.body:
-                head = next((u["headPosition"] for u in self.w.call("users")["users"] if u.get("headPosition") and (u["isLocal"] if who.host else u["id"] == who.uid)), None)
+                head = next((u["headPosition"] for u in self.w.call("users")["users"] if u.get("headPosition") and (u["id"] == self.partner.uid if self.partner else u["isLocal"] if who.host else u["id"] == who.uid)), None)
+                if self.partner and not head:
+                    head = self.duet.spot(self.partner)
                 if head:
                     here = self.w.call("get_slot_transform", id=self.stand)["global"]
                     self.body.face(here["position"], head, here["rotation"], 0 if exactly else self.setting("still_angle", 120))
@@ -1576,9 +1579,10 @@ class Life:
     def halt(self, who):
         """«Стоп», or /stop in the console: she falls silent at once, and does not think or write any further. Everybody may do it. Returns whether there was something to stop."""
         self.touring += 1
+        talked = bool(self.duet and self.duet.stop())
         with self.quiet:
             if not self.taken_up():
-                return False
+                return talked
             if self.answering:
                 self.halted = self.isk.halt = True
             elif self.around:
@@ -2488,6 +2492,10 @@ class Life:
         if people.is_console(who):
             self.whispering, self.hushed = None, True
             return False
+        if self.partner:  # two characters talk for everybody around
+            self.whispering, self.hushed = None, False
+            self.carry(VOICE)
+            return False
         try:
             alone = self.alone(who)
             self.carry(min(VOICE, self.private()) if alone and self.others(who) else VOICE)
@@ -2756,7 +2764,7 @@ class Life:
 
     def voices(self):
         """Whose voices she may hear by herself: everybody's who is here and whom she serves."""
-        return {u["id"]: (Who(u["name"]).name, u["isLocal"]) for u in self.w.call("users")["users"] if u.get("id") and self.person(u) and u.get("present", True) and not self.isk.limits.left(Who(u["name"], u["id"], u["isLocal"]))}
+        return {u["id"]: (Who(u["name"]).name, u["isLocal"]) for u in self.w.call("users")["users"] if u.get("id") and self.person(u) and u.get("present", True) and u["id"] not in self.kindred() and not self.isk.limits.left(Who(u["name"], u["id"], u["isLocal"]))}
 
     def ears_rest(self):
         """The host has fallen asleep or gone away and forgot the voices: then she hears things only. They are switched on again by hand."""
@@ -4473,8 +4481,79 @@ class Life:
         ears.records, ears.hold, ears.anew = self.records, self.hold, self.anew
         self.events = ears.events  # what she hears comes in here too
         ears.start()
+        self.start_duet()
         print("живу в мире", self.w.name, flush=True)
         self.go_on()
+
+    # --- talking with another character, see duet.py
+
+    def start_duet(self):
+        """Hangs out her card, so that other characters in this world find her."""
+        try:
+            if not self.isk.can("duet"):
+                return
+            me = character.me
+            at = self.stand if self.real or not self.body else self.body.slots.get("Booper") or self.stand
+            card = {"name": me.name, "full": me.get("full_name") or me.latin, "names": [n for n in dict.fromkeys((*me.cases, me.latin, *me.get("also", ()))) if n], "uid": (self.w.me or {}).get("id", "") if self.real else "", "at": at, "lang": self.lang}
+            self.duet = duet.Duet(self.w, card, lambda: self.busy() or not self.events.empty(), lambda peer, line: self.events.put((datetime.datetime.now().astimezone(), Who(peer.full, peer.uid or None), "duet", (peer, line))), lambda e: trouble("беседа с искином:", e, 300)).open()
+        except Exception as e:  # then she talks with people only
+            trouble("беседа с искином, нет карточки:", e, 300)
+
+    def kindred(self):
+        """The ids of users that are characters themselves."""
+        return {p.uid for p in list(self.duet.peers.values()) if p.uid} if self.duet else set()
+
+    def converses(self, now, who, text, voice):
+        """«Поговори с Камнем», «подеритесь», and «хватит» while they do. Returns whether that was it."""
+        if not self.duet or people.is_console(who) or self.isk.stories.inside(self.isk.people.key(who), text):
+            return False
+        says = duet.SAYS["en" if self.lang == "en" else "ru"]
+        if self.duet.now and len(text) < 60 and duet.STOP.search(text):
+            self.duet.stop()
+            self.tell(says["enough"], polite=True)
+            return True
+        one = duet.asked(text, list(self.duet.peers.values()), self.setting("duet_lines", duet.LINES))
+        if not one:
+            return False
+        if one == "nobody":
+            self.tell(says["nobody"], polite=True)
+            return True
+        peer, kind, lines = one
+        line = self.duet.begin(peer, kind, lines, text)
+        print("беседа с искином:", peer.full, kind, lines, flush=True)
+        self.replies(now, who, text, line, peer, voice, True)
+        return True
+
+    def replies(self, now, who, text, line, peer, voice=None, first=False):
+        """One line of hers. The other gets it when she has said it."""
+        self.partner = peer
+        for isk in self.minds():
+            isk.duet = not first  # the first words are still those of a person
+        out, secret = "", False
+        try:
+            out, secret = self.answer(now, who, text, voice=voice, aside=character.me.gender(duet.card(self.lang, line, peer.name, first)), must=True)
+        finally:
+            self.partner = None
+            for isk in self.minds():
+                isk.duet = False
+        self.talked = time.time()
+        if not out or secret or self.halted or self.isk.limits.left(who):
+            self.duet.stop()
+        else:
+            self.duet.say(line["id"], smiley.drop(out) or out, self.lang)  # a face alone is an answer too
+
+    def partnered(self, now, who, peer, line):
+        """Another character has said something to her, or nothing for too long."""
+        if line is None:
+            return self.tell(duet.SAYS["en" if self.lang == "en" else "ru"]["silent"].format(peer.name), polite=True)
+        if not self.duet or not self.duet.on(line["id"]):  # ended meanwhile
+            return
+        if self.isk.limits.left(who):
+            return self.duet.stop()
+        self.last = time.time()
+        if line["lang"] in self.selves:
+            self.become(line["lang"])
+        self.replies(now, who, line["text"], line, peer)
 
     def go_on(self):
         """Takes what happens, one thing after the other, until she sleeps or leaves."""
@@ -4537,6 +4616,9 @@ class Life:
     def meet(self, now, who, action, data):
         """Something has happened. The language of the words decides which of her two selves answers. Returns whether she shall sleep."""
         voice = None
+        if action == "duet":
+            self.partnered(now, who, *data)
+            return False
         if action == "paper":  # somebody mends her notes in the console, see papers.py
             data()
             return False
@@ -4659,6 +4741,8 @@ class Life:
             pass
         elif action in ("send", "show") and not self.isk.limits.hears(who, (data["text"] if action == "show" and data else data) or ""):
             self.rest(who, data["text"] if action == "show" and data else data)
+        elif action == "send" and data and not quiet and self.converses(now, who, data, voice):
+            pass
         elif action == "send" and data and (quiet or not asked and self.chat.on() and not self.chat.called(data, character.me) and self.more_words()):
             self.overhear(now, who, data, voice)
             self.talked = time.time()
@@ -4814,6 +4898,8 @@ class Life:
 
     def put_away(self, words=""):
         """Everything she has besides her body and voice."""
+        if self.duet:
+            self.duet.close()
         if self.gear:
             try:
                 self.gear.away()
