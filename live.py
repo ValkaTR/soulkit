@@ -822,6 +822,11 @@ def wire(w, ids, field, shutter=None):
         w.set(r["ids"][n], **{member: g["$ref"]})
 
 
+def low(isk):
+    """Somebody is sad, or worse: no whims, no laughter, no news, and nobody walks away from them. See tender.py and care.py."""
+    return getattr(isk, "grave", False) or bool((t := getattr(isk, "tender", None)) and t.now())
+
+
 class Nothing:
     """Stands for a thing she only has in the world: whatever is asked of it, nothing happens."""
 
@@ -2910,7 +2915,7 @@ class Life:
         minutes = self.setting("chatter_minutes", 8)
         if not minutes or not self.sociable() or self.remarked > self.last or time.time() - max(self.last, self.glanced, self.chatted) < 60 * max(2, minutes):
             return
-        if self.isk.mind != "ollama" or self.busy() or busy() or self.asleep or self.isk.grave or self.isk.stories.now() or self.chat.on():
+        if self.isk.mind != "ollama" or self.busy() or busy() or self.asleep or low(self.isk) or self.isk.stories.now() or self.chat.on():
             return
         self.chatted = time.time()
         try:
@@ -2952,7 +2957,7 @@ class Life:
     def whim(self, who, busy):
         """Sometimes, instead of words, she plays a short sound she has made before, or chirps in the tongue of the AIs what she would have said. config.json, "whim_chance": how often, 0 to 1. Returns whether she did."""
         isk = self.isk
-        if not self.gallery or self.gallery.sound or not isk.has("sounds") or random.random() >= self.setting("whim_chance", .3) or self.gallery.playing():
+        if not self.gallery or low(self.isk) or self.gallery.sound or not isk.has("sounds") or random.random() >= self.setting("whim_chance", .3) or self.gallery.playing():
             return False
         name, old = isk.people.called(isk.people.key(who), who.name, who), isk.lab.whim() if random.random() < .5 else None
         if old:
@@ -2993,7 +2998,7 @@ class Life:
         if time.time() < self.dozed or not self.sociable():
             return
         self.dozed = time.time() + 30
-        if self.isk.mind != "ollama" or time.time() - max(self.last, self.glanced, self.chatted) < 60 or self.busy() or busy() or self.asleep or self.isk.grave or self.isk.stories.now() or self.chat.on():
+        if self.isk.mind != "ollama" or time.time() - max(self.last, self.glanced, self.chatted) < 60 or self.busy() or busy() or self.asleep or low(self.isk) or self.isk.stories.now() or self.chat.on():
             return
         try:
             if not (who := self.near()) or not (one := self.absences.sleeper(self.folk(), self.feet())):
@@ -3178,7 +3183,7 @@ class Life:
     def wander(self, busy):
         """Nothing goes on: perhaps there is somewhere to go, see roam.py."""
         r = self.rover
-        if not r or time.time() < r.next or self.busy() or busy() or self.asleep or self.isk.grave or self.isk.stories.now() or self.chat.on():
+        if not r or time.time() < r.next or self.busy() or busy() or self.asleep or low(self.isk) or self.isk.stories.now() or self.chat.on():
             return
         r.next = time.time() + roam.LOOK
         try:
@@ -4726,7 +4731,7 @@ class Life:
     def thinks_to(self, line, peer):
         """One thought for another character. People see only the glimmer, and the host reads it in the console."""
         self.partner, self.whispered = peer, time.time()
-        line = {**line, "lines": self.musing.lines(line["id"]), "laugh": not line["left"] and not self.isk.grave and random.randrange(100) < telepathy.LAUGHS}
+        line = {**line, "lines": self.musing.lines(line["id"]), "laugh": not line["left"] and not low(self.isk) and random.randrange(100) < telepathy.LAUGHS}
         try:
             if not line["lines"] or not line["left"]:
                 self.turn_to(Who(peer.full, peer.uid or None), exactly=True)
@@ -4760,7 +4765,7 @@ class Life:
         if not d or d.now or self.herald and self.herald.run or not self.isk.can("telepathy"):
             return False
         peer = telepathy.due(list(d.peers.values()), self.herald.host if self.herald else "", time.time() - self.whispered, self.setting("whisper_minutes", telepathy.MINUTES))
-        if not peer or time.time() - self.last < 60 or not self.sociable() or self.isk.mind != "ollama" or self.busy() or busy() or self.asleep or self.isk.grave or self.isk.stories.now() or self.chat.on():
+        if not peer or time.time() - self.last < 60 or not self.sociable() or self.isk.mind != "ollama" or self.busy() or busy() or self.asleep or low(self.isk) or self.isk.stories.now() or self.chat.on():
             return False
         self.whispered = time.time()
         try:
@@ -4857,7 +4862,7 @@ class Life:
         say = lambda key: me.gender(random.choice(says[key]))
         if what == "left":
             own = [p for p in kin if self.herald and self.herald.host and p.host == self.herald.host]
-            if own and first and not self.duet.now and not self.herald.run and self.isk.mind == "ollama" and self.sociable() and not self.isk.grave and not self.isk.off() and random.randrange(100) < solitude.CHATS:
+            if own and first and not self.duet.now and not self.herald.run and self.isk.mind == "ollama" and self.sociable() and not low(self.isk) and not self.isk.off() and random.randrange(100) < solitude.CHATS:
                 peer = random.choice(own)
                 self.replies(datetime.datetime.now().astimezone(), Who(peer.full, peer.uid or None), says["text"], self.duet.begin(peer, duet.TALK, solitude.LINES, says["topic"]), peer)
             return
@@ -4865,13 +4870,13 @@ class Life:
         if what == "doze":
             if self.duet:
                 self.duet.stop()
-            if first and kin and not self.isk.grave:
+            if first and kin and not low(self.isk):
                 self.tell(say("night"), polite=True)
         elif what == "peep":
             if first:
                 self.bubble(say("peep"), polite=True)
             return
-        elif random.random() < .5 and not self.isk.grave:
+        elif random.random() < .5 and not low(self.isk):
             self.bubble(say("wake"), polite=True)
         self.eyelids(what == "doze")
 
@@ -5758,7 +5763,7 @@ class House:
             self.looks = now + LOOKS
             renew.SEEN["at"] = 0
             renew.versions()
-        if life.asleep or life.busy() or life.isk.grave or self.moving or not (what := renew.unsaid()):
+        if life.asleep or life.busy() or low(life.isk) or self.moving or not (what := renew.unsaid()):
             return
         me = datetime.datetime.now().astimezone(), Who(console.WHO, people.CONSOLE), "paper"
         if what == "newer" and renew.auto():

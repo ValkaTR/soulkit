@@ -7,7 +7,7 @@
 In the chat: /mind ollama, /mind claude, /bye (writes a diary entry).
 """
 import argparse, contextlib, datetime, itertools, json, math, os, pathlib, re, sys, threading, time, types, urllib.error, urllib.request
-import catchwords, often, smiley, models, notebook, paint, typeface, afk, album, around, beliefs, board, calculator, care, chance, character, chat, chronicle, circle, claims, console, dictionary, facts, features, forget, formula, friends, gaze, growth, guards, guide, gulp, ham, healing, letters, limits, looks, manly, master, memes, mistakes, newname, owner, people, photo, places, plot, remember, reminders, roam, rows, state, stories, sulk, teacher, things, tone, wakes, watch, web, wiki, wisdom, renew, slips, soundlab, steps
+import catchwords, often, tender, smiley, models, notebook, paint, typeface, afk, album, around, beliefs, board, calculator, care, chance, character, chat, chronicle, circle, claims, console, dictionary, facts, features, forget, formula, friends, gaze, growth, guards, guide, gulp, ham, healing, letters, limits, looks, manly, master, memes, mistakes, newname, owner, people, photo, places, plot, remember, reminders, roam, rows, state, stories, sulk, teacher, things, tone, wakes, watch, web, wiki, wisdom, renew, slips, soundlab, steps
 from trouble import trouble
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -329,6 +329,7 @@ class Soul:
         self.state, self.fulfilled = state.State(self.home), []
         self.in_confidence = False  # whether she is about to say something that was asked for in confidence
         self.radio = ham.Radio(self.home, lambda key: self.people.callsign(key), self.me.get("callsign", ""), self.me.get("callsign_note", ""))
+        self.tender = tender.Tender()  # who is sad just now
         self.grave, self.alerted = False, {}  # somebody does not want to live, see care.py; when the host was told about whom
         self.sums = []  # what the calculator said for the present answer
         self.row = ""  # what the program puts into it by itself, see rows.py
@@ -1065,21 +1066,24 @@ class Soul:
         if not story and not care_:
             self.chalk(self.people.key(who), secret)
         tongue_ = "en" if pathlib.Path(self.home).name.endswith("_en") else "ru"
-        manner = "" if grave or story or care_ or judged else often.hint(self.home, tongue_, self.can("smileys") and bool(smiley.faces(self.home)), bool(catchwords.load(self.home)))
-        bare = often.Without(often.bans(manner, tongue_))
+        gentle = not story and not self.duet and who is not None and self.tender.hears(self.people.key(who), plain, care_ > care.NONE)  # see tender.py
+        has = self.can("smileys") and bool(smiley.faces(self.home)), bool(catchwords.load(self.home))
+        manner = "" if grave or story or care_ else often.SAYS[tongue_]["all"].format(tender.HINT[tongue_]) if gentle else "" if judged else often.hint(self.home, tongue_, *has)
+        bare = often.Without(gentle or often.bans(manner, tongue_))
+        meek = tender.Plainly(gentle, catchwords.load(self.home), tongue_)
         self.sums = []
         self.slip, drop = "", slips.Drop(plain, *slips.lately(self.talk))  # words in Chinese letters are taken out, see slips.py
         card += slips.note(plain, [t.get("slip") or t["answer"] for t in self.talk[-slips.RECENT:]], self.cfg[self.mind].get("called") or "", renew.LANG)
         mouth = self._ask if not self.cfg.get("small_mind") else lambda kind, system, messages, **more: self.steadied(plain, theirs, care_, was, system, messages, **more)
         for p in mouth("said", self.system(card, who, any(beliefs.DEEP.search(x) for x in (*lately, text.partition("] ")[2] or text)), text.partition("] ")[2] or text, bool(story)), [*self.messages(who), {"role": "user", "content": text + shown + known_already + manner, **({"images": images} if images else {})}], secret=may, of=[self.people.key(who)]):
-            piece = silly.feed(sign.feed(quiet.feed(bare.feed(drop.feed(p)))))
+            piece = silly.feed(sign.feed(quiet.feed(bare.feed(meek.feed(drop.feed(p))))))
             piece = own.feed(piece) if own else piece
             parts.append(spot.feed(piece) if spot else piece)
             yield "" if grave else parts[-1]  # that she reads through first
             if self.halt or own and own.done:
                 break
         cut = self.halt
-        piece = silly.feed(sign.feed(quiet.feed(bare.feed(drop.feed("", final=True), final=True)) + quiet.feed("", final=True)) + sign.feed("", final=True), final=True)
+        piece = silly.feed(sign.feed(quiet.feed(bare.feed(meek.feed(drop.feed("", final=True), final=True), final=True)) + quiet.feed("", final=True)) + sign.feed("", final=True), final=True)
         piece = own.feed(piece, final=True) if own else piece
         parts.append(spot.feed(piece, final=True) if spot else piece)
         if grave:

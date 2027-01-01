@@ -2,6 +2,7 @@
 
 ## Not yet a version: on the way to 1.1
 
+- `tender.py`: words decide whether somebody is sad; for the next messages of that person the mind gets a hint, and the program takes animal sounds, catchwords and faces out of the answer. Nothing of it is stored.
 - `often.py`: how often faces and catchwords come (`faces_often`, `catchwords_often` in `config.json`: own, never, rarely, sometimes, often, always). A dice for each answer, told to the mind behind the words of the person; where no face is wanted, the program takes it out.
 - `papers.py`: Insert and Delete work in the lists of faces and catchwords.
 - `dials.py`: one list of all numbers and modes, from which words, voice, `/настройка` (`/setting`) and the page in F4 are made; the value stands in `config.json` of both selves and is read anew each time. What costs money asks for a "yes" in the world.
