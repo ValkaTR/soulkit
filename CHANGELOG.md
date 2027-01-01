@@ -2,6 +2,7 @@
 
 ## Not yet a version: on the way to 1.1
 
+- `player.py`: HIGH / MEDIUM / LOW on the analyser, chosen by everybody for their own computer: bars in every frame, 20 or 8 times a second, 1920, 960 or 480 points of the wave. Fixed: the numbers at the axis of the oscilloscope kept the zoom of the first moment (`StoredValue` announces no changes, hence `ContinuouslyChangingValueRelay`).
 - `panels.py`: both panels have a grip of their own, stay in the world where they are let go, and glide home 90 s after they were last held, written to, scrolled or given new words; reckoned with ProtoFlux by the host. Counter of letters, and the end of a long message stays in sight while it is typed. A panel is no longer a grip of the character.
 - `level.py`: panels at home are drawn after the character softly.
 - `player.py`: the analyser zooms its oscilloscope in steps of 1-2-5 from ±0.005 to ±1: at once for a loud sound, slowly back, with hysteresis. The peak is estimated from the mean that `VolumeMeter` gives. 40 ms on both oscilloscopes, one point for each of the 1920 samples; no gaps between the bars.

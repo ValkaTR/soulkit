@@ -2,6 +2,7 @@
 
 In short, for whoever has just updated and wonders why. The character reads this too: ask "what's new?". The newest stands first; details are in [CHANGELOG.md](CHANGELOG.md).
 
+- A button HIGH / MEDIUM / LOW on the analyser: whoever has a weak computer makes the picture lighter for themselves alone, the others see it as before.
 - Both panels, the answer and the message, can now be taken, carried off and enlarged one by one. About a minute and a half after nobody needs a panel any more, it glides back by itself.
 - The field for your message is large now: a long text scrolls, and below it you see how many of the 2000 letters are used.
 - The oscilloscope of the analyser fits its zoom to the loudness and shows 40 ms, every one of the 1920 samples, and the bars of the spectrum touch each other.

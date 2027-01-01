@@ -40,6 +40,13 @@ for n in (-2, -1, 1, 2):
 assert all(abs(c[f"e{k}"]["members"]["Value"] * v - .5) < 1e-9 for k, v in enumerate(player.LADDER)) and list(player.LADDER) == sorted(player.LADDER)
 assert all(c[f"bar{b}_rt"]["members"]["AnchorMax"]["x"] == c[f"bar{b + 1}_rt"]["members"]["AnchorMin"]["x"] == c[f"x{b}"]["members"]["Value"] for b in range(player.ALL - 1))
 
+# what is stored is read by drives only through a relay, else they never hear of a change; the beat runs through all bars and ends with its stamp
+stored = {"@" + i for i, x in c.items() if "StoredValue<" in x["type"]}
+assert all(c[k]["members"].get("Index") not in stored for k in ("half", "gap", "dots", "word", "which1")) and not any(x["members"].get("V") in stored for i, x in c.items() if i.startswith("un"))
+at, n = c["if"]["members"]["OnTrue"], 0
+while at != "@stamp": at, n = c[at[1:]]["members"]["OnWritten"], n + 1
+assert n == player.ALL // 4 and [x[0] for x in player.PACES] == ["HIGH", "MEDIUM", "LOW"] and player.DOTS == 1920
+
 for words in ("Доставай анализатор.", "Нет, включи анализатор.", "вытащи анализатор", "анализатор доставай"): assert showing.WATCH.search(words), words
 assert not showing.WATCH.search("Анализатор мне понравился") and tongue.family("en").showing.WATCH.search("bring the analyzer")
 print("PANELS OK")
