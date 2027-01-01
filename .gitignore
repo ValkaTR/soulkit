@@ -50,6 +50,7 @@ diary*.md
 /.lock
 /.world
 /.console
+/.terminal
 /.beat
 /.bed
 /characters/*/keeper.json

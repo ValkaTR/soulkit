@@ -7,7 +7,7 @@ Without Resonite (with the McpLink mod), or with --console, she lives in the ter
 She can only chat: nothing said to her is ever run as a command.
 """
 import argparse, contextlib, datetime, json, math, os, pathlib, queue, random, re, signal, subprocess, sys, threading, time, traceback, types, urllib.error, urllib.request
-import afk, album, around, avatar, bedside, blank, board, body, calculator, care, caretaker, character, chat, circle, compass, console, contact, crowd, epic, errand, eyes, facts, flash, font, forget, formula, friends, gaze, gear, grim, growth, hands, hologram, homeworld, keeper, letters, lids, listen, master, messenger, metrics, mind, mini, models, mouth, musicbox, names, orders, pages, places, rights, roam, papers, people, plate, plot, reminders, renew, settings, showing, slips, steps, sulk, teacher, teleport, things, together, tongue, trail, translator, turntable, wakes, wiki, junk, presence
+import afk, album, around, avatar, bedside, blank, board, body, calculator, care, caretaker, character, chat, circle, compass, console, contact, crowd, epic, errand, eyes, facts, flash, font, forget, formula, friends, gaze, gear, grim, growth, hands, hologram, homeworld, keeper, letters, lids, listen, master, messenger, metrics, mind, mini, models, mouth, musicbox, names, orders, pages, places, rights, roam, service, papers, people, plate, plot, reminders, renew, settings, showing, slips, steps, sulk, teacher, teleport, things, together, tongue, trail, translator, turntable, wakes, wiki, junk, presence
 from trouble import trouble
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -4526,6 +4526,8 @@ class House:
             return keeper.order(self.selves["ru"].home, "reboot")
         if first.casefold() in avatar.AUTOSTART:
             return print("автозапуск:", keeper.autostart(self.selves["ru"].cfg, {"вкл": True, "on": True, "выкл": False, "off": False}.get(rest.strip().casefold())), flush=True)
+        if first.casefold() in service.SWITCH:
+            return print("служба:", service.typed(self.selves["ru"].cfg, pathlib.Path(self.selves["ru"].home).name, rest), flush=True)
         if first.casefold() in metrics.SWITCH:
             r = metrics.Reader(self.selves["ru"].cfg)
             r.read()

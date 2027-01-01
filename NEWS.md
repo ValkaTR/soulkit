@@ -2,6 +2,7 @@
 
 In short, for whoever has just updated and wonders why. The character reads this too: ask "what's new?". The newest stands first; details are in [CHANGELOG.md](CHANGELOG.md).
 
+- The character can live as a service: in the background, without a window, awake with the computer. /service install in the console; ./start.sh then opens its console.
 - The character notices how something is said: it compares your voice with your usual one and guesses at irony; kind words said softly it takes as warmth. It gets to know you in ten spoken messages and keeps only numbers. It errs, as people do.
 - «Come to me» works from Contacts too: if you are in the same world, the character really walks over. Before, it said «coming» and stayed where it was.
 - Something for the paws: a character with an account of its own can take a sword in its paw as any player does, hold it on the shoulder or on guard, and change its form. «Take your sword», «put it away», «on guard»; see the manual, «Gear».

@@ -270,6 +270,28 @@ The board shows your version, the last stable one and the newest from developmen
 
 Version 1.0 itself has no such button yet. Bring it to the newest version once by hand, while nobody is awake: `git clone https://github.com/ValkaTR/soulkit.git newer`, then `python3 newer/renew.py branch latest soulkit` and `python3 newer/renew.py now soulkit`, where `soulkit` is your folder.
 
+<a name="as-a-service"></a>
+## As a service
+
+Normally the character lives as long as the terminal window is open. As a service it lives in the background: you may close the window, and after the computer starts and you log in, it wakes up by itself.
+
+    ./start.sh service install
+
+From then on `./start.sh` is the door: if the service runs, its console opens; if it is off, it starts first. **Ctrl+C closes only the window**, the character stays awake. Good night is `/sleep`. Without a service `./start.sh` wakes the character in the window, as before.
+
+| In the terminal | In the character's console | What happens |
+|---|---|---|
+| `./start.sh service` | `/service` | how it stands |
+| `./start.sh service install` | `/service install` | sets it up |
+| `./start.sh service remove` | `/service remove` | takes it away; character, memory and settings stay |
+| `./start.sh service start` | `/service start` | starts it |
+| `./start.sh service stop` | `/service stop` | stops it, after the diary |
+| `./start.sh service restart` | `/service restart` | stops and starts it again |
+| `./start.sh service on`, `off` | `/service on`, `off` | whether it wakes up with the computer |
+| `./start.sh service log` | `/service log` | the last lines, if something is wrong |
+
+`./setup.sh` asks about it, too. No administrator's password is needed: it is a service of your user (systemd), its file lies in `~/.config/systemd/user`. Every folder of SoulKIT has its own. To let it run while nobody is logged in: `loginctl enable-linger`. Moving the folder? `service remove` first, then move it, then `service install` again.
+
 ## A character of your own
 
 Writing a soul from nothing is hard. The lazy way is a good way: take Шорох's files as the example and let your favourite AI (Claude, ChatGPT, any other) write yours.

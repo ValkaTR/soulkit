@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Wakes a character in the Resonite world that is open now.
 #   ./start.sh                 who is named in config.json ("character"), with the usual mind
+#                              If it is set up as a service, this opens its console, and starts it first if it is off; Ctrl+C then closes only the window
+#   ./start.sh service         how the service stands; service install | remove | start | stop | restart | on | off | log, see service.py
 #   ./start.sh --who NAME      somebody else from characters/
 #   ./start.sh --as host       a creature in the world you have open, under your own account
 #   ./start.sh --as own        a user of Resonite with an account of their own, signed in on this computer
@@ -10,6 +12,12 @@
 # "Спокойной ночи" (good night) in the world, or /sleep here: she writes her diary and sleeps until you press on her for three seconds, or Enter here.
 # Stop: Ctrl+C here, or «Выключить» under «Метрики» on her panel. She writes her diary first.
 cd "$(dirname "$(readlink -f "$0")")" || exit 1
+
+if [[ $1 == service ]]; then exec .venv/bin/python -B service.py "${@:2}"; fi
+if [[ $# == 0 ]]; then
+  .venv/bin/python -B service.py enter; code=$?
+  [[ $code == 100 ]] || exit $code  # 100: there is no service here
+fi
 
 # For plain lines: NO_COLOR=1 ./start.sh
 # With "caretaker": true in config.json caretaker.py wakes her again, in the terminal, if her program breaks
