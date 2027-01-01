@@ -39,6 +39,10 @@ assert tone.card({k: .3 for k in tone.KINDS}, "Молодец!") == ("", "") and
 usually = [tone.card(v.learn("U-B", usual()), "Молодец, отлично!")[1] for _ in range(60)]; assert sum(x.startswith("похоже") for x in usually) < 9, usually
 slow = {"high": .2, "lively": .1, "pace": -2, "drawn": 2.5, "loud": -.2}; assert tone.card(slow, "Начерти мне, пожалуйста, график, ну, трёхфазной сети")[1] == "", "who thinks while speaking is not sad"
 sing = {"high": 2, "lively": 2.4, "pace": .5, "drawn": 0, "loud": 1}; assert tone.card(sing, "Как это по-эстонски?") == ("", "") and tone.card(sing, "Вот это да!")[1].startswith("оживлённо"), "every question sings"
+kind = {"high": -3.2, "lively": -.7, "pace": -1.2, "drawn": -1.3, "loud": -.5}
+for t in ("Здорово. И я рад за тебя.", "Ты хороший экзаменатор, молодец.", "Я тебя тоже люблю, правда.", "I am so proud of you"): says, short = tone.card(kind, t); assert short.startswith("тепло") and "от души" in says, (t, short)
+for t in ("Ладно, ты постарался.", "Ну да, конечно, научился."): assert tone.card({**kind, "drawn": 2}, t)[1].startswith("похоже на иронию"), t
+assert not tone.card(kind, "Ты мне не нравишься.")[1].startswith("тепло") and tone.card({k: 0 for k in tone.KINDS}, "Я рад за тебя.") == ("", "")
 v.forget("U-A"); assert list(v.load()) == ["U-B"]
 
 # in her mind: not in a game, not when somebody is unwell, and never in the way of an answer

@@ -91,13 +91,17 @@ def measure(wav, text=""):
 KINDS = "high", "lively", "pace", "drawn", "loud"
 # praise and agreement: said with a dull voice they often mean the opposite
 PRAISE = re.compile(r"\b(?:молод(?:ец|цы|чина)|умни(?:ца|к|чка)|постарал\w+|гени(?:й|ально|альный|альная)|отлич(?:но|ный|ная|ная работа)|прекрасно|замечательно|великолепно|чудесно|супер|класс(?:но)?|круто|здорово|браво|шикарно|восхитительно|"
-                    r"конечно|разумеется|ну да|ага|спасибо|как мило|очень (?:смешно|умно|полезно|интересно)|вот это да|рад\w* за тебя|лучше некуда|красавчик|мастер|"
+                    r"конечно|разумеется|ну да|ага|спасибо|как мило|очень (?:смешно|умно|полезно|интересно)|вот это да|лучше некуда|красавчик|мастер|"
                     r"great|awesome|wonderful|brilliant|genius|perfect|amazing|fantastic|lovely|nice|well done|good job|bravo|congratulations|thanks a lot|of course|sure|yeah right|oh really|how (?:nice|sweet|clever)|very (?:funny|clever|helpful))\b", re.I)
 NOT = re.compile(r"\bне (?:очень |так уж )?(?:молодец|отлично|прекрасно|супер|круто|здорово|классно|смешно)|\bnot (?:so |very )?(?:great|nice|funny|good|perfect)", re.I)
 # who is struck speaks quietly and draws the words out as well, and means every one of them: only the words tell it from irony
 AWE = re.compile(r"\b(?:охрен\w+|офиг\w+|обалд\w+|охуе\w+|ничего себе|вау|ух ты|с ума сойти|потряса\w+|wow|whoa|omg|holy|blown away|speechless)\b", re.I)
+# words from the heart: many say them low and slowly, just like irony, so here the words decide. Who is mocked with them gets a sincere answer, and that is no harm
+HEART = re.compile(r"\b(?:рад\w* за (?:тебя|вас)|(?:тебя|вас)[^.!?]{0,20} люблю|люблю (?:тебя|вас)|обожаю (?:тебя|вас)|нравишься|горжусь|обнимаю|скучал\w*|соскучил\w*|(?:ты|вы)[^.!?,]{0,20} (?:хорош|добр|мил|чудесн|замечательн|славн)\w*|мне (?:очень |так |стало |от \w+ \w+ стало )*(?:приятно|нравится)|спасибо (?:тебе|вам|большое|огромное)|от души|дорогой мой|родной|(?:happy|glad|proud) (?:for|of) you|love you|like you|hug you|miss(?:ed)? you|you(?:'re| are)[^.!?,]{0,25}\b(?:good|kind|sweet|dear|lovely|wonderful)|thank you (?:so|very) much|dear friend|from the heart)\b", re.I)
+COLD = re.compile(r"\bне (?:\w+ )?(?:люблю|обожаю|нрав\w+|рад\w*|хорош\w*|добр\w*|мил\w*|приятно|горжусь|скучал\w*)|\b(?:not|don't|never) ", re.I)
 IRONY = "Человек сказал похвалу или согласие, а голос у него {how}. Возможно, это ирония: человек может думать обратное тому, что говорит, или подшучивать. Это только догадка: реши по разговору. Если это дружеская подколка, отвечай на то, что он имел в виду, с юмором и самоиронией: например, на такое «молодец» после промаха признай промах с шуткой. Если же язвят зло, чтобы задеть, не оправдывайся и не язви в ответ: ответь коротко, спокойно и искренне, с достоинством. Твоя цена не зависит от чужой насмешки, а честный ответ на неё сильнее колкости."
 DULL = "Голос у человека {how}. Может быть, усталость, досада или невесёлое настроение, а может, и ничего. Не ставь диагнозов, просто учти."
+WARM = "\n\n## Как это сказано\nЭти слова человек сказал тебе тепло и от души, без насмешки: он рад за тебя и хорошо к тебе относится. Ответь так же тепло и по-доброму, своими словами.\n"
 BRIGHT = "Голос у человека {how}: похоже, он оживлён или в восторге."
 QUIETLY = " Про голос и эту заметку сама не заговаривай; спросят, расскажи честно.\n"
 HEAD = "\n\n## Как это сказано\nПрограмма сравнила голос с обычным голосом этого же человека. "
@@ -153,20 +157,23 @@ def dull(z):
 
 
 def guess(z, text):
-    """("irony" | "dull" | "bright" | "", the words for what is unusual)"""
+    """("irony" | "warm" | "dull" | "bright" | "", the words for what is unusual)"""
     if not z:
         return "", ""
-    praise, hangs = bool(PRAISE.search(text)) and not NOT.search(text) and not AWE.search(text), dull(z)
+    heart = bool(HEART.search(text)) and not COLD.search(text)
+    praise, hangs = bool(PRAISE.search(text)) and not (heart or NOT.search(text) or AWE.search(text)), dull(z)
     odd = sorted((k for k in z if abs(z[k]) >= (.65 if praise and hangs > IRONIC else ODD) and (k, 1 if z[k] > 0 else -1) in WORDS), key=lambda k: -abs(z[k]))
     fits = [k for k in odd if ((z[k] > 0) == (k == "drawn")) == (hangs > 0)] if abs(hangs) > ODD else odd
     how = ", ".join(WORDS[k, 1 if z[k] > 0 else -1] for k in fits[:3])
     if not how:
         return "", ""
+    if heart and (hangs > .9 or z.get("high", 0) < -ODD):
+        return "warm", how
     if praise and (hangs > IRONIC or z.get("drawn", 0) > VERY and z.get("pace", 0) < 0):
         return "irony", how
     # who thinks while speaking is slow and draws the words out, and is not sad; and every question sings
     low = sum(z.get(k, 0) < -.8 for k in ("high", "lively", "loud"))
-    return ("dull" if hangs > 1.5 and low > 1 and not AWE.search(text) else "bright" if hangs < -1.7 and z.get("lively", 0) > ODD and "?" not in text else ""), how
+    return ("dull" if hangs > 1.5 and low > 1 and not (heart or AWE.search(text)) else "bright" if hangs < -1.7 and z.get("lively", 0) > ODD and "?" not in text else ""), how
 
 
 def card(z, text):
@@ -174,4 +181,6 @@ def card(z, text):
     kind, how = guess(z, text)
     if not kind:
         return "", ""
+    if kind == "warm":  # a small mind that reads of a low voice offers its condolences
+        return WARM, "тепло" + ": " + how
     return HEAD + {"irony": IRONY, "dull": DULL, "bright": BRIGHT}[kind].format(how=how) + QUIETLY, {"irony": "похоже на иронию", "dull": "невесело", "bright": "оживлённо"}[kind] + ": " + how
