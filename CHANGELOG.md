@@ -5,7 +5,7 @@
 - Russian: a he who is a mouse says «мыш» (`manly.py`); what he writes of himself, and what the program tells him, has the endings of a he.
 - A character that spoke of its own accord could begin with the label people's messages have («[Friday 2027-01-01 …]»): it is taken out everywhere now.
 - The project has a new name, SoulKITx (before: SoulKIT), and a new address, github.com/ValkaTR/soulkitx; the old one leads there. Files, services and models whose names begin with `soulkit` keep them, so nothing breaks.
-- `./show_context.sh [words] [--who ID] [--from NAME] [--now] [--raw]`: the whole context before an answer, put together by the code of a real talk on a copy of the files.
+- `./show_context.sh [words] [--who ID] [--from NAME] [--now] [--raw]`: the whole context before an answer, put together by the code of a real talk on a copy of the files; with words also the thoughts, tools and answer (`--no-answer`: without).
 - A service (systemd, of the user): `./start.sh service install | remove | start | stop | restart | on | off | log`, `/service` in the console, a question in `setup.sh`. `./start.sh` opens the console of the running service, or starts it.
 - Tone of voice: a dull, slow, drawn out voice compared with the usual one of the same person, and praise in such a voice as a hint at irony. Switch: `"tone"` in `"features"`.
 - In Contacts, «come to me» from somebody in the same world moves the character; from another world it is a visit. Voice messages it cannot open because Resonite still runs an older McpLink are answered with what to do.

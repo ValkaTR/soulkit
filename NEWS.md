@@ -4,7 +4,7 @@ In short, for whoever has just updated and wonders why. The character reads this
 
 - In Russian, a mouse who is a he now calls himself «мыш», not «мышь»; mice who are a she stay as they were. And he no longer writes of himself as of a she.
 - The program is now called SoulKITx: there are many called plain «SoulKIT» already. Folders, settings and updates work as before, there is nothing to change.
-- ./show_context.sh shows everything the character reads before it answers: soul, diary, people, tools and your words, with the room they take. Nobody answers, and no memory changes.
+- ./show_context.sh shows everything the character reads before it answers: soul, diary, people, tools and your words, with the room they take. And ./show_context.sh "your question" shows how it thinks, uses tools and answers, too. No memory changes.
 - The character can live as a service: in the background, without a window, awake with the computer. /service install in the console; ./start.sh then opens its console.
 - The character notices how something is said: it compares your voice with your usual one and guesses at irony; kind words said softly it takes as warmth. It gets to know you in ten spoken messages and keeps only numbers. It errs, as people do.
 - «Come to me» works from Contacts too: if you are in the same world, the character really walks over. Before, it said «coming» and stayed where it was.

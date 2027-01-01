@@ -20,9 +20,31 @@ assert parts == sorted(parts) and "Жёлудь" not in got and "дождевы�
 raw = json.loads(show("--raw", "как", "дела")); assert raw["messages"][0]["role"] == "system" and raw["messages"][-1]["content"].endswith("] как дела") and raw["model"]
 assert raw["messages"][0]["content"].strip()[:300] in got  # the same question, as the mind gets it
 now = show("--now", "--from", "мила"); assert "Жёлудь мой!" in now, now[-900:]; assert "дождевых червей" in now, "no facts"; assert "гость \"Mila\"" in now, now[-900:]
-assert "твой хост" in show("--from", "host", "привет").rsplit("ПОСЛЕДНЕЕ СООБЩЕНИЕ")[1] and "Такого знакомого нет" in show("--from", "Kot", fine=False)
+assert "твой хост" in show("--from", "host").rsplit("ПОСЛЕДНЕЕ СООБЩЕНИЕ")[1] and "Такого знакомого нет" in show("--from", "Kot", fine=False)
 en = show(lang="en_US.UTF-8"); assert "WHO I AM" in en and "THE LAST MESSAGE" in en and "] hello" in en and "ИТОГО" not in en
 cloud = show("--mind", "claude"); assert "ум claude" in cloud and "ИТОГО" in cloud  # put together, and nobody paid for it
+# with words it really thinks: a mind is played here, on a door of its own
+import http.server, threading
+asked, turns = [], [[{"message": {"thinking": "Надо "}}, {"message": {"thinking": "посчитать."}}, {"message": {"tool_calls": [{"function": {"name": "calculate", "arguments": {"expression": "17*23"}}}]}}, {"message": {}, "done": True}],
+                    [{"message": {"content": "Это "}}, {"message": {"content": "391."}}, {"message": {}, "done": True}]]
+class Door(http.server.BaseHTTPRequestHandler):
+    def log_message(self, *a): pass
+    def send(self, text): self.send_response(200); self.end_headers(); self.wfile.write(text.encode())
+    def do_GET(self): self.send('{"models": [], "version": "1"}')
+    def do_POST(self):
+        b = json.loads(self.rfile.read(int(self.headers["Content-Length"]))); asked.append((self.path, b))
+        if self.path == "/api/chat": self.send("\n".join(json.dumps(x) for x in (turns[sum(p == "/api/chat" for p, _ in asked) - 1])) + "\n")
+        else: self.send('{"capabilities": ["thinking", "tools", "completion"]}')
+door = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Door); threading.Thread(target=door.serve_forever, daemon=True).start()
+own = home / "config.json"; was = own.read_text() if own.exists() else None
+own.write_text(json.dumps({**json.loads(was or "{}"), "ollama": {**json.loads(was or "{}").get("ollama", {}), "host": f"http://127.0.0.1:{door.server_port}", "model": "toy"}}))
+for by in ((), ("--from", "host")):
+    asked.clear(); got = show(*by, "сколько", "будет", "17*23?"); order = [got.index(x) for x in ("] сколько будет 17*23?", "#" * 100, "Надо посчитать.", "БЕРЁТ ИНСТРУМЕНТ: calculate", "expression: 17*23", "ИНСТРУМЕНТ ОТВЕТИЛ: calculate", "17*23 → 391", "СЛОВА", "КАК ЕГО СЛЫШИТ", "обращений к уму: 2")]
+    assert order == sorted(order) and got.count("Это 391.") == 2, got[-1500:]
+    assert asked[-1] == ("/api/generate", {"model": "toy", "keep_alive": 0}), asked[-1]  # it was not in the memory before, and is not now
+n = len(asked); assert "####" not in show("--no-answer", "привет") and not any(p == "/api/chat" for p, _ in asked[n:])
+door.shutdown(); door.server_close(); assert "Ум не ответил" in show("привет", fine=False)
+own.write_text(was) if was is not None else own.unlink()
 assert marks() == before and not any(p.name.startswith("context-") for p in (T / "tmp").iterdir()), "left something behind"
 assert os.access(ROOT / "show_context.sh", os.X_OK)
 shutil.rmtree(T); print("ok")

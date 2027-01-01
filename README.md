@@ -298,7 +298,11 @@ Between two messages the mind remembers nothing. Before each answer the program 
 
     ./show_context.sh
 
-This is how it looks when the character has just woken up and you said "hello". At the end it is counted: how much room is taken, and by what. Other words bring other memories and tools along: `./show_context.sh how much is 17*23`. With `--from host` it is you who speaks, and not somebody unknown at the console; `--now` adds the talk of today that is not in the diary yet; `--raw` shows the question exactly as it goes to Ollama. Nobody answers, no memory changes, and the character need neither sleep nor wake for it. It is shown in the console: in a world, the part about the console is one about the world instead.
+This is how it looks when the character has just woken up and you said "hello". At the end it is counted: how much room is taken, and by what. Write words of your own, and it really answers:
+
+    ./show_context.sh "how much is 17*23?"
+
+First the whole context, then a long line of `####`, and below it all that followed: the thoughts, the tools it took, what they gave, and the answer. It is a copy that answers, the character itself does not learn of it. Only the context for these words: add `--no-answer`. With `--from host` it is you who speaks, and not somebody unknown at the console; `--now` adds the talk of today that is not in the diary yet; `--raw` shows the question exactly as it goes to Ollama. No memory changes, and the character need neither sleep nor wake for it. It is shown in the console: in a world, the part about the console is one about the world instead.
 
 The text holds private notes. Read it yourself before you show it to anybody.
 
