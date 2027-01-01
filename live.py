@@ -7,7 +7,7 @@ Without Resonite (with the McpLink mod), or with --console, she lives in the ter
 She can only chat: nothing said to her is ever run as a command.
 """
 import argparse, contextlib, datetime, json, math, os, pathlib, queue, random, re, signal, subprocess, sys, threading, time, traceback, types, urllib.error, urllib.request
-import afk, hues, notebook, paint, typeface, album, around, avatar, bedside, blank, board, body, calculator, care, caretaker, character, chat, circle, compass, console, contact, crowd, epic, errand, eyes, facts, flash, font, forget, formula, friends, gaze, gear, grim, gravity, growth, hands, hologram, homeworld, keeper, letters, level, lids, listen, master, messenger, metrics, mind, mini, models, mouth, musicbox, names, orders, outfit, pages, panels, places, rights, roam, curious, service, papers, people, physics, pistol, pitch, plate, player, plot, power, relief, reminders, renew, settings, showing, slips, soundlab, steps, spinner, sulk, teacher, teleport, things, together, tongue, trail, translator, turntable, wakes, wiki, junk, presence
+import afk, hues, notebook, paint, typeface, album, around, avatar, bedside, blank, board, body, calculator, care, caretaker, character, chat, circle, compass, console, contact, crowd, epic, errand, eyes, facts, flash, font, forget, formula, friends, gaze, gear, grim, gravity, growth, hands, hologram, homeworld, keeper, letters, level, lids, listen, master, messenger, metrics, mind, mini, models, mouth, musicbox, names, orders, outfit, pages, panels, places, rights, roam, curious, service, papers, people, physics, pistol, pitch, plate, player, plot, power, relief, reminders, renew, settings, showing, slips, soundlab, steps, spinner, squeak, sulk, teacher, teleport, things, together, tongue, trail, translator, turntable, wakes, wiki, junk, presence
 from trouble import trouble
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -2852,6 +2852,17 @@ class Life:
         except (Gone, mind.MindError, OSError, KeyError, TypeError, ValueError) as e:
             trouble("общительность:", e, 300)
 
+    def chirped(self, words):
+        """These words in the tongue of the AIs, ready to be played, or None."""
+        words = " ".join(re.sub(r"[^\w\s.,!?'’-]", " ", words).split())
+        if not words:
+            return None
+        try:
+            self.isk.lab.make({"title": "Чирик!", "parts": [{"kind": "squeak", "text": words[:squeak.MOST]}]}, None, own=True)
+        except (soundlab.Wrong, OSError, ValueError) as e:
+            trouble("чириканье:", e)
+        return self.isk.lab.take()
+
     def whim(self, who, busy):
         """Sometimes, instead of words, she plays a short sound she has made before, or chirps in the tongue of the AIs what she would have said. config.json, "whim_chance": how often, 0 to 1. Returns whether she did."""
         isk = self.isk
@@ -3503,7 +3514,10 @@ class Life:
                 shows.wishes.append(("sound", signs.name))
             sounds = self.gallery and self.isk.can("showing") and self.bring(who, asked_for, shows.wishes)
             wish, key = signs.wish or wish, self.box.choose(signs.name) if signs.name else key
-            if (made := self.isk.lab.take()) and self.gallery and not self.hushed and not sounds:
+            made = self.isk.lab.take()
+            if not made and here and self.gallery and not self.hushed and not sounds and self.isk.can("sounds") and not self.isk.stories.now() and soundlab.chirps(text) and not self.isk.talk[-1]["secret"]:
+                made = self.chirped(self.isk.talk[-1]["answer"])  # she only said that she does
+            if made and self.gallery and not self.hushed and not sounds:
                 self.box.stop()
                 self.gallery.sing(made)
                 self.isk.log("made a sound", of=[k for k in [self.isk.people.key(who)] if k], **{k: v for k, v in made.items() if k in ("title", "told", "seconds")}, file=made["file"].name)
@@ -3621,7 +3635,8 @@ class Life:
             me = (self.w.me or {}).get("headPosition") if self.real else self.w.call("get_slot_transform", id=self.stand)["global"]["position"]
             alone, them, out, past = self.alone(who), u and u.get("headPosition"), "", ""
             names_ = *character.me.cases, character.me.latin
-            tour = errand.tour(text, names_)
+            fro = teleport.fro(text)
+            tour = [{"go": teleport.ASIDE[0]}, {"wait": 2}, {"go": teleport.WAS}] if fro else errand.tour(text, names_)
             goal = tour[0]["go"] if tour else teleport.HERE if errand.returns(text, names_) else teleport.asked(text)
             stays = self.rover.heard(text, who.host) if self.rover and goal is None else None
             if goal is None and roam.STAY.search(text):
@@ -3641,9 +3656,12 @@ class Life:
                 if self.rover:
                     self.rover.put()
                 self.touring += 1  # whatever trip there was is over
-                was, out = self.jumped, self.leap(goal, who, u, mine.known(world, key, alone))
-                if self.jumped != was:
-                    self.notes(trail.SENT, who)
+                was, self.left = self.jumped, self.feet() if fro else None
+                for goal in teleport.ASIDE if fro else (goal,):
+                    out = self.leap(goal, who, u, mine.known(world, key, alone))
+                    if self.jumped != was:
+                        self.notes(trail.SENT, who)
+                        break
                 if tour and self.jumped != was:
                     threading.Thread(target=self.tour, args=(tour[1:], who, key, alone, self.touring), daemon=True).start()
                     out += f"Потом, как и просили, программа сама сделает остальное: {errand.told(tour[1:], self.lang)}. Сейчас скажи только одну короткую фразу о том, где ты, и ничего больше не обещай.\n"
@@ -3680,6 +3698,7 @@ class Life:
             return ""
 
     walks = threading.Lock()  # one way at a time
+    left = None  # where he stood before a jump there and back
     touring, jumped = 0, 0  # the number of the present trip; how many jumps there were
 
     def tour(self, steps, who, key, alone, number):
@@ -3699,12 +3718,15 @@ class Life:
                     return
                 u = next((u for u in self.w.call("users")["users"] if (u["isLocal"] if who.host else who.uid and u["id"] == who.uid)), None)
                 was = self.jumped
-                self.leap(x["go"], who, u, self.isk.places.known(self.w.name, key, alone))
+                back = {"place": x["go"], "phrase": x["go"], **self.left, "y": self.left["y"] + teleport.HEAD} if x["go"] == teleport.WAS and self.left else None
+                self.leap(x["go"], who, u, self.isk.places.known(self.w.name, key, alone), at=back)
                 if self.jumped == was:
                     return self.tell("Дальше не получилось: не вышло туда телепортироваться.", polite=True)
                 self.notes(trail.SENT, who)
                 if x["go"] == teleport.HERE:
                     self.tell("А вот и я, снова с тобой!", polite=True)
+                elif back:
+                    self.tell("И обратно!", polite=True)
                 elif i:
                     self.tell("Следующая остановка!", polite=True)
         except (Gone, OSError, KeyError, TypeError, ValueError) as e:

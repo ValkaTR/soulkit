@@ -28,4 +28,13 @@ m = [{"role": "user", "content": "а"}, {"role": "assistant", "content": "б"}, 
 assert mind.shorter(m, 0, 2.5) == m and mind.shorter(m, 1, 2.5) == m[2:] == mind.shorter(m, 10 ** 6, 2.5)
 try: "".join(i.say("[x] " + "слово " * 20000, H)); assert False
 except mind.MindError as e: assert "n_prompt_tokens" in str(e)
+
+# a note that is too long by itself loses its middle, and the answer always has its room
+seen.clear(); text = "начало " + "слово " * 20000 + "конец"; assert "".join(i._ask("profile", "Запиши.", [{"role": "user", "content": text}])) == "Вижу"
+last = seen[-1][1][-1]["content"]; assert seen[-1][0] <= limit and last.startswith("начало") and last.endswith("конец") and "[…]" in last
+small = {"num_ctx": 8192, "spare": 700, "options": {"num_predict": 1200}}; assert mind.spare(small) == 1200 and mind.spare({"num_ctx": 32768}) == mind.THINKING
+
+# an old Ollama that cuts the question in half teaches her nothing
+def halved(cfg, system, messages, exact=False, trace=None): trace["tokens_in"] = cfg["num_ctx"] // 2 + 2; yield "Рад помочь"
+mind.MINDS["ollama"], before = halved, i.per_token; "".join(i.say("[x] привет", H)); assert i.per_token == before
 print("ROOM OK")

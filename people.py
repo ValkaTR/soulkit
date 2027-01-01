@@ -101,6 +101,23 @@ LEARN = """Ты ведёшь карточку одного человека дл
 - Думай недолго. Если записать нечего, ответь одним словом: ничего"""
 
 
+FEW = "\n\nКарточка уже записана: не переписывай её и не повторяй примеры из правил. Напиши только новое, чего в ней нет, не больше пяти строк. Команды и игра («поставь банки», «сбей банку», «промахнулся») не факты. Нет нового, ответь: ничего"
+PORTION = 5000  # letters of talk that a small mind reads at once
+
+
+def portion(talk):
+    """The first exchanges of a long talk, as many as a small mind can take in."""
+    n = letters = 0
+    while n < len(talk) and (not n or letters + len(talk[n][0]) + len(talk[n][1]) <= PORTION):
+        letters, n = letters + len(talk[n][0]) + len(talk[n][1]), n + 1
+    return talk[:n]
+
+
+def same_as(text):
+    """Two notes with the same words are one, whatever dots and capitals they have."""
+    return " ".join(re.findall(r"\w+", text.casefold())) or text
+
+
 SMALL = set("что это как".split())  # words that say nothing about a topic. English has many with four letters and more
 
 
@@ -207,6 +224,7 @@ class People:
         self.zones = {}    # key -> minutes from UTC, as Resonite told in this session; met() writes it into the profile
         self.owns = self.likes = None   # for a small mind: whether somebody has told anything about themselves at all
         self.asks = None   # for a small mind: only words like these can be a request about how to treat somebody, see guards.py
+        self.fits = None   # for a small mind: whether a note is a fact at all, see guards.fact()
         self.before = {}   # key -> facts and gender as they were before this conversation, for "forget this"
 
     @staticmethod
@@ -571,7 +589,8 @@ class People:
         if not self.pending:
             return None
         job = next(iter(self.pending))
-        (key, secret), (who, talk) = job, self.pending[job]
+        (key, secret), (who, waiting) = job, self.pending[job]
+        talk = portion(waiting) if self.fits else list(waiting)
         now, today = stamp(), f"{datetime.date.today()}"
         opening = any(OPEN.search(m) for m, _ in talk)
         bare = secret or opening  # secrets are in view or in the talk: only plain notes, nothing that retells them
@@ -596,7 +615,8 @@ class People:
             del self.pending[job]  # an unreadable file must not hold up the others
             raise
         lines = "\n".join(f"{m}\n{character.me.name}: {a}" for m, a in talk)
-        out = ask(LEARN, f"Сегодня {today}\nЧеловек: {who.name}\nСейчас его называют: {' / '.join(self.names(who, d)) or 'имя неизвестно'}\nВид: {self.kinds(d) or 'неизвестен'}\nПерсонажи: {'; '.join(x['name'] + ' | ' + x['text'] for x in self.personas(key)) or 'нет'}\n\n<facts>\n{known}\n</facts>\n\n<transcript>\n{lines}\n</transcript>")
+        out = ask(LEARN, f"Сегодня {today}\nЧеловек: {who.name}\nСейчас его называют: {' / '.join(self.names(who, d)) or 'имя неизвестно'}\nВид: {self.kinds(d) or 'неизвестен'}\nПерсонажи: {'; '.join(x['name'] + ' | ' + x['text'] for x in self.personas(key)) or 'нет'}\n\n<facts>\n{known}\n</facts>\n\n<transcript>\n{lines}\n</transcript>" + FEW * bool(self.fits))
+        said = [m.partition("] ")[2] or m for m, _ in talk]
         self.before.setdefault(key, before)
         drop, new, told = set(), {k: [] for k in NUMBERED}, {"манера": [], "чувство": [], "встреча": [], "вид": []}
 
@@ -611,6 +631,8 @@ class People:
 
         def note(kind, text, **more):
             text = MARKS.sub("", text.strip())[:MAX_LENGTH]
+            if self.fits and kind in ("facts", "limits") and not self.fits(text, said, kind == "limits"):
+                return
             if text and allowed(text):
                 new[kind].append({"text": text, "secret": secret, "since": now, **more})
 
@@ -661,12 +683,12 @@ class People:
         added = []
         for k, most in zip(NUMBERED, (MAX_FACTS, MAX_LIMITS, MAX_THREADS, MAX_BELIEFS)):
             kept = [x for x in d[k] if id(x) not in dropped]
-            have = {x["text"].casefold(): x for x in kept}
+            have = {same_as(x["text"]): x for x in kept}
             for x in new[k]:
-                if same := have.get(x["text"].casefold()):
+                if same := have.get(same_as(x["text"])):
                     same["secret"] = same["secret"] or secret  # known before, now told in confidence
                 else:
-                    have[x["text"].casefold()] = x
+                    have[same_as(x["text"])] = x
                     kept.append(x)
                     added.append(x["text"])
             d[k] = kept[:most] if k == "limits" else kept[-most:]
@@ -689,7 +711,9 @@ class People:
             if told["встреча"]:
                 d["meetings"] = ([x for x in d["meetings"] if x["date"][:10] != today] + [{"date": now, "text": " ".join(told["встреча"])[:MAX_LENGTH]}])[-MAX_MEETINGS:]
         self.save(key, d)
-        del self.pending[job]
+        del waiting[:len(talk)]
+        if not waiting:
+            del self.pending[job]
         return {"who": who.name, "secret": secret, "new": added, "gone": gone, "gender": d["gender"], "call": d["call"], "species": d["species"], "callsign": d["callsign"],
                 **({} if bare else {k: v for k, v in told.items() if v})}
 

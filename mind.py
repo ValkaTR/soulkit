@@ -73,6 +73,19 @@ def size(cfg, system, messages):
 CHUNK = 2000  # tokens
 
 
+def spare(cfg):
+    """Tokens that must stay free: for her thoughts, and for the longest answer she may give. An answer that runs into the wall is broken off after a few words."""
+    return max(cfg.get("spare", THINKING), min(cfg.get("options", {}).get("num_predict", 0), cfg["num_ctx"] // 4))
+
+
+def squeezed(messages, letters):
+    """The last message without so many letters from its middle: for a note it is better to miss a part of a long talk than all of it."""
+    *before, last = messages
+    text = str(last.get("content") or "")
+    keep = (len(text) - letters - 10) // 2
+    return [*before, {**last, "content": text[:keep] + "\n[…]\n" + text[-keep:]}] if keep > 200 else messages
+
+
 def shorter(messages, tokens, letters):
     """Without the oldest exchanges, until that many tokens are gone. What was said last, and what came after it, always stays."""
     asked = max((i for i, m in enumerate(messages) if m["role"] == "user"), default=0)
@@ -114,7 +127,8 @@ def ask_ollama(cfg, system, messages, exact=False, trace=None):
     trace = {} if trace is None else trace  # collects what the log should know besides the answer
     # think: false, "low", "medium" or "xhigh" (longest; this model knows no "high"). "think_for" in config.json: another one for one kind of work, by its name in the log. Without thinking this model is quick but makes silly mistakes.
     body = {"model": cfg["model"], "stream": True, "think": cfg.get("think", "low"), "keep_alive": cfg.get("keep_alive", "30m"),
-            "options": {"num_ctx": cfg["num_ctx"], "num_predict": 4000, **cfg.get("options", {}), **({"temperature": 0.2} if exact else {})}, "messages": placed(system, messages)}
+            "options": {"num_ctx": cfg["num_ctx"], "num_predict": 4000, **cfg.get("options", {}), **({"temperature": 0.2} if exact else {})}, "messages": placed(system, messages),
+            "truncate": False}  # too long is an error then, and fitted() shortens the talk. By itself Ollama silently cuts away half of the question, and the soul stands first in it
     if cfg.get("tools") and cfg.get("may_call", True):
         body["tools"] = [{"type": "function", "function": {"name": n, "description": d, "parameters": p}} for n, d, p in cfg["tools"]]
     req = urllib.request.Request(cfg["host"] + "/api/chat", json.dumps(body).encode(), {"Content-Type": "application/json"})
@@ -255,6 +269,7 @@ class Soul:
         self.per_token = LETTERS
         self.talk = []  # this conversation: [{who, key, message, answer, secret, private, felt}]; private: not for others or the diary; felt: already in her state
         self.people = people.People(self.home, self.cfg.get("host_name", character.HOST), self.cfg.get("host_id", ""))
+        self.people.fits = guards.fact if self.cfg.get("small_mind") else None
         self.people.asks, self.people.owns, self.people.likes = (guards.ASKS, guards.about_them, guards.LIKES) if self.cfg.get("small_mind") else (None, None, None)
         self.wisdom = wisdom.Wisdom(self.home)
         self.beliefs = beliefs.Beliefs(self.home)
@@ -477,7 +492,7 @@ class Soul:
                 last = Unmarked() if turn == calculator.ROUNDS else None
                 manlike = manly.Words(self.murine(), not self.heard[0]) if self.me.he and kind in manly.SPOKEN else None
                 label = slips.Label() if kind in manly.SPOKEN else None
-                for p in itertools.chain(self.fitted({**cfg, "may_call": turn < calculator.ROUNDS}, system, messages, exact, trace), (None,) if label else ()):  # None: the end
+                for p in itertools.chain(self.fitted({**cfg, "may_call": turn < calculator.ROUNDS}, system, messages, exact, trace, kind not in manly.SPOKEN), (None,) if label else ()):  # None: the end
                     end, p = p is None, p or ""
                     p = label.feed(p, final=end) if label else p
                     p = manlike.feed(p, final=end) if manlike else p
@@ -535,14 +550,14 @@ class Soul:
             self.flow = None
             console.thought(kind, time.time() - start, first, trace, error, cfg.get("num_ctx"))
 
-    def fitted(self, cfg, system, messages, exact, trace):
-        """Her own mind has only so much room: when a long talk and pictures fill it, the oldest exchanges are left out."""
+    def fitted(self, cfg, system, messages, exact, trace, note=False):
+        """Her own mind has only so much room: when a long talk and pictures fill it, the oldest exchanges are left out. note: nobody hears it, so what is still too long may lose its middle."""
         if self.mind != "ollama" or not cfg.get("num_ctx"):
             yield from MINDS[self.mind](cfg, system, messages, exact, trace)
             return
-        room, whole = cfg["num_ctx"] - cfg.get("spare", THINKING), len(messages)
+        room, whole, chunk = cfg["num_ctx"] - spare(cfg), len(messages), max(1, min(CHUNK, cfg["num_ctx"] // 8))
         letters, pictures = size(cfg, system, messages)
-        messages = shorter(messages, math.ceil((letters / self.per_token + PICTURE * pictures - room) / CHUNK) * CHUNK, self.per_token)  # many at once, and then none for a while: see placed()
+        messages = shorter(messages, math.ceil((letters / self.per_token + PICTURE * pictures - room) / chunk) * chunk, self.per_token)  # many at once, and then none for a while: see placed()
         while True:
             letters, pictures = size(cfg, system, messages)
             if len(messages) < whole:
@@ -552,12 +567,22 @@ class Soul:
                 break
             except MindError as e:  # the guess was wrong, but now the real number is known; nothing has been said yet
                 over = TOO_LONG.search(str(e))
-                less = shorter(messages, int(over[1]) - room, self.per_token) if over else messages
-                if len(less) == len(messages):
+                if not over:
+                    raise
+                self.measure(letters, pictures, int(over[1]))
+                less = shorter(messages, int(over[1]) - room, self.per_token)
+                if len(less) == len(messages) and note:
+                    less = squeezed(messages, math.ceil((int(over[1]) - room) * self.per_token))
+                if less == messages:
                     raise
                 messages = less
-        if letters > 8000 and 2 * PICTURE * pictures < (trace.get("tokens_in") or 0) < room + cfg.get("spare", THINKING) / 2:  # nearly full: Ollama may have shortened it by itself
-            self.per_token = min(4, max(1.5, letters / (trace["tokens_in"] - PICTURE * pictures)))
+        if not abs((trace.get("tokens_in") or 0) - cfg["num_ctx"] / 2) < 16 or letters / self.per_token < room * .6:  # exactly half: an old Ollama has cut it all the same, and that is no measure
+            self.measure(letters, pictures, trace.get("tokens_in") or 0)
+
+    def measure(self, letters, pictures, tokens):
+        """Learn from a real number how many letters a token has."""
+        if letters > 8000 and 2 * PICTURE * pictures < tokens:
+            self.per_token = min(4, max(1.5, letters / (tokens - PICTURE * pictures)))
 
     def toolbox(self):
         """What she can do while she thinks about an answer."""
@@ -971,7 +996,7 @@ class Soul:
             for line in self.rule(story, who, plain):
                 yield line
         doubted = self.plots.doubted(plain) if self.drafting else ""
-        card += (soundlab.ASKED if soundlab.wanted(plain) else "") + ("\n" + self.lab.note(plain)).rstrip("\n") + "\n" if self.sounding and not secret else ""
+        card += (soundlab.CHIRPS if self.cfg.get("small_mind") and soundlab.chirps(plain) else soundlab.ASKED if soundlab.wanted(plain) else "") + ("\n" + self.lab.note(plain)).rstrip("\n") + "\n" if self.sounding and not secret else ""
         card += "\n" + self.notebook.card(who, plain, alone) if self.noting else ""
         card += "\n" + self.typeface.card() if self.lettering and typeface.wanted(plain) else ""
         card += "\n" + self.paint.card() if self.painting and paint.wanted(plain) else ""

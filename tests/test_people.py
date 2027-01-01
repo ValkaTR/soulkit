@@ -132,4 +132,11 @@ learn("ничего", "мой позывной ES1ABC", True, H); assert own() =
 P.before = {}; learn("ничего", "мой позывной ES1ABC", who=H); assert own() == "ES1ABC" and "радиолюбителя: ES1ABC" in P.met(H) and "ES1ABC" not in P.met(G)
 learn("ничего", "а я слышал ES1QX на 145 МГц", who=H); assert own() == "ES1ABC"; learn("ничего", "мой позывной теперь ES2ABC", who=H); assert own() == "ES2ABC"; P.forget_talk(); assert own() == ""
 learn("ничего", "мой позывной ES1ABC", who=H); learn("ничего", "забудь мой позывной", who=H); assert own() == ""; learn("граница: Ничего не запоминать", "мой позывной ES1ABC", who=H); assert own() == ""
+
+# a small mind reads a long talk in parts, keeps only what is a fact, and the same words are noted once
+L = Who("Long", "U-Long"); P.met(L); P.fits = lambda text, said, limit: "банк" not in text
+for i in range(3): P.heard(L, "[x] " + "слово " * 600, "a")
+asked = []; P.learn(lambda s, t: asked.append(t) or "+ Любит чай\n+ Сбей банку"); assert len(P.pending["U-Long", False][1]) == 2 and asked[0].count("слово") == 600 and people.FEW in asked[0]
+r = P.learn(lambda s, t: "+ любит чай."); assert r["new"] == [] and [x["text"] for x in P.load("U-Long")["facts"]] == ["Любит чай"]; P.learn(lambda s, t: "ничего"); assert not P.pending
+P.fits = None
 print("PEOPLE OK")

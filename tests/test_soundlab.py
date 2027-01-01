@@ -61,6 +61,9 @@ for bad in ({}, {"parts": []}, {"parts": "soup"}, {"parts": [{"kind": "white", "
     except L.Wrong: pass
 for t in ("сделай синус 440 герц", "дай белый шум", "сначала шум, потом меандр", "отправь это по SSTV", "спрячь мышь в спектре", "скажи это на языке искинов", "Придумай какой-нибудь звук", "звук лазера"): assert L.wanted(t), t
 for t in ("привет, как дела?", "сделай звук потише", "включи музыку", "пойдём гулять", "расскажи про кота", "проверь спектакль"): assert not L.wanted(t), t
+for t in ("Да, я здесь. Кстати, очирикай, почирикай чего-нибудь.", "Нет, я имею в виду твой секретный шифр искусственного интеллекта.", "скажи это на языке искинов", "чирикни"): assert L.chirps(t) and L.wanted(t), t
+for t in ("не чирикай", "птицы чирикают", "что такое шифр Цезаря?", "сделай синус 440 герц"): assert not L.chirps(t), t
+assert E.chirps("please chirp something") and E.chirps("say it in your secret code") and not E.chirps("the birds chirp outside")
 for t in ("make a sound", "a 1 kHz sine please", "play white noise", "send it by SSTV", "say it in the language of the AIs"): assert E.wanted(t), t
 assert not E.wanted("how are you?") and E.tool()[2]["properties"]["parts"]["items"]["properties"]["kind"]["enum"] == list(L.KINDS) and "sounds" in wakes.called("сделай сирену, пусти звук 500 Гц")
 

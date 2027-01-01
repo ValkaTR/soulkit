@@ -2,6 +2,9 @@
 
 ## Not yet a version: on the way to 1.1
 
+- `teleport.fro()`: a jump aside and back, as a tour of `live.py`. `soundlab.chirps()`: an order to chirp; if the mind calls no tool, `live.chirped()` turns the first words of its answer into chirps.
+- `mind.py`: questions go to Ollama with `truncate: false`. Until now a question longer than `num_ctx` silently lost its first half, the soul with it, and the false count spoiled `per_token`, so the talk was never shortened. Now it is an error with the true number, `fitted()` measures by it and leaves out the oldest exchanges; `spare()` keeps room for `num_predict`; a note that is too long loses its middle.
+- `people.py`, `guards.fact()`: a small mind reads a talk in parts of 5000 letters, adds five lines at most, and orders, replies, deeds of a minute ago and examples from its own task are no facts; notes with the same words are one.
 - `fading.py`: things of `physics.py` go by themselves by rules in `due()`: casings 12 s after they come to rest, what was knocked over 45 s, a set of which nothing stands 25 s, twice as long at somebody's feet; «убери» fades as well. One transparent material for each kind, 1.6 s.
 - `pistol.py`, `pistol_model.py`: a pistol in the wrist slot of a real user, its meshes and sounds made by the program (`tools/pistol_art.py`). The barrel is turned to the target whatever the hand does; `physics.meets` finds what the bullet meets; casings and the empty magazine are things with weight.
 - `shots.py`: a thing with a new child has been shot, for guns leave their holes in the slot of what they hit; a `CharacterForceField` that comes to life is an explosion. Balloons with lift and drag. No change in the mod.

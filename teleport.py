@@ -13,9 +13,11 @@ SKY = 200  # metres: so far below somebody's feet the ground is looked for
 ABOVE, DEEP = .3, 3  # metres: from so high over a place the ground under it is looked for, so far down
 HEAD = 1.5  # metres: so high above the ground a place usually is, for it is where somebody's head was
 FALLS, WATCH = 1, 4  # metres he may sink before he is put back: a part of the world may be there only when somebody is; seconds this is watched
-GO = re.compile(r"(?:^\W*(?:\w+\W+)?телепорт(?= (?:ко?|на|в|сюда|домой)\b(?: \w+){0,2}\W*$)|\bтел[еи]п[оа]ртируй(?= (?:себя )?(?:ко?|сюда)\b)(?: себя)?)|\b(?:тел[еи]п[оа]рт(?:ируй(?:ся|тесь)|ируемся|нись)|телепнись|тпшнись|перенесись|переместись)\b|(?P<weak>\b(?:(?:можешь|сможешь|попробуй|давай|тебе надо|тебе нужно)\b[^.?!]{0,25}\bтелепортироваться|тп|teleport(?: yourself)?|tp)\b)", re.I)
-NOT = re.compile(r"\bне (?:\w+ )?(?:тел[еи]п|перен|перем|тп)|\b(?:don'?t|do not|never|how|did|i|we|he|she|they|to)\b(?: \w+)? (?:teleport|tp)\b", re.I)
+GO = re.compile(r"(?:^\W*(?:\w+\W+)?телепорт(?= (?:ко?|на|в|сюда|домой)\b(?: \w+){0,2}\W*$)|\b(?:по)?тел[еи]п[оа]ртируй(?= (?:себя )?(?:ко?|сюда)\b)(?: себя)?)|\b(?:(?:по)?тел[еи]п[оа]рт(?:ируй(?:ся|тесь)|ируемся|нись)|телепнись|тпшнись|перенесись|переместись)\b|(?P<weak>\b(?:(?:можешь|сможешь|попробуй|давай|тебе надо|тебе нужно)\b[^.?!]{0,25}\bтелепортироваться|тп|teleport(?: yourself)?|tp)\b)", re.I)
+NOT = re.compile(r"\bне (?:\w+ )?(?:(?:по)?тел[еи]п|перен|перем|тп)|\b(?:don'?t|do not|never|how|did|i|we|he|she|they|to)\b(?: \w+)? (?:teleport|tp)\b", re.I)
 POLITE = re.compile(r"\b(?:пожалуйста|плиз|плз|сейчас|скорее|быстро|давай|please|(?:right )?now|quickly)\b|[()«»\"]", re.I)
+FRO = re.compile(r"[\s,:-]*(?:пару раз |немного |чуть-чуть |a bit )?(?:туда(?:[\s,-]+| и | а потом )(?:сюда|обратно|назад)|back and forth|there and back|here and there)\b", re.I)
+WAS, ASIDE = "на прежнее место", ("вправо на 4 метра", "влево на 4 метра", "дальше на 4 метра", "ближе на 2 метра")  # where there is room for it
 ME = re.compile(r"(?:(?:обратно|назад|back) )?(?:ко? (?:мне|нам)|сюда|рядом со? (?:мной|нами)|(?:over )?to (?:me|us)|(?:over )?here|next to (?:me|us))\b", re.I)
 PREP = "на", "в", "во", "к", "ко", "под", "за", "до", "у", "около", "возле", "внутрь", "со", "с", "to", "into", "onto", "at", "in", "on", "near", "by", "of", "behind", "under"
 TO = re.compile(r"(?:(?:обратно|назад|прямо|куда-нибудь|back|over|straight|рядом|next)\s+)*(?:" + "|".join(PREP[:-3]) + r"|behind|under)\s+(?:(?:the|our|my|a)\s+)?", re.I)
@@ -111,6 +113,11 @@ def asked(text):
     if not goal and (m["weak"] or text.rstrip(" )").endswith("?")):
         return None  # «ты умеешь телепортироваться?»
     return goal
+
+
+def fro(text):
+    """«Телепортируйся туда-сюда»: whether a jump aside and back is meant, only to see it."""
+    return len(text) <= LONG and not NOT.search(text) and any(FRO.match(re.split(r"[.!?;\n]", text[m.end():])[0]) for m in GO.finditer(text))
 
 
 def begins():

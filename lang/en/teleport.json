@@ -1,8 +1,8 @@
 {
 "спавн": "spawn",
 "на спавне, где появляются гости": "at the spawn, where guests appear",
-"(?:^\\W*(?:\\w+\\W+)?телепорт(?= (?:ко?|на|в|сюда|домой)\\b(?: \\w+){0,2}\\W*$)|\\bтел[еи]п[оа]ртируй(?= (?:себя )?(?:ко?|сюда)\\b)(?: себя)?)|\\b(?:тел[еи]п[оа]рт(?:ируй(?:ся|тесь)|ируемся|нись)|телепнись|тпшнись|перенесись|переместись)\\b|(?P<weak>\\b(?:(?:можешь|сможешь|попробуй|давай|тебе надо|тебе нужно)\\b[^.?!]{0,25}\\bтелепортироваться|тп|teleport(?: yourself)?|tp)\\b)": "\\bteleport yourself\\b|(?P<weak>\\b(?:teleport(?: yourself)?|tp)\\b)",
-"\\bне (?:\\w+ )?(?:тел[еи]п|перен|перем|тп)|\\b(?:don'?t|do not|never|how|did|i|we|he|she|they|to)\\b(?: \\w+)? (?:teleport|tp)\\b": "\\b(?:don'?t|do not|never|how|did|i|we|he|she|they|to)\\b(?: \\w+)? (?:teleport|tp)\\b",
+"(?:^\\W*(?:\\w+\\W+)?телепорт(?= (?:ко?|на|в|сюда|домой)\\b(?: \\w+){0,2}\\W*$)|\\b(?:по)?тел[еи]п[оа]ртируй(?= (?:себя )?(?:ко?|сюда)\\b)(?: себя)?)|\\b(?:(?:по)?тел[еи]п[оа]рт(?:ируй(?:ся|тесь)|ируемся|нись)|телепнись|тпшнись|перенесись|переместись)\\b|(?P<weak>\\b(?:(?:можешь|сможешь|попробуй|давай|тебе надо|тебе нужно)\\b[^.?!]{0,25}\\bтелепортироваться|тп|teleport(?: yourself)?|tp)\\b)": "\\bteleport yourself\\b|(?P<weak>\\b(?:teleport(?: yourself)?|tp)\\b)",
+"\\bне (?:\\w+ )?(?:(?:по)?тел[еи]п|перен|перем|тп)|\\b(?:don'?t|do not|never|how|did|i|we|he|she|they|to)\\b(?: \\w+)? (?:teleport|tp)\\b": "\\b(?:don'?t|do not|never|how|did|i|we|he|she|they|to)\\b(?: \\w+)? (?:teleport|tp)\\b",
 "(?:(?:обратно|назад|back) )?(?:ко? (?:мне|нам)|сюда|рядом со? (?:мной|нами)|(?:over )?to (?:me|us)|(?:over )?here|next to (?:me|us))\\b": "(?:back )?(?:(?:over )?to (?:me|us)|(?:over )?here|next to (?:me|us))\\b",
 "на": "to",
 "в": "to",
@@ -72,5 +72,11 @@
 "\\bсевер\\b|\\bnorth\\b": "\\bnorth\\b",
 "\\bвосток\\b|\\beast\\b": "\\beast\\b",
 "\\bюг\\b|\\bsouth\\b": "\\bsouth\\b",
-"\\bзапад\\b|\\bwest\\b": "\\bwest\\b"
+"\\bзапад\\b|\\bwest\\b": "\\bwest\\b",
+"[\\s,:-]*(?:пару раз |немного |чуть-чуть |a bit )?(?:туда(?:[\\s,-]+| и | а потом )(?:сюда|обратно|назад)|back and forth|there and back|here and there)\\b": "[\\s,:-]*(?:a bit |a little )?(?:back and forth|there and back|here and there)\\b",
+"на прежнее место": "back to the old place",
+"вправо на 4 метра": "4 metres to the right",
+"влево на 4 метра": "4 metres to the left",
+"дальше на 4 метра": "4 metres further",
+"ближе на 2 метра": "2 metres closer"
 }

@@ -124,6 +124,24 @@ def about_them(said):
     return any(FIRST.search(s) or not YOU.search(s) for s in said)
 
 
+DEED = re.compile(r"^(?:поставил|положил|загрузил|достал|убрал|удалил|сохранил|сбил|бросил|кинул|стрелял|выстрелил|попал|промахнулся|пропустил|взял|забрал|нажал|открыл|показал|сказал|ответил|спросил|просил|попросил|предложил|предлагает|принял|поблагодарил|поздоровался|попрощался|извинился|попытка|пытался|готов)(?:а|ась|ся)?\b"
+                  r"|^(?:put|placed|loaded|took|removed|saved|threw|shot|missed|hit|pressed|opened|showed|said|answered|asked|offered|offers|thanked|apologi[sz]ed|tried)\b", re.I)  # what somebody did a minute ago says nothing about who they are
+PLAIN = re.compile(r"^(?:люб|нрав|обож|счита|спраш|говор|напом|назыв|звать|зовут|хозя|челов|котор|когда|очень|больш|мален|хочет|хотел|играе|работ(?:ает|ал)|like|love|ask|about|talk|think|want|does)", re.I)  # words of the note taker, not of the person
+
+
+def fact(text, said, limit=False):
+    """Whether a small mind may keep this note about a person. It likes to take orders («Сбей банку»), whole replies and the examples of its own task for facts. said: what the person has said."""
+    bare = lambda t: " ".join(re.findall(r"\w+", t.casefold().replace("ё", "е")))
+    words = {w for w in re.findall(r"\w{4,}", text.casefold().replace("ё", "е")) if not PLAIN.match(w)}
+    heard = bare(" ".join(said))
+    if words and not any(w[:max(4, len(w) - 3)] in heard for w in words):
+        return False  # nobody has spoken of this
+    if limit:
+        return True
+    return not (re.match(r"\d{4}-\d\d-\d\d\b|(?:я|i|i'm)\b|(?:да|нет|ну|а|yes|no|well)\b[ ,]|(?:его |её |ее )?зовут\b|не (?:спрашивать|говорить)\b", text.strip(), re.I) or DEED.search(text.strip())
+                or YOU.search(text) or any(bare(text) == bare(s) and not FIRST.match(s.strip()) for part in said for s in re.split(r"[.!?\n]+", part)))
+
+
 def he(text, name="я"):
     """«Я попросила» or «Камень попросила» of one who is he, in his notes: «попросил»."""
     def man(m):

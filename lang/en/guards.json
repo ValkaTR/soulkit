@@ -43,5 +43,10 @@
 "я": "I",
 "|\\bя\\b": "|\\bI\\b",
 "\\b(?:HOSTNAMES)\\w*[^.!?]{0,25}\\b(?:тоже|too|also)\\b": "\\b(?:HOSTNAMES)\\w*[^.!?]{0,25}\\b(?:too|also)\\b",
-"гугл|интернет|инете|поищи|найди|новост|погод|google|internet|online|search|look (?:it )?up|\\bnews\\b|weather": "google|internet|online|search|look (?:it )?up|\\bnews\\b|weather"
+"гугл|интернет|инете|поищи|найди|новост|погод|google|internet|online|search|look (?:it )?up|\\bnews\\b|weather": "google|internet|online|search|look (?:it )?up|\\bnews\\b|weather",
+"^(?:поставил|положил|загрузил|достал|убрал|удалил|сохранил|сбил|бросил|кинул|стрелял|выстрелил|попал|промахнулся|пропустил|взял|забрал|нажал|открыл|показал|сказал|ответил|спросил|просил|попросил|предложил|предлагает|принял|поблагодарил|поздоровался|попрощался|извинился|попытка|пытался|готов)(?:а|ась|ся)?\\b|^(?:put|placed|loaded|took|removed|saved|threw|shot|missed|hit|pressed|opened|showed|said|answered|asked|offered|offers|thanked|apologi[sz]ed|tried)\\b": "^(?:put|placed|loaded|took|removed|saved|threw|shot|missed|hit|pressed|opened|showed|said|answered|asked|offered|offers|thanked|apologi[sz]ed|tried)\\b",
+"^(?:люб|нрав|обож|счита|спраш|говор|напом|назыв|звать|зовут|хозя|челов|котор|когда|очень|больш|мален|хочет|хотел|играе|работ(?:ает|ал)|like|love|ask|about|talk|think|want|does)": "^(?:like|love|enjoy|ask|about|talk|think|want|does|call|name|owner|person|when|very|play|work(?:s|ed)|that|with|from)",
+"ё": "ё",
+"е": "е",
+"\\d{4}-\\d\\d-\\d\\d\\b|(?:я|i|i'm)\\b|(?:да|нет|ну|а|yes|no|well)\\b[ ,]|(?:его |её |ее )?зовут\\b|не (?:спрашивать|говорить)\\b": "\\d{4}-\\d\\d-\\d\\d\\b|(?:i|i'm)\\b|(?:yes|no|well)\\b[ ,]|(?:his |her )?name is\\b|(?:do not|don't) (?:ask|talk)\\b"
 }

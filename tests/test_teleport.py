@@ -10,6 +10,9 @@ for t, want in (("телепортируйся на спавн (hub)", "спав
                 ("Flint, teleport to the Christmas tree please", "Christmas tree"), ("can you teleport to me?", T.HERE), ("teleport to the mirror on the old island", "mirror on the old island"), ("телепортируйся", ""),
                 *((t, None) for t in ("телепорт сломался", "какой красивый телепорт", "телепорт на острове сегодня совсем не работает", "не телепортируйся к ёлке", "ты умеешь телепортироваться?", "хочу телепортироваться на остров", "I want to teleport to the tree", "how does teleport work", "don't teleport to the tree", "телепортируй меня к ёлке", "tp", "иди к ёлке", "привет"))):
     assert T.asked(t) == want and (E.asked(t) == want or tongue.RUSSIAN.search(t)), (t, T.asked(t), E.asked(t))
+for t, want in (("Да, давай проверим телепортацию. Потелепортируйся туда-сюда.", True), ("телепортируйся туда и обратно", True), ("teleport back and forth", True), ("телепортируйся туда", False), ("не телепортируйся туда-сюда", False), ("телепортируйся к ёлке и обратно", False)):
+    assert T.fro(t) == want and (E.fro(t) == want or tongue.RUSSIAN.search(t)), t
+assert T.asked("потелепортируйся ко мне") == T.HERE and all(m.ways(w) for m in (T, E) for w in m.ASIDE) and T.asked("не потелепортируйся") is None
 # a way instead of a place
 for t, want in (("Привет, продемонстрируй, пожалуйста, телепортацию. Телепортируйся влево на пару метров.", [("left", 2)]), ("телепортируйся на 5 метров вправо", [("right", 5)]), ("телепортируйся вперёд", [("ahead", 2)]), ("телепортируйся поближе", [("near", 2)]), ("телепортируйся назад на три шага", [("back", 2.1)]),
                 ("телепортируйся влево на два метра и вперёд на метр", [("left", 2), ("ahead", 1)]), ("телепортируйся чуть правее", [("right", 1)]), ("телепортируйся в сторону", [("away", 2)]), ("телепортируйся на 1000 метров вперед", [("ahead", T.FARTHEST)]), ("телепортируйся ещё на полтора метра назад", [("back", 1.5)]),
