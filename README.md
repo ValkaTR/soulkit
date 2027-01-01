@@ -268,6 +268,8 @@ From now on you need no commands for an update. Say it to the character, or open
 
 The board shows your version, the last stable one and the newest from development. If there is something new, the character mentions it once (`"update_news": false` in `config.json` stops that, and the look at GitHub every six hours). Your settings, your characters and everything they remember stay as they are; the files that were replaced are kept in `.update/`.
 
+From a terminal `./update.sh` does the same, and `./update.sh look` only looks what is new. A character who lives as a service writes its diary, sleeps while the files are exchanged, and wakes up by itself.
+
 Version 1.0 itself has no such button yet. Bring it to the newest version once by hand, while nobody is awake: `git clone https://github.com/ValkaTR/soulkitx.git newer`, then `python3 newer/renew.py branch latest soulkit` and `python3 newer/renew.py now soulkit`, where `soulkit` is your folder.
 
 <a name="as-a-service"></a>

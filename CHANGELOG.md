@@ -2,6 +2,7 @@
 
 ## Not yet a version: on the way to 1.1
 
+- `./update.sh [look]`: the update from a terminal; a service is stopped for it and started again.
 - Russian: a he who is a mouse says «мыш» (`manly.py`); what he writes of himself, and what the program tells him, has the endings of a he.
 - A character that spoke of its own accord could begin with the label people's messages have («[Friday 2027-01-01 …]»): it is taken out everywhere now.
 - The project has a new name, SoulKITx (before: SoulKIT), and a new address, github.com/ValkaTR/soulkitx; the old one leads there. Files, services and models whose names begin with `soulkit` keep them, so nothing breaks.

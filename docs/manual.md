@@ -179,6 +179,7 @@ There is a Russian Шорох (`characters/shoroh_ru`) and an English one (`char
 | `hearing/server.py`, `hearing/try.py` | her hearing, GigaAM v4 or Whisper: speech to text, and trying it without her |
 | `service.py` | the character as a service of the user: set up, take away, start, stop; what `./start.sh` does without options |
 | `manly.py` | the Russian of a he: «мыш» instead of «мышь», and the right endings where a mind or a text of the program forgets that it is a he |
+| `update.sh` | the newest engine from a terminal (`service.py update`, which uses `renew.py`) |
 | `context.py` | `./show_context.sh`: all that her mind reads before an answer, put together by the real code on a copy of her files, and caught before it reaches the mind; with words of yours it goes on and shows thoughts, tools and answer |
 | `caretaker.py` | started by `start.sh`: starts `live.py`, and after good night waits until somebody wakes her. Only with `"caretaker": true` in `config.json` (off for now) it also starts it again if the program breaks, and then only in the terminal |
 | `contact.py`, `friends.py` | the Contacts tab of a character who is a real user: orders of the host, letters and voice messages of friends, friend requests, invitations |

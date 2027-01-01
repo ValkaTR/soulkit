@@ -2,6 +2,7 @@
 
 In short, for whoever has just updated and wonders why. The character reads this too: ask "what's new?". The newest stands first; details are in [CHANGELOG.md](CHANGELOG.md).
 
+- ./update.sh: a new engine for the character with one command in the terminal. Character, memory and settings stay.
 - In Russian, a mouse who is a he now calls himself «мыш», not «мышь»; mice who are a she stay as they were. And he no longer writes of himself as of a she.
 - The program is now called SoulKITx: there are many called plain «SoulKIT» already. Folders, settings and updates work as before, there is nothing to change.
 - ./show_context.sh shows everything the character reads before it answers: soul, diary, people, tools and your words, with the room they take. And ./show_context.sh "your question" shows how it thinks, uses tools and answers, too. No memory changes.

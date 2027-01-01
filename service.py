@@ -223,7 +223,39 @@ def enter():
     return stay.look(s.at()) or 0
 
 
+def update():
+    """./update.sh: the newest engine. A service sleeps meanwhile, and only if there is something new."""
+    import renew
+    s, _ = mine()
+    try:
+        plan = renew.look()
+    except renew.Stuck as e:
+        print("не обновить:", e)
+        return 1
+    if not plan:
+        print("обновлять нечего: здесь самая новая версия")
+        return 0
+    runs = s.there() and s.runs()
+    if not runs and busy():
+        print("Есть новая версия, но персонаж сейчас не спит в обычном окне. Закрой его там (Ctrl+C) и повтори, или скажи ему: «обнови движок».")
+        return 1
+    if runs:
+        print("Есть новая версия. Персонаж дописывает дневник и ложится спать, это может занять минуту...", flush=True)
+        print("служба:", s.do("stop"), flush=True)
+        if s.runs() or busy():
+            print("Он ещё не спит, поэтому ничего не менял. Попробуй чуть позже.")
+            return 1
+    try:
+        done = renew.now()
+    finally:
+        if runs:  # awake again in any case
+            print("служба:", s.do("start"), flush=True)
+    return 0 if done else 1
+
+
 def main(*words):
+    if words == ("update",):
+        return update()
     if words == ("enter",):
         return enter()
     what = WORDS.get(" ".join(words).casefold())

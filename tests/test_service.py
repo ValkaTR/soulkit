@@ -36,5 +36,18 @@ assert S.do("remove").startswith("убрана") and not up and not on and not S
 service.HERE = T / ("длинно" * 12); assert str(S.door()).startswith("/run/user/")
 # start.sh: with a service its console, without one a window; start.sh itself is only read
 sh = (ROOT / "start.sh").read_text(); assert 'service.py enter' in sh and "100" in sh and sh.index("service.py enter") < sh.index("exec .venv/bin/python -u caretaker.py"); assert subprocess.run(["bash", "-n", str(ROOT / "start.sh")]).returncode == 0
+# ./update.sh: the service sleeps only if there is something new, and wakes again whatever happens
+import renew
+did, runs = [], [True]; plan = [None]
+me = types.SimpleNamespace(there=lambda: True, runs=lambda: runs[0], do=lambda w: (did.append(w), runs.__setitem__(0, w == "start"), w)[-1])
+service.mine = lambda who=None: (me, None); renew.look = lambda: plan[0]; renew.now = lambda: did.append("new") or True
+assert service.main("update") == 0 and not did; plan[0] = {"write": {}}; assert service.main("update") == 0 and did == ["stop", "new", "start"]
+did.clear(); renew.now = lambda: 1 / 0
+try: service.update(); raise SystemExit("?")
+except ZeroDivisionError: assert did == ["stop", "start"]
+did.clear(); runs[0] = False; busy[0] = True; assert service.update() == 1 and not did; busy[0] = False; renew.now = lambda: did.append("new") or True; assert service.update() == 0 and did == ["new"]
+def stuck(): raise renew.Stuck("свой код")
+renew.look = stuck; assert service.update() == 1
+assert subprocess.run(["bash", "-n", str(ROOT / "update.sh")]).returncode == 0 and os.access(ROOT / "update.sh", os.X_OK)
 service.mine = lambda who=None: (types.SimpleNamespace(there=lambda: False), None); assert service.enter() == service.NONE
 print("SERVICE OK")
