@@ -7,7 +7,7 @@ Without Resonite (with the McpLink mod), or with --console, she lives in the ter
 She can only chat: nothing said to her is ever run as a command.
 """
 import argparse, contextlib, datetime, json, math, os, pathlib, queue, random, re, signal, subprocess, sys, threading, time, traceback, types, urllib.error, urllib.request
-import afk, album, around, avatar, bedside, blank, board, body, calculator, care, caretaker, character, chat, circle, compass, console, contact, crowd, epic, errand, eyes, facts, flash, font, forget, formula, friends, gaze, gear, grim, growth, hands, hologram, homeworld, keeper, letters, lids, listen, master, messenger, metrics, mind, mini, models, mouth, musicbox, names, orders, outfit, pages, places, rights, roam, service, papers, people, plate, plot, reminders, renew, settings, showing, slips, steps, sulk, teacher, teleport, things, together, tongue, trail, translator, turntable, wakes, wiki, junk, presence
+import afk, album, around, avatar, bedside, blank, board, body, calculator, care, caretaker, character, chat, circle, compass, console, contact, crowd, epic, errand, eyes, facts, flash, font, forget, formula, friends, gaze, gear, grim, growth, hands, hologram, homeworld, keeper, letters, level, lids, listen, master, messenger, metrics, mind, mini, models, mouth, musicbox, names, orders, outfit, pages, places, rights, roam, service, papers, people, plate, plot, reminders, renew, settings, showing, slips, steps, sulk, teacher, teleport, things, together, tongue, trail, translator, turntable, wakes, wiki, junk, presence
 from trouble import trouble
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -464,7 +464,10 @@ def build(w, real=True, ears=False, dish=False, lang=None, chatty=True, sees=Tru
 
     slot("root", NAME, pos=at, turn=to)  # she looks at the host from the first moment and need not turn
     slots[0]["persistent"] = False
-    add("root", "grab", "Grabbable", Scalable=True)
+    if user:
+        add("root", "grab", "GrabInstancer", Physical=False)  # whoever pulls at a panel has him in the hand, see senses()
+    else:
+        add("root", "grab", "Grabbable", Scalable=True)
     add(slot("state", "State", "root"), "boops", "ValueField<int>")
     add("state", "choice", "ValueField<int>")
     add("state", "power", "ValueField<int>")  # which button of POWER is being held
@@ -548,9 +551,10 @@ def build(w, real=True, ears=False, dish=False, lang=None, chatty=True, sees=Tru
         add(b, b + "_r", "MeshRenderer", Mesh=f"@{b}_mesh")
         painted.append((b + "_r", b + "_m"))
 
-    base = "root" if user else own and own.id
-    if own:  # it turns with her and not with the viewer; beside a user it stands still
-        slot("side", "Front", base, scale=(1 if user else 1 / w.call("get_slot_transform", id=own.id)["global"]["scale"]["x"],) * 3, turn=180)  # a canvas is read from behind its slot
+    small = 1 if user or not own else 1 / w.call("get_slot_transform", id=own.id)["global"]["scale"]["x"]
+    base = "root" if user else own and slot("level", "Level", own.id)  # stays upright while she is carried and tipped, see level.py
+    if own:  # it turns with her and not with the viewer
+        slot("side", "Front", base, scale=(small,) * 3, turn=180)  # a canvas is read from behind its slot
         bubble = canvas("bub", "Bubble", (1.08, .92, -.25), 1100, 1500, -700, "side", 28, .001)  # on her right as one looks at her, as tall as she is
     else:
         bubble = canvas("bub", "Bubble", (0, .72, 0), 1100, 1500, -700, unit=.0006)
@@ -585,7 +589,10 @@ def build(w, real=True, ears=False, dish=False, lang=None, chatty=True, sees=Tru
     else:
         panel = canvas("pan", "Talk to me", (0, -.41 + up, -.06), 900, high, -500)
     backing("pan", 900, high)
-    add(slot("tag", "Name tag", "side", (-.75, 1.18 + up + .00035 * high, -.15), turn=-25) if user else slot("tag", "Name tag", "face", (0, 1.56, 0) if own else (0, .235, 0)), "tag_text", "TextRenderer", Text=character.me.tag, Size=.8, Color=col("ffb45a"))
+    if user:  # Resonite writes his name above his head, see outfit.py; here is only the place over his panel
+        slot("tag", "Over the panel", "side", (-.75, 1.18 + up + .00035 * high, -.15), turn=-25)
+    else:
+        add(slot("tag", "Name tag", "face", (0, 1.56, 0) if own else (0, .235, 0)), "tag_text", "TextRenderer", Text=character.me.tag, Size=.8, Color=col("ffb45a"))
     rows = lambda top, height: (1 - (top + height) / high, 1 - top / high)  # from the top of the panel, in its units
     y0, y1 = rows(18, 165)
     rect("field", "Message", panel, .03, y0, .76, y1)
@@ -651,7 +658,15 @@ def build(w, real=True, ears=False, dish=False, lang=None, chatty=True, sees=Tru
     if dish:  # until somebody presses «Тарелка»
         w.call("update_slot", id=ids["plate"], active=False)
         w.call("update_slot", id=ids["sign"], active=False)
+    if own:
+        try:
+            ids["whose"] = level.hang(w, ids["state"], ids["root" if user else "level"], own.id, level.MIDDLE * small, bool(user))
+        except Gone:
+            raise
+        except Exception as e:  # then they tip with her, or stand where he was
+            trouble("панели без уровня:", e, 300)
     if user:
+        ids["followed"] = user.id
         senses(w, ids, user)
     elif own:
         w.call("update_slot", id=own.id, parentId=ids["root"], position=vec((0, 0, 0)), rotation=vec((0, 0, 0, 1)))
@@ -706,7 +721,9 @@ def senses(w, ids, user):
             ids["skin_b"], ids["pats"] = skin[1], pats
             got.append((TOUCH, skin[1]))
             blinks(w, skin[0])
-        if not user.handle():
+        if user.handle():
+            w.set(ids["grab"], Template=user.seat)
+        else:
             print("тело: этот аватар нельзя взять в руки", flush=True)
     except (Gone, KeyError, TypeError) as e:  # then only his nose can be touched
         trouble("тело без касаний:", e)
@@ -1351,7 +1368,11 @@ class Life:
                     wire(self.w, self.ids, field, got)
                 self.turn_to(Who("", None, True))
                 self.body.due = True
-            return self.body.follow(self.ids["root"])
+            if self.body.id and self.body.id != self.ids.get("followed"):
+                if "whose" in self.ids:
+                    level.follow(self.w, self.ids["whose"], self.body.id)
+                self.ids["followed"] = self.body.id
+            return None
         if self.w.call("get_slot", id=self.body.id, depth=0)["parent"] != self.ids["root"]:
             print(f"[{datetime.datetime.now():%H:%M:%S}] тело отцепилось, прицепляю обратно. Последнее в списке отмены: "
                   f"{[x['description'] for x in self.w.call('history', limit=8)['undoStack']]}", flush=True)

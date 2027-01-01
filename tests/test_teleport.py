@@ -65,13 +65,13 @@ w.floor = None; assert T.place(w.call, P("ёлка", at=(3, 3.6, 4)))["y"] == 3.
 # where the floor comes a moment later he is lifted back
 T.WATCH = 1; w.at["me"][1] = -4; assert T.hold(w.call, "me", {"x": 5, "y": 2, "z": 5}) == 1 and at("me") == [5, 2.05, 5]; T.WATCH = 0
 
-# --- live.py: he goes with his panel; what is not known, or in somebody's hands, stays
+# --- live.py: what is not known, or in somebody's hands, stays
 flash.LEAD, flash.GAP, flash.LASTS = 0, 0, .02; flash.RINGS_OUT = .01; flash.SOUNDS = pathlib.Path(tempfile.mkdtemp())
 L = live.Life.__new__(live.Life); L.w, L.ids, L.growth, L.asleep, L.isk = w, {"root": "it"}, None, False, types.SimpleNamespace(cfg={})
-A = avatar.Avatar.__new__(avatar.Avatar); A.w, A.id, A.beside, A.thing, A.due = w, "me", threading.Lock(), "panel", False; A.neck = None; L.body = A
-w.at["me"] = [5, 2, 5, 0.0]; A.spot = (({"x": 5, "y": 2, "z": 5}, 0.0), {"x": 1, "y": 1, "z": 0}, 0.0); host = live.Who("Host", "U-H", True); asker = {"rootSlot": {"$ref": "R2"}, "headPosition": {"x": 9, "y": 3.6, "z": 9}}
+A = avatar.Avatar.__new__(avatar.Avatar); A.w, A.id, A.beside, A.due = w, "me", threading.Lock(), False; A.neck = None; L.body = A
+w.at["me"] = [5, 2, 5, 0.0]; host = live.Who("Host", "U-H", True); asker = {"rootSlot": {"$ref": "R2"}, "headPosition": {"x": 9, "y": 3.6, "z": 9}}
 tree = [P("ёлка", at=(30, 3.6, 40))]; turns = []; L.turn_to = lambda who, exactly=False: turns.append((who, exactly))
-out = L.leap("ёлке", host, asker, tree); assert "ёлка" in out and at("me") == [30, 2, 40] and at("panel") == [31, 3, 40] and A.spot[0][0]["x"] == 30, (out, w.at)
+out = L.leap("ёлке", host, asker, tree); assert "ёлка" in out and at("me") == [30, 2, 40], (out, w.at)
 assert "не показал" in L.leap("вышку", host, asker, tree) and "«ёлка»" in L.leap("вышку", host, asker, tree) and at("me") == [30, 2, 40], (out, w.at)
 assert "куда" in L.leap("", host, asker, tree); w.held = True; L.growth = types.SimpleNamespace(held=lambda: True, now=100); assert L.leap("ёлке", host, asker, tree) == T.HELD; w.held, L.growth = False, None
 L.leap(T.HERE, host, asker, []); assert at("me") == [9 + live.AHEAD, 2, 9] and abs(abs(w.at["me"][3]) - 90) < .1 and w.at["me"][3] < 0, "in front of whoever calls, and looking at them"
@@ -128,8 +128,6 @@ wish.write_text(json.dumps({"world": "Другой", "goal": T.HERE, "among": []
 real_sleep = keeper.time.sleep; keeper.time = types.SimpleNamespace(sleep=lambda s: H.summoned()); turns.clear()
 assert say("телепорт ко мне") == contact.SAYS["ru"]["coming"] and at("me") == [9 + live.AHEAD, 2, 9] and abs(abs(w.at["me"][3]) - 90) < .1 and turns and not wish.exists()
 assert say("телепортируйся к ёлке").endswith("ёлка") and at("me") == [30, 2, 40] and say("телепорт на спавн").endswith("спавн") and at("me") == [1, 2, 1]
-# a panel left far away comes back to his side
-A.spot = (({"x": 0, "y": 2, "z": 0}, 0.0), {"x": 4, "y": -.5, "z": 2}, 30.0); A.leap({"x": 5, "y": 2, "z": 5}, 0.0); assert at("panel") == at("me") == [5, 2, 5] and A.spot[1:] == (dict.fromkeys("xyz", 0), 0)
 
 # a world in two parts: each Resonite switches off the one its user is not in. He goes over, as big as he is, before he looks for the ground
 class Parts:

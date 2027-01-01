@@ -71,7 +71,7 @@ n = len(w.done); A.fresh(); assert [t for t, _ in w.done[n:]] == ["users"]; w.ro
 ids, own = live.build(w, ears=True, dish=True, user=A)
 slot = {s["id"]: s for s in w.slots}
 assert own is A and slot["root"]["position"] == P(1, .5, 1) and abs(slot["root"]["rotation"]["y"] - math.sin(math.radians(45))) < 1e-6 and slot["side"]["parent"] == "@root" and slot["side"]["scale"] == P(1, 1, 1) and slot["little"]["parent"] == "@root"
-assert not any(k.startswith(("player", "clip", "sound")) for k in ids) and slot["tag"]["parent"] == "@side" and slot["pan"]["position"]["x"] * slot["bub"]["position"]["x"] < 0 and ids["touch"] == "nose" and any(n["id"] == "boop_ev" for n in w.nodes)
+assert not any(k.startswith(("player", "clip", "sound")) for k in ids) and slot["tag"]["parent"] == "@side" and not slot["tag"]["components"] and slot["pan"]["position"]["x"] * slot["bub"]["position"]["x"] < 0 and ids["touch"] == "nose" and any(n["id"] == "boop_ev" for n in w.nodes)
 assert not any(t in ("destroy", "update_slot") and a.get("id") in ("R1", "R2", "R3") for t, a in w.done)
 A.nose = lambda: None; ids, _ = live.build(w, ears=True, user=A); assert "touch" not in ids and not any(n["id"] == "boop_ev" for n in w.nodes); del A.nose
 
@@ -91,13 +91,14 @@ assert {("TouchButton", "R1CenteredRoot4"), ("GrabInstancer", "R1CenteredRoot4")
 assert any(t == "update_component" and str(a["members"].get("Template")) in ("own", "{'$ref': 'own'}") and a["members"]["Physical"] is False for t, a in did) and ("update_slot", {"id": "R1Collider - Grab Proxy4", "active": False}) in did
 assert any(t == "call_method" and a["target"] == "R1Grabbable4" and a["args"] == [{"$ref": "R1"}, False] for t, a in w.done) and ("destroy", {"id": "stale", "undoable": False}) in w.done
 seat = next(a["members"] for t, a in did if t == "update_component" and a["id"] == "copied"); assert seat["PositionNode"] == seat["RotationNode"] == seat["RestoreNode"] == "Root" and seat["MinScale"] == seat["MaxScale"] == 1 and seat["TransformRestoreMode"] == "Reference", seat
+assert next(c for c in next(s for s in w.slots if s["id"] == "root")["components"] if c["id"] == "grab")["type"] == "GrabInstancer" and any(t == "update_component" and a["id"] == ids["grab"] and a["members"] == {"Template": "own"} for t, a in did), "a panel is a grip of the same seat"
 assert all(any(t == "update_slot" and a["id"] == i and a["position"] == P(0, 0, 0) and a["scale"] == P(1, 1, 1) and a["rotation"]["w"] == 1 for t, a in did) for i in ("own", "ownAnchor")) and not any(a.get("id") == "anchor" for t, a in did), "that of the avatar stays as it is"
 keep = A.slots; A.slots = {k: v for k, v in keep.items() if k != "Anchor"}; assert not A.handle()
 A.slots = {"Hips": "x", "Booper": "R1"}; assert A.skin() is None and not A.handle(); ids2 = {}; A.nose = lambda: None; assert live.senses(w, ids2, A) == [] and not ids2; del A.nose; A.slots = keep
 # a new avatar after a respawn is wired once, into the same counters
-F = live.Life.__new__(live.Life); F.w, F.body, F.ids, F.felt = w, A, ids, "R1CenteredRoot4"; A.follow = lambda thing: None; turns = []; F.turn_to = turns.append; w.nodes = None; F.together(); assert w.nodes is None
-w.root = "R7"; pats = ids["pats"]; F.together(); assert A.due and len(turns) == 1 and turns[0].host and F.felt == "R7CenteredRoot4" and ids["pats"] == pats and {"boop_ev", f"k{live.TOUCH}_1_ev"} <= {n["id"] for n in w.nodes} and not any("get_slot" == t and "R1Center" in a["id"] for t, a in w.done[-30:]), [n["id"] for n in w.nodes]
-w.nodes = None; F.together(); assert w.nodes is None; w.root = "R1"; A.fresh(); del A.follow; w.ask = ask
+F = live.Life.__new__(live.Life); F.w, F.body, F.ids, F.felt = w, A, ids, "R1CenteredRoot4"; turns = []; whose = []; live.level.follow = lambda w, known, her: whose.append((known, her)); ids["whose"] = "known"; F.turn_to = turns.append; w.nodes = None; F.together(); assert w.nodes is None
+w.root = "R7"; pats = ids["pats"]; F.together(); assert whose == [("known", "R7")] and A.due and len(turns) == 1 and turns[0].host and F.felt == "R7CenteredRoot4" and ids["pats"] == pats and {"boop_ev", f"k{live.TOUCH}_1_ev"} <= {n["id"] for n in w.nodes} and not any("get_slot" == t and "R1Center" in a["id"] for t, a in w.done[-30:]), [n["id"] for n in w.nodes]
+w.nodes = None; F.together(); assert w.nodes is None; w.root = "R1"; A.fresh(); w.ask = ask
 # --- some time after he was picked up or set down his size is looked at, and not before
 class Held:
     """He was looking down at himself, ten times around, when somebody took him."""
@@ -147,49 +148,24 @@ def taken_to(to, gone=False):
     w.gone, w.up["R1"] = gone, "list1"; assert D.bearer() is None; time.sleep(.5); on[0] = False; t.join(8); return w.moved
 was, avatar.LOOK, avatar.trouble = avatar.LOOK, .05, lambda *a: None
 assert taken_to("list2") == ["hub"] and taken_to("list1") == [] and taken_to("list2", gone=True) == []; avatar.LOOK = was
-# --- his panel comes after him once he is set down, on the same side of him as before; it stays where people put it
-places = {"R1": [P(0, 0, 0), 0.0], "panel": [P(1, 0, 0), 0.0]}; held, moved, sat, aims = [False], [], [], []
-avatar.SWING = avatar.SETTLE = .02; table, taken, look = [], [False], {"_horizontalAngle": 0.0, "_verticalAngle": 0.0}
+# --- he turns to somebody: far enough aside all of him, and the panel comes round by itself (level.py), otherwise his head alone; never while somebody holds him
+body_, held, look = [90.0], [False], {"_horizontalAngle": 0.0, "_verticalAngle": 0.0}
 def put(tool, **a):
-    if tool == "get_slot": return {"name": "Panel", "parent": "hand" if taken[0] else "T" if table else "Root"}
-    if tool == "add_slot": assert not table and a["parentId"] == "Root" and a["name"] == "Panel"; table.append(a); return {"$ref": "T"}
-    if tool == "attach_component": assert a["slotId"] == "T" and a["type"] == "SmoothTransform"; return {"$ref": "smooth"}
-    if tool == "destroy": assert a["id"] == "T"; table.clear(); return {}
-    if tool == "reflect_get": return {"value": look[a["path"]]}
+    if tool == "reflect_get": return {"value": "Root"} if a["path"] not in look else {"value": look[a["path"]]}
     if tool == "run_batch":
         for o in a["ops"]:
             if o["tool"] == "reflect_set": look[o["args"]["path"]] = o["args"]["value"]
-            else: places["R1"][1] = avatar.heading(o["args"]["rotation"])
+            else: body_[0] = avatar.heading(o["args"]["rotation"])
         return {}
-    if tool == "update_slot" and a.get("parentId") == "T": sat.append(a); return {}
-    if tool == "update_slot": moved.append(a); places[a["id"]] = [a["position"], avatar.heading(a["rotation"])]; return {}
-    at, r = places[a["id"]]; g = {"position": at, "rotation": {"x": 0, "y": math.sin(math.radians(r) / 2), "z": 0, "w": math.cos(math.radians(r) / 2)}}
-    return {"global": g, "local": {**g, "position": P(9, 9, 9)} if held[0] and a["id"] == "panel" else g}
-B = avatar.Avatar.__new__(avatar.Avatar); B.id, B.seen, B.spot, B.laid, B.due, B.w = "R1", None, None, None, False, types.SimpleNamespace(call=put, set=lambda i, **m: aims.append(m)); B.neck, B.beside, B.thing, B.wide, B.lock = "neck", threading.Lock(), None, 0, threading.Lock()
-near = lambda a, b: math.dist([a[k] for k in "xyz"], [b[k] for k in "xyz"]) < 1e-6
-B.follow("panel"); B.follow("panel"); places["R1"][0] = P(.1, 0, 0); B.follow("panel"); places["R1"][0] = P(0, 0, 0); B.follow("panel"); assert not moved
-for x in (1, 2, 3): places["R1"] = [P(x, 1, 0), 90.0]; B.follow("panel"); assert not moved  # in somebody's hands
-places["R1"] = [P(5, 0, 5), 90.0]; B.follow("panel"); assert not moved; held[0] = True; B.follow("panel"); assert not moved; held[0] = False
-B.follow("panel"); assert len(moved) == 1 and near(places["panel"][0], P(5, 0, 4)) and abs(places["panel"][1] - 90) % 360 < 1e-6, places  # what was on his right still is
-B.follow("panel"); places["panel"][0] = P(5, 0, 8); B.follow("panel"); assert len(moved) == 1
-places["R1"] = [P(0, 0, 0), 0.0]; B.follow("panel"); B.follow("panel"); assert len(moved) == 2 and near(places["panel"][0], P(-3, 0, 0)), places
-places["R1"][1] = 90.0; B.due = True; B.follow("panel"); B.follow("panel"); assert len(moved) == 2, "he is about to turn"; B.due = False; B.follow("panel"); assert len(moved) == 3 and near(places["panel"][0], P(0, 0, 3)), places  # turned on the spot
-assert len(sat) == len(aims) and not table and near(aims[-1]["TargetPosition"], P(0, 0, 0)) and abs(avatar.heading(aims[-1]["TargetRotation"]) - 90) < 1e-6, "in a bow around him"
-# he turns to somebody: far enough aside all of him and the panel, otherwise his head alone; never while somebody holds one of them; one that was taken on the way stays in the hand
-near_ = lambda: near(places["panel"][0], {k: places["R1"][0][k] + v for k, v in avatar.turned(P(-3, 0, 0), places["R1"][1]).items()})
-B.wide = 120; B.swing(130.0, 20); assert len(moved) == 3 and places["R1"][1] == 90 and abs(look["_horizontalAngle"] - 40) < .1 and look["_verticalAngle"] == 20
-B.wide = 0; B.swing(130.0, 20); assert len(moved) == 4 and abs(places["R1"][1] - 130) < .1 and look == {"_horizontalAngle": 0.0, "_verticalAngle": 20} and near_() and not table, (places, look)
-B.follow("panel"); B.follow("panel"); assert len(moved) == 4, "the watch finds everything in its place"
-B.wide = 120; B.swing(-60.0, 0); assert len(moved) == 5 and abs(places["R1"][1] + 60) < .1 and near_()
-B.wide = 0; held[0] = True; B.swing(0.0, 0); assert len(moved) == 5 and abs(places["R1"][1] + 60) < .1; held[0] = False; B.due = True; B.swing(10.0, 0); assert len(moved) == 5; B.due = False
-taken[0] = True; B.swing(90.0, 0); assert len(moved) == 5 and not table; taken[0] = False
-n = len(sat); B.spot = ((P(0, 0, 0), 0.0), P(-3, 0, 0), 0.0); B.glide(B.spot[0], (P(50, 0, 0), 0.0)); assert len(sat) == n and near(places["panel"][0], P(47, 0, 0)), "from far away it is simply there"
-# he wakes up with his back to the host, towards whom the panel is made: that is no place to keep, it comes round to his front
-places.update(R1=[P(0, 0, 0), 180.0], panel=[P(1, 0, 0), 0.0]); B.spot = B.laid = B.seen = None; B.follow("panel"); B.follow("panel"); assert near(places["panel"][0], P(-1, 0, 0)) and avatar.apart(places["panel"][1], 180) < 1e-6, places
-# many small turns do not wear it off; turned by a hand it stays so, and he carries that along
-for a in range(189, 360, 9): places["R1"][1] = float(a); B.follow("panel"); B.follow("panel")
-places["R1"][1] = 360.0; B.follow("panel"); places["R1"][1] = 380.0; B.follow("panel"); B.follow("panel"); assert avatar.apart(places["panel"][1], 20) < 1e-6 and near(places["panel"][0], avatar.turned(P(1, 0, 0), 20)), places
-held[0] = True; places["panel"] = [P(0, 0, 2), 50.0]; B.follow("panel"); held[0] = False; B.follow("panel"); assert near(places["panel"][0], P(0, 0, 2)); B.wide = 0; B.swing(110.0, 0); assert avatar.apart(places["panel"][1], 140) < .1, places
+    assert tool == "get_slot_transform", (tool, a); g = {"position": P(0, 0, 0), "scale": P(1, 1, 1), "rotation": {"x": 0, "y": math.sin(math.radians(body_[0]) / 2), "z": 0, "w": math.cos(math.radians(body_[0]) / 2)}}
+    return {"global": g, "local": {**g, "position": P(9, 9, 9)} if held[0] else g}
+was_held, avatar.teleport.held = avatar.teleport.held, lambda call, i: held[0]
+B = avatar.Avatar.__new__(avatar.Avatar); B.id, B.due, B.w = "R1", False, types.SimpleNamespace(call=put); B.neck, B.beside, B.wide, B.lock = "neck", threading.Lock(), 0, threading.Lock()
+B.wide = 120; B.swing(130.0, 20); assert body_[0] == 90 and abs(look["_horizontalAngle"] - 40) < .1 and look["_verticalAngle"] == 20
+B.wide = 0; B.swing(130.0, 20); assert abs(body_[0] - 130) < .1 and look == {"_horizontalAngle": 0.0, "_verticalAngle": 20}, (body_, look)
+B.wide = 120; B.swing(-60.0, 0); assert abs(body_[0] + 60) < .1
+B.wide = 0; held[0] = True; B.swing(0.0, 0); assert abs(body_[0] + 60) < .1; held[0] = False; B.due = True; B.swing(10.0, 0); assert abs(body_[0] + 60) < .1
+avatar.teleport.held = was_held
 assert avatar.Avatar(w).due, "he begins by standing the way he looks"
 
 # --- private talk: how far a microphone carries nobody knows, so nobody else may be there

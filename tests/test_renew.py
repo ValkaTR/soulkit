@@ -66,6 +66,14 @@ del os.environ["SOULKIT_OFFLINE"]; R.SEEN["at"] = 0; assert R.versions(wait=30)[
 import hashlib; sum_ = lambda b: hashlib.sha256(b).hexdigest(); res = T / "res"; (res / "app/a/rml_mods").mkdir(parents=True); (res / "app/b/rml_mods").mkdir(parents=True); (res / "start.sh").write_text(""); m = [res / f"app/{x}/rml_mods/McpLink.dll" for x in "ab"]; m[0].write_bytes(b"old"); m[1].write_bytes(b"of somebody else")
 put(old, characters__k__config_json={"resonite": {"command": f"{res}/start.sh -x"}}); (old / "mcplink").mkdir(); (old / "mcplink/McpLink.dll").write_bytes(b"new"); (old / "mcplink/McpLink.dll.sha256").write_text(sum_(b"new")); real_places = R.places; found = [f for f in R.places() if str(f).startswith(str(T))]; assert sorted(found) == sorted(p.resolve() for p in m)
 R.places = lambda: found; R.mods(sum_(b"old"), say); assert m[0].read_bytes() == b"new" and m[1].read_bytes() == b"of somebody else" and "мод" in said[-1]; (old / "mcplink/McpLink.dll").write_bytes(b"broken"); R.mods(sum_(b"new"), say); assert m[0].read_bytes() == b"new" and "повреждён" in said[-1]
+# a day without internet: from a folder with the history, or from one file, into a clone and into a plain folder; afterwards GitHub goes on as if nothing had been
+publish("offline", a_py="a = 100\n"); bundle = T / "all.bundle"; g("bundle", "create", "-q", str(bundle), "main", "--tags"); URL, R.URL = R.URL, str(T / "nowhere"); off1, off2 = folder("off1"), folder("off2", False); publish("offline 2", a_py="a = 101\n")
+for d in (off1, off2): R.HERE = d; R.choose(R.LATEST); put(d, a_py="a = 100\n")
+if R.CACHE.exists(): subprocess.run(["rm", "-rf", str(R.CACHE)], check=True)
+R.HERE = off2; assert R.now(say) is False and "GitHub" in said[-1]; R.FROM = str(T / "no.bundle"); assert R.now(say) is False and "no.bundle" in said[-1]
+R.FROM = str(hub); assert R.now(say) and (off2 / "a.py").read_text() == "a = 101\n" and R.look() is None
+g("remote", "set-url", "origin", str(T / "nowhere"), at=off1); R.HERE = off1; R.FROM = str(bundle); assert R.look() is None and (off1 / "a.py").read_text() == "a = 100\n"; publish("offline 3", a_py="a = 102\n"); g("bundle", "create", "-q", str(bundle), "main", "--tags"); assert R.now(say) and (off1 / "a.py").read_text() == "a = 102\n"
+R.FROM, R.URL = None, URL; g("remote", "set-url", "origin", str(hub), at=off1); assert R.look() is None; publish("online", a_py="a = 103\n"); assert R.now(say) and (off1 / "a.py").read_text() == "a = 103\n"
 # no internet
 R.URL = str(T / "nowhere"); R.CACHE = T / "other/engine.git"; R.HERE = plain; assert R.now(say) is False and "GitHub не отвечает" in said[-1] and not R.CACHE.exists()
 

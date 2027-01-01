@@ -21,5 +21,6 @@
 "своя сборка": "own build",
 "Стабильная": "Stable",
 "ещё нет": "none yet",
-"Разработка": "Development"
+"Разработка": "Development",
+"отсюда не читается: {0}": "cannot be read from here: {0}"
 }

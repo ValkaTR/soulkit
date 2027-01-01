@@ -1,22 +1,17 @@
 """The other kind of body: a character who is a real user of Resonite, with an account, an avatar and a microphone of his own, on a computer of his own. config.json, "body": "user".
 
 Then the local user is he himself and nobody else: the host comes to visit like everybody, and is known by "host_id" (see live.World). Resonite moves the avatar: his lips follow his microphone, his body follows his head.
-So there is little to do here: he turns his head to whoever speaks to him, and his voice goes into the silent sound device ("voice_device") that Resonite takes for his microphone. The panel stands beside him."""
+So there is little to do here: he turns his head to whoever speaks to him, and his voice goes into the silent sound device ("voice_device") that Resonite takes for his microphone. The panels stand beside him and follow by themselves, see level.py."""
 import math, pathlib, re, shutil, signal, subprocess, threading, time
 
 import teleport
 from trouble import trouble
 
 PARTS = "Head", "Booper", "Hips", "Spine", "Left wrist", "Right wrist", "CenteredRoot", "Grabbable", "Anchor", "Collider - Grab Proxy"
-NEAR, STILL = .3, .15  # metres: so far he may shift before his panel comes after him; so little does somebody move in a second who has been set down
 LOOK = .5  # seconds between two looks whether somebody has picked him up
 ARRIVES = 4  # seconds after he was set down in which he looks whether he hangs in another part of the world than who has carried him
 HANDLE = "Handle"  # his own copy of the seat, see Avatar.handle()
-LONELY = 2.5  # metres: a panel farther from him than this is put back beside him when he teleports
-TILT = 10  # degrees he may turn before it counts as turned
 LOADING = 30  # seconds after a respawn in which his avatar may still be on its way
-SETTLE = .15  # seconds until everybody's Resonite has begun to reckon; an aim that comes together with the turntable is a jump
-SWING, FLIES = 1.5, 6  # seconds his panel takes to come round with him; metres it glides at most, from farther away it is simply there
 STEP = 4  # degrees his head turns at a time
 ALWAYS = "U-Resonite",  # a contact of everybody, and no person
 
@@ -48,12 +43,6 @@ def apart(a, b):
     return abs((a - b + 180) % 360 - 180)
 
 
-def turned(v, around):
-    """A way in the world, turned around the vertical by so many degrees."""
-    s, c = math.sin(math.radians(around)), math.cos(math.radians(around))
-    return {"x": v["x"] * c + v["z"] * s, "y": v["y"], "z": v["z"] * c - v["x"] * s}
-
-
 class Avatar:
     user = True  # see body.Body
 
@@ -61,9 +50,7 @@ class Avatar:
         self.w, self.id, self.slots, self.neck, self.found, self.born = w, None, {}, None, 0, 0
         self.due = True  # he is to stand the way he looks, as soon as nobody holds him: see steady(). So from the beginning, for his panel is made towards the host
         self.lock, self.aim, self.turning = threading.Lock(), None, False
-        self.beside, self.thing, self.wide = threading.Lock(), None, 0  # beside: his panel is being moved; thing: that panel; wide: see face()
-        self.laid = None  # where his panel was when he last looked: elsewhere now means that somebody has moved it
-        self.seen = self.spot = None  # where he stood a second ago; where he stood when his panel was right beside him, and how it stood
+        self.beside, self.wide = threading.Lock(), 0  # beside: all of him is being moved; wide: see face()
         self.fresh()
         if not self.id:
             raise RuntimeError("no user in this world yet")
@@ -119,6 +106,7 @@ class Avatar:
         self.w.call("update_slot", id=up, **middle)
         self.w.set(part(up, "AvatarAnchor"), PositionNode="Root", RotationNode="Root", MinScale=1, MaxScale=1, TransformRestoreMode="Reference", RestoreNode="Root", PreserveUpOnExit=True)  # where he goes and where he is left is the slot of the seat, as the Squeaker has it
         grip = part(at, "GrabInstancer") or self.w.call("attach_component", slotId=at, type="GrabInstancer")["$ref"]
+        self.seat = own  # his panels are grips of the same seat, see senses() in live.py
         self.w.set(grip, Template=own, Physical=False)  # the mod cannot give a new part its references while it attaches it
         if proxy:  # with both, one hand would take two seats at once
             self.w.call("update_slot", id=proxy, active=False)
@@ -192,32 +180,8 @@ class Avatar:
     def mend(self):
         """Lent by live.py: puts his size right, see growth.Growth.mend()."""
 
-    def glide(self, was, now, during=lambda: None):
-        """His panel comes from its place beside him as he stood to the same place as he stands now, in a bow around him: for a moment it lies on a turntable under his feet. Everybody's own Resonite reckons the way, so it is smooth for all. during: what he does meanwhile."""
-        thing, (_, by, way_) = self.thing, self.spot
-        turn = lambda d: {"x": 0, "y": math.sin(math.radians(d) / 2), "z": 0, "w": math.cos(math.radians(d) / 2)}
-        there, table, begin = turned(by, now[1]), None, time.time()
-        try:
-            if math.dist([was[0][k] for k in "xyz"], [now[0][k] for k in "xyz"]) < FLIES:
-                name = self.w.call("get_slot", id=thing, depth=0)["name"]  # its own: what is left over after a crash goes with the old panel
-                table = self.w.call("add_slot", name=name, parentId="Root", position=was[0], rotation=turn(was[1]))["$ref"]
-                smooth = self.w.call("attach_component", slotId=table, type="SmoothTransform", members={"SmoothSpeed": 6.0})["$ref"]
-                self.w.call("update_slot", id=thing, parentId=table, position=by, rotation=turn(way_))
-                time.sleep(SETTLE)
-                begin = time.time()
-                self.w.set(smooth, TargetPosition=now[0], TargetRotation=turn(now[1]))
-            during()
-            if table:
-                time.sleep(max(0, begin + SWING - time.time()))
-        finally:
-            if not table or self.w.call("get_slot", id=thing, depth=0)["parent"] == table:  # or somebody has taken it on the way
-                self.w.call("update_slot", id=thing, parentId="Root", position={k: now[0][k] + there[k] for k in "xyz"}, rotation=turn(now[1] + way_))
-            if table:
-                self.w.call("destroy", id=table, undoable=False)
-        self.spot, self.seen, self.laid = (now, by, way_), now, ({k: now[0][k] + there[k] for k in "xyz"}, now[1] + way_)
-
     def leap(self, to, around=None, out=lambda: None):
-        """To another place of this world at once, and his panel with him. to: on the ground; around: which way he stands then, or as before; out: what is to be seen just before."""
+        """To another place of this world at once; his panel comes along by itself, see level.py. to: on the ground; around: which way he stands then, or as before; out: what is to be seen just before."""
         with self.beside:
             t = self.w.call("get_slot_transform", id=self.id)
             q = t["global"]["rotation"]
@@ -226,40 +190,8 @@ class Avatar:
             ops = teleport.put(self.id, teleport.same(t), position=to, rotation=turn(now[1]))
             if around is not None and self.neck:  # his head straight above his body
                 ops += [{"tool": "reflect_set", "args": {"target": self.neck, "path": n, "value": 0.0}} for n in ("_horizontalAngle", "_verticalAngle")]
-            if self.spot and self.thing:
-                it, (_, by, way_) = self.w.call("get_slot_transform", id=self.thing), self.spot
-                if math.dist(*([it[k]["position"][a] for a in "xyz"] for k in ("local", "global"))) < .01:  # else somebody has it in the hand
-                    if math.hypot(by["x"], by["z"]) > LONELY:  # it was left far from him: now it comes back to his side
-                        by, way_ = dict.fromkeys("xyz", 0), 0
-                    there = turned(by, now[1])
-                    ops.append({"tool": "update_slot", "args": {"id": self.thing, "position": {k: to[k] + there[k] for k in "xyz"}, "rotation": turn(now[1] + way_)}})
-                    self.spot, self.seen, self.laid = (now, by, way_), now, ({k: to[k] + there[k] for k in "xyz"}, now[1] + way_)
             out()
             self.w.call("run_batch", ops=ops)
-
-    def follow(self, thing):
-        with self.beside:
-            self.thing = thing
-            self.come(thing)
-
-    def come(self, thing):
-        """Once a second: what stands beside him comes after him when he has been carried away and is still again. If somebody moves the thing itself, it stays where they want it."""
-        me, it = (self.w.call("get_slot_transform", id=i) for i in (self.id, thing))
-        held = math.dist(*([it[k]["position"][a] for a in "xyz"] for k in ("local", "global"))) > .01  # it stands freely in the world, unless somebody has it in the hand
-        soon = self.due and (teleport.same(me) or not teleport.held(self.w.call, self.id))  # he has been set down and is about to turn
-        me, it = me["global"], it["global"]
-        me, it = (me["position"], heading(me["rotation"])), (it["position"], heading(it["rotation"]))
-        far = lambda a, b: math.dist([a[0][k] for k in "xyz"], [b[0][k] for k in "xyz"])
-        rests, self.seen = self.seen and far(me, self.seen) < STILL and apart(me[1], self.seen[1]) < TILT, me
-        place = lambda me: (me, turned({k: it[0][k] - me[0][k] for k in "xyz"}, -me[1]), it[1] - me[1])
-        if not self.spot:  # new, it looks where he is to look, whichever way his body happens to stand: that is not to be kept
-            self.spot, self.laid = place((me[0], it[1])), it
-        elif held:
-            pass
-        elif far(it, self.laid) > .02 or apart(it[1], self.laid[1]) > 2:  # and only then: learned anew at every look, each small turn of his would push it a little further away
-            self.spot, self.laid = place(me), it
-        elif rests and not soon and (far(me, self.spot[0]) > NEAR or apart(me[1], self.spot[0][1]) > TILT):
-            self.glide(self.spot[0], me)
 
     # what a body is asked for
 
@@ -289,15 +221,12 @@ class Avatar:
             trouble("голова:", e)
 
     def swing(self, around, down):
-        """His head turns, and if that is far from where his panel looks, all of him and the panel as well."""
+        """His head turns, and if that is far from where his panel looks, all of him, and the panel comes round after him."""
         with self.beside:
-            if self.spot and self.neck and not self.due:
-                t, it = (self.w.call("get_slot_transform", id=i) for i in (self.id, self.thing))
-                was = t["global"]["position"], heading(t["global"]["rotation"])
-                free = math.dist(*([it[k]["position"][a] for a in "xyz"] for k in ("local", "global"))) < .01 and (teleport.same(t) or not teleport.held(self.w.call, self.id))  # nobody has him or the panel in the hand
-                if free and apart(around, was[1]) > max(self.wide / 2, 1):
-                    self.come(self.thing)  # it may have been moved by somebody just now
-                    return self.glide(self.spot[0], (was[0], around), lambda: self.upright(down, around))
+            if self.neck and not self.due:
+                t = self.w.call("get_slot_transform", id=self.id)
+                if (teleport.same(t) or not teleport.held(self.w.call, self.id)) and apart(around, heading(t["global"]["rotation"])) > max(self.wide / 2, 1):  # nobody has him in the hand
+                    return self.upright(down, around)
             self.toward(around, down)
 
     def toward(self, around, down):

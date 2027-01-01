@@ -2,6 +2,8 @@
 
 ## Not yet a version: on the way to 1.1
 
+- `level.py`: panels stay upright while the character is carried and follow its heading softly, reckoned with ProtoFlux by everybody's own Resonite. For a character with an account of its own a panel is a grip of its seat and cannot be taken away alone; the second sign with the name over its panel is gone.
+- `SOULKIT_FROM=<folder with the history, or a git bundle> ./update.sh` updates without internet.
 - `/shutdown` (`/выключить`) in the console: the same as `./stop.sh`. An older McpLink that still runs in Resonite is named in one line, without an error text.
 - The sign above the head: DejaVu Sans Mono, twice as large, in two colours (`"tag_colors"` in `character.json`). Things a character wears, from `characters/<id>/worn/` (`outfit.py`).
 - `./start.sh` sets up a user service if there is none (without systemd, or with `"as_service": false`, the character lives in the window as before). `./stop.sh` and «[выключить искина]» under F4 switch it off. Services are called `soulkitx_<folder>`; older ones are renamed at the next start, and `"autostart"` in the configuration is no longer needed. `./service_autostart_on.sh`, `./service_autostart_off.sh`: whether it wakes with the computer.

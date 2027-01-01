@@ -13,6 +13,7 @@ import datetime, hashlib, json, os, pathlib, re, shutil, subprocess, sys, tempfi
 
 HERE = pathlib.Path(__file__).resolve().parent
 URL, BRANCH = "https://github.com/ValkaTR/soulkitx.git", "main"
+FROM = os.environ.get("SOULKIT_FROM")  # another place to fetch from than GitHub, for a day without internet: a folder with the history, or one file made by "git bundle"
 CACHE = pathlib.Path.home() / ".cache/soulkit/engine.git"
 PATIENCE, KEEP, BEGUN = 90, 3, time.time()  # seconds for the download; how many times .update/ goes back; when this program began
 OURS = re.compile(r"^(?:config\.json|\.gitignore|README[^/]*|claude_rules\.md|radio/README\.md|tests/test_homeworld\.py|(?:characters|world|docs)/.*)$")  # not touched in a plain folder
@@ -55,19 +56,19 @@ def fetch(mine):
     """The folder with the history, and its newest version."""
     try:
         if mine:
-            git("fetch", "-q")
+            git("fetch", "-q", *([FROM, f"+refs/heads/{BRANCH}:{git('rev-parse', '--symbolic-full-name', UPSTREAM).strip()}"] if FROM else []))
             return HERE, git("rev-parse", UPSTREAM).strip()
         if not CACHE.exists():
             CACHE.parent.mkdir(parents=True, exist_ok=True)
             with tempfile.TemporaryDirectory(dir=CACHE.parent) as d:
-                git("clone", "-q", "--bare", "--single-branch", "-b", BRANCH, URL, f"{d}/engine.git", at=CACHE.parent)
+                git("clone", "-q", "--bare", "--single-branch", "-b", BRANCH, FROM or URL, f"{d}/engine.git", at=CACHE.parent)
                 os.replace(f"{d}/engine.git", CACHE)
         else:
-            git("fetch", "-q", URL, f"+refs/heads/{BRANCH}:refs/heads/{BRANCH}", "+refs/tags/*:refs/tags/*", at=CACHE)
+            git("fetch", "-q", FROM or URL, f"+refs/heads/{BRANCH}:refs/heads/{BRANCH}", "+refs/tags/*:refs/tags/*", at=CACHE)
         return CACHE, git("rev-parse", f"refs/heads/{BRANCH}", at=CACHE).strip()
     except subprocess.CalledProcessError as e:
         print("обновление:", e.stderr, flush=True)
-        raise Stuck("GitHub не отвечает") from None
+        raise Stuck(f"отсюда не читается: {FROM}" if FROM else "GitHub не отвечает") from None
 
 
 def note(name, new=None):
