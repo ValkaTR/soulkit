@@ -101,8 +101,8 @@ for t in ("вспомни какой-нибудь свой звук", "повт�
 assert E.wanted("play that sound again") and E.wanted("which sounds have you made, remember that sound?")
 
 # --- a whim in a quiet moment: an old sound, or a chirp of what she would have said
-class Gal: sound, played = None, []
-Gal.sing = lambda self, made: self.played.append(made["title"])
+class Gal: sound, played, playing = None, [], staticmethod(lambda: False)
+Gal.sing = lambda self, made, brief: self.played.append(made["title"])
 X = object.__new__(live.Life); X.gallery, X.isk, out = Gal(), types.SimpleNamespace(lab=J, has=lambda k: True, people=types.SimpleNamespace(key=lambda w: "k", called=lambda *a: "Kot"), talk=[], keep=lambda: None, log=lambda *a, **k: None), []
 X.isk.muse = lambda name: X.isk.talk.append({"message": "", "answer": "Сыр вкусный"}) or "Сыр вкусный"
 X.setting = lambda n, u: u; X.busy = lambda: False; X.sociable = lambda: True; X.turn_to = lambda w: None; X.tell = lambda t, **k: out.append(t); X.bubble = lambda t, **k: out.append(t); dice, real = [], live.random.random

@@ -2,6 +2,8 @@
 
 In short, for whoever has just updated and wonders why. The character reads this too: ask "what's new?". The newest stands first; details are in [CHANGELOG.md](CHANGELOG.md).
 
+- Every sound comes with a player now, and the recording stays: play, pause, stop, repeat, volume, a picture of the whole sound in which you press where it should go on, and above it the bars of a spectrum and the wave of an oscilloscope. Take it, hang it where you like, keep a copy in your inventory; ✕ closes it. "Show me the analyser" when you only want to gaze. Thanks to the friend whose analyser showed how it is done!
+- "Show me how PWM sounds": the workshop knows PWM, AM and FM.
 - A character remembers the sounds it has made: "which sounds have you made?", "play the one with the bell". The journal with descriptions: F4 › Сделанные звуки (sounds made). And with the status «Sociable» it may chirp something in a quiet moment, or play an old sound, for no reason at all.
 - «Стоп» has to be held for 3 seconds now, on the panel and on the small button: nobody shuts a character up with a mere touch any more.
 - A sound workshop: "make a 440 Hz sine", "first noise, then a square wave", sirens, 8-bit tunes, Morse, a picture from the album by SSTV, a picture or words hidden in the spectrum. And a tongue of the AIs: one chirps, another reads the words with the button «Послушать мир» (listen to the world).

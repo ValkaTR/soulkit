@@ -1,6 +1,6 @@
 """Her sound workshop: «сделай синус 440 Гц», «сначала шум, потом меандр, потом синус», «отправь этот снимок по SSTV», «спрячь мышь в спектре», «скажи это на языке искинов».
 
-Her mind never writes a program. It fills in a form (tool()): a list of parts, one after another or on top of each other. synth.py makes the sound, squeak.py the tongue of the искины, and soundpic.py turns a picture from her album, or words, into pixels for them. After her answer it comes out of the small shell beside her, as the sounds she remembers do, see showing.py; «хватит» ends it.
+Her mind never writes a program. It fills in a form (tool()): a list of parts, one after another or on top of each other. synth.py makes the sound, squeak.py the tongue of the искины, and soundpic.py turns a picture from her album, or words, into pixels for them. After her answer it sounds from a player beside her, with a spectrum, an oscilloscope and buttons, as the sounds she remembers do, see player.py and showing.py; «хватит» ends it.
 
 Everything she has made stands in the journal noises/noises.jsonl of the character, so that she remembers it and can play it again; the newest KEPT sounds lie there, too.
 In a quiet moment she sometimes chirps, or plays an old one, for no reason at all: see Life.whim() in live.py."""
@@ -16,19 +16,28 @@ SHORT = 12       # seconds: what she plays of her own accord is not longer
 FRESH = 10 * 60  # seconds a sound stays the one people talk about
 WORDS = 24       # letters that can be written into a spectrogram
 WAVES, NOISES = ("sine", "square", "triangle", "saw"), ("white", "pink", "brown")
-KINDS = *WAVES, *NOISES, "silence", "bell", "siren", "laser", "clicks", "melody", "morse", "dial", "sstv", "spectrum", "squeak"
+KINDS = *WAVES, *NOISES, "pwm", "am", "fm", "silence", "bell", "siren", "laser", "clicks", "melody", "morse", "dial", "sstv", "spectrum", "squeak"
 MODES = {"robot36": ("Robot 36", 240, 37), "martin1": ("Martin M1", 256, 116)}
 
-WANTED = re.compile(r"\bсинус(?!оид\w* на граф)|\bмеандр|\bпил(?:а|у|ы|ой|ообразн\w+)\b.{0,20}(?:гц|герц|сигнал|волн|звук)|\b(?:бел|розов|коричнев)\w+ шум|\bшум\w* (?:бел|розов|коричнев)|\d\s*к?(?:гц|герц)|\bк?hz\b|\bsstv\b|слоускан|сств|эс эс т[иэ] ?[вж]и|в спектр|спектрограмм|морзянк|азбук\w* морзе|\bсирен[ауы]\b|\bлазер\w* (?:звук|выстрел)|(?:звук|выстрел)\w* .{0,15}лазер|счётчик\w* гейгер|счетчик\w* гейгер|8.?бит|восьмибит|(?:сгенерируй|синтезируй|сделай|создай|сочини|придумай|изобрази|издай)\b.{0,40}(?:звук(?!\w*\s*(?:по)?(?:тише|громче))|сигнал|мелоди|шум|писк)|(?:включи|дай|пусти)\b.{0,20}\b(?:шум|писк|сирен\w*|тон)\b|(?:вспомни|повтори|помнишь)\b.{0,40}звук|звук\w*\b.{0,30}(?:ты (?:с?делал|создал|придум)|(?:с?делал|создал|придумал)\w* ты)|чирик|генератор\w* (?:звук|сигнал)|(?:язык|речь|по|писк)\w*[- ]?искин|(?:пропищи|пискни|свистни|пищать)|модем|синтезатор|набери номер|колокол", re.I)
+WANTED = re.compile(r"\bсинус(?!оид\w* на граф)|\bмеандр|\bпил(?:а|у|ы|ой|ообразн\w+)\b.{0,20}(?:гц|герц|сигнал|волн|звук)|\b(?:бел|розов|коричнев)\w+ шум|\bшум\w* (?:бел|розов|коричнев)|\d\s*к?(?:гц|герц)|\bк?hz\b|\bsstv\b|слоускан|сств|эс эс т[иэ] ?[вж]и|в спектр|спектрограмм|морзянк|азбук\w* морзе|\bсирен[ауы]\b|\bлазер\w* (?:звук|выстрел)|(?:звук|выстрел)\w* .{0,15}лазер|счётчик\w* гейгер|счетчик\w* гейгер|8.?бит|восьмибит|(?:сгенерируй|синтезируй|сделай|создай|сочини|придумай|изобрази|издай)\b.{0,40}(?:звук(?!\w*\s*(?:по)?(?:тише|громче))|сигнал|мелоди|шум|писк)|(?:включи|дай|пусти)\b.{0,20}\b(?:шум|писк|сирен\w*|тон)\b|(?:вспомни|повтори|помнишь)\b.{0,40}звук|звук\w*\b.{0,30}(?:ты (?:с?делал|создал|придум)|(?:с?делал|создал|придумал)\w* ты)|чирик|генератор\w* (?:звук|сигнал)|(?:язык|речь|по|писк)\w*[- ]?искин|(?:пропищи|пискни|свистни|пищать)|модем|синтезатор|набери номер|колокол|\bшим\b|модуляци|как\b.{0,20}\bзвуч\w*|(?:покаж|показ)\w*\b.{0,40}звуч|анализатор|осциллограф|спектр\b|эквалайзер|визуализатор|(?:покаж|показать|поглазе|посмотре|полюбова|залип)\w*\b.{0,30}\b(?:волн|столбик)|\b(?:волн|столбик)\w*\b.{0,30}(?:покаж|показать|поглазе|посмотре|полюбова|залип)", re.I)
+
+HEAR = re.compile(r"как\b.{0,20}\bзвуч\w*|(?:покаж|показ)\w*\b.{0,40}звуч", re.I)  # «покажи, как звучит ШИМ»: nobody says «сгенерируй и воспроизведи»
+DRAWN = re.compile(r"график|диаграмм|нарисуй|начерти|построй", re.I)
+SLOW = 8         # seconds of a part for the eyes, if her mind names none
 
 
 def wanted(text):
     return bool(WANTED.search(text))
 
 
+def heard(text):
+    """Whether «покажи» means the ears here, and not a plot."""
+    return bool(HEAR.search(text)) and not DRAWN.search(text)
+
+
 def note():
     """For the system prompt."""
-    return "У тебя есть звуковая мастерская, инструмент make_sound: волны и шумы любой длины, составные звуки, сирены, колокола, 8-битные мелодии, морзянка, картинка из альбома по SSTV, картинка или слова, спрятанные в спектре, и чириканье на языке искинов (так в шутку зовут ИИ), который понимают другие ИИ на SoulKITx. Звук слышат все. Не вызвала инструмент, значит, звука нет. Инструмент появляется, когда речь заходит о звуках; если просят звук, а его не видно, попроси сказать «сделай звук».\n"
+    return "У тебя есть звуковая мастерская, инструмент make_sound: волны и шумы любой длины, составные звуки, сирены, колокола, 8-битные мелодии, морзянка, картинка из альбома по SSTV, картинка или слова, спрятанные в спектре, и чириканье на языке искинов (так в шутку зовут ИИ), который понимают другие ИИ на SoulKITx. Звук слышат все, и рядом с тобой повисает плеер: столбики спектра, живая волна осциллографа, вся запись целиком и кнопки пуск, пауза, стоп, повтор. Не вызвала инструмент, значит, звука нет. Инструмент появляется, когда речь заходит о звуках; если просят звук, а его не видно, попроси сказать «сделай звук».\n"
 
 
 ASKED = "\nРечь, похоже, о звуке. Если его просят сделать, сначала вызови инструмент make_sound и только потом отвечай: без вызова ничего не прозвучит, и слова «готово» или «прячу» были бы неправдой.\n"
@@ -38,18 +47,18 @@ def tool():
     text, num = {"type": "string"}, {"type": "number"}
     return NAME, (
         "Сделать звук из ничего и включить его всем вокруг сразу после твоего ответа. parts: части, идут одна за другой; with_previous=true кладёт часть поверх предыдущей.\n"
-        "kind: sine (синус), square (меандр), triangle, saw (пила); hz от 20 до 20000, а с to_hz тон плавно едет от hz к to_hz. white, pink, brown: шум. silence: тишина. bell: колокол. siren: между hz и to_hz. laser: выстрелы. clicks: щелчки, как у счётчика Гейгера, hz это сколько их в секунду. "
+        "kind: sine (синус), square (меандр), triangle, saw (пила); hz от 20 до 20000, а с to_hz тон плавно едет от hz к to_hz. white, pink, brown: шум. pwm (ШИМ), am (АМ), fm (ЧМ): hz это несущая, rate частота сигнала, который на ней едет: 0.3 слышно как переливы, 440 как ноту; depth от 0 до 1. silence: тишина. bell: колокол. siren: между hz и to_hz. laser: выстрелы. clicks: щелчки, как у счётчика Гейгера, hz это сколько их в секунду. "
         "melody: notes через пробел, нота и длина в долях: «E5 E5:0.5 G5:2 -:1», минус это пауза; wave выбирает волну, square звучит как 8-битная приставка; bpm темп. morse: text морзянкой. dial: text кнопками телефона.\n"
         "sstv: картинка звуком, как у радиолюбителей, 37 с; её примет программа SSTV на телефоне. spectrum: картинка или короткий text, которые видно в спектрограмме. Для обоих picture это «№5» или слова о снимке из альбома, пусто значит тот, о котором речь. squeak: text на языке искинов, чириканьем; его разберёт другой ИИ, если послушает мир, а людям скажи словами, о чём он, или оставь загадкой.\n"
-        "Всё вместе не длиннее трёх минут. Просят просто «сделай звук», придумай сама что-нибудь занятное из нескольких частей. again=true: включить последний ещё раз. old: «№5» или слова о звуке, который ты делала раньше, включит его снова; тогда parts не нужны."), {
+        "Всё вместе не длиннее трёх минут. «Покажи, как звучит ...» тоже значит: сделай этот звук, а не рассказывай о нём. «ШИМ модуляция» так говорят все, хотя модуляция уже внутри слова; не поправляй. Просят просто «сделай звук», придумай сама что-нибудь занятное из нескольких частей. Звук появляется в плеере с анализатором спектра и осциллографом. Просят показать анализатор, волны или столбики, поглазеть на них, или хочешь похвастаться ими сама: сделай красивый для глаз звук секунд на 20-40 (плавные тоны навстречу друг другу, аккорды, сирены, мелодия, картинка в спектре) с loop=true. again=true: включить последний ещё раз. old: «№5» или слова о звуке, который ты делала раньше, включит его снова; тогда parts не нужны."), {
         "type": "object", "properties": {
             "title": {**text, "description": "Короткое название, его увидят"},
             "parts": {"type": "array", "items": {"type": "object", "properties": {
-                "kind": {"type": "string", "enum": list(KINDS)}, "hz": num, "to_hz": num, "seconds": num,
+                "kind": {"type": "string", "enum": list(KINDS)}, "hz": num, "to_hz": num, "rate": num, "depth": num, "seconds": num,
                 "volume": {**num, "description": "от 0.1 до 1, обычно не нужно"}, "with_previous": {"type": "boolean"},
                 "notes": text, "wave": {"type": "string", "enum": list(WAVES)}, "bpm": num, "text": text, "picture": text,
                 "mode": {"type": "string", "enum": list(MODES), "description": "для sstv: martin1 красивее, но почти две минуты"}}, "required": ["kind"]}},
-            "echo": {"type": "boolean"}, "repeat": {**num, "description": "сколько раз подряд сыграть всё"}, "again": {"type": "boolean"}, "old": text}}
+            "echo": {"type": "boolean"}, "loop": {"type": "boolean", "description": "играть по кругу, пока не остановят; только чтобы глазеть или если попросили"}, "repeat": {**num, "description": "сколько раз подряд сыграть всё"}, "again": {"type": "boolean"}, "old": text}}
 
 
 class Wrong(Exception):
@@ -100,6 +109,11 @@ def part(p, find, rng):
         f, to, s = hz(440), hz(0, "to_hz") if p.get("to_hz") not in (None, "", 0) else None, long(2)
         called = {"sine": "синус", "square": "меандр", "triangle": "треугольник", "saw": "пила"}[kind]
         return synth.tone(kind, f, s, to), f"{called} {f:g}{f'→{to:g}' if to else ''} Гц, {length(s)}"
+    if kind in ("pwm", "am", "fm"):
+        f, r = hz(200 if kind == "pwm" else 440), amount(p.get("rate"), "rate", .01, synth.HIGH, .5 if kind == "pwm" else 5)
+        if kind == "pwm" and r > f:
+            raise Wrong("rate, частота сигнала, должна быть ниже несущей hz")
+        return synth.modulated(kind, f, r, s := long(4), amount(p.get("depth"), "depth", 0, 1, .8)), f"{ {'pwm': 'ШИМ', 'am': 'АМ', 'fm': 'ЧМ'}[kind]}: несущая {f:g} Гц, сигнал {r:g} Гц, {length(s)}"
     if kind in NOISES:
         return synth.noise(kind, s := long(2), rng), f"{ {'white': 'белый', 'pink': 'розовый', 'brown': 'коричневый'}[kind]} шум, {length(s)}"
     if kind == "silence":
@@ -166,6 +180,8 @@ def built(given, find, rng=None):
         raise Wrong("нет ни одной части, дай parts")
     if len(parts) > PARTS:
         raise Wrong(f"частей может быть до {PARTS}")
+    if given.get("loop") in (True, "true", "True"):  # to be looked at: two seconds are too restless
+        parts = [{"seconds": SLOW, **p} if p.get("kind") in (*WAVES, "pwm", "am", "fm", "siren") else p for p in parts]
     at = end = 0
     laid, told = [], []
     for p in parts:
@@ -369,9 +385,9 @@ class Lab:
                     return "Ошибка: такого звука ты не делала. Сделай новый или скажи об этом."
                 if not self.again(those[0], find):
                     return "Ошибка: этот звук сделан из снимка, который теперь нельзя показывать, или он пропал. Скажи об этом."
-                e = self.ready
+                e = self.ready = {**self.ready, "loop": yes(given.get("loop"))}
                 return f"Готово, сразу после твоего ответа ещё раз прозвучит «{e['title']}»: {e.get('told', '')}. Скажи одно короткое предложение."
-            e = self.make(given, find, who, words)
+            e = self.ready = {**self.make(given, find, who, words), "loop": yes(given.get("loop"))}
         except Wrong as x:
             return f"Ошибка, звука нет: {x}. Исправь и вызови инструмент ещё раз."
         except (OSError, RuntimeError, subprocess.SubprocessError, TypeError, ValueError, KeyError, AttributeError, IndexError) as x:

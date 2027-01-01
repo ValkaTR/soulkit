@@ -73,6 +73,23 @@ def tone(kind, hz, seconds, to=None):
     return edges(level(shape(kind, f), ear(np.sqrt(hz * (to or hz)))))
 
 
+def modulated(kind, hz, rate, seconds, depth=.8):
+    """A carrier of hz that carries a sine of rate Hz. pwm: in the width of its pulses, am: in its loudness, fm: in its pitch. depth: how strongly, 0 to 1."""
+    t = times(seconds)
+    signal = depth * np.sin(2 * np.pi * rate * t)
+    if kind == "am":
+        x = (1 + signal) * np.sin(2 * np.pi * hz * t)
+    elif kind == "fm":
+        x = shape("sine", hz * (1 + signal / 2))
+    else:
+        dt = np.full(len(t), hz / RATE)
+        at, wide = t * hz % 1, .5 + .48 * signal
+        x = np.where(at < wide, 1., -1.) + corner(at, dt) - corner((at - wide) % 1, dt)
+        if rate < LOW:  # the signal itself is in it, too, and makes the sound when it can be heard; slower it would only push the loudspeaker
+            x = x - (2 * wide - 1)
+    return edges(level(x, ear(hz)))
+
+
 def noise(colour, seconds, rng):
     n = len(times(seconds))
     f = np.fft.rfftfreq(n, 1 / RATE)

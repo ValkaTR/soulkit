@@ -857,7 +857,7 @@ class Soul:
         story = self.heard[0]
         # her form for plots is long, so it is only there when they are spoken of
         before = next((t["message"].partition("] ")[2] for t in self.talk[-1:] if self.same(t["who"], who)), "")
-        self.drafting = plain if self.can("plots") and self.easel and not story and not care_ and plot.ready() and not plot.GONE.search(plain) and (formula.course(plain) or formula.reckons(plain, before) and formula.course(before) or plot.wanted(plain) or self.plots.fresh() or any(plot.wanted(t["answer"]) for t in self.talk[-1:] if not t["private"])) else ""
+        self.drafting = plain if self.can("plots") and self.easel and not story and not care_ and plot.ready() and not plot.GONE.search(plain) and not soundlab.heard(plain) and (formula.course(plain) or formula.reckons(plain, before) and formula.course(before) or plot.wanted(plain) or self.plots.fresh() or any(plot.wanted(t["answer"]) for t in self.talk[-1:] if not t["private"])) else ""
         reckons = bool(self.can("formulas") and self.easel and not story and not care_ and formula.ready() and formula.reckons(plain, before))
         self.writing = reckons or bool(self.can("formulas") and self.easel and not story and not care_ and formula.ready() and (formula.wanted(plain) or formula.WORK_OUT.search(plain) or any(formula.wanted(t["answer"]) for t in self.talk[-1:] if not t["private"])))
         self.owing = "board" if reckons else ""  # her calculator reminds her of it

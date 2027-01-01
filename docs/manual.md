@@ -233,6 +233,7 @@ There is a Russian Шорох (`characters/shoroh_ru`) and an English one (`char
 | `hologram.py`, `holo_paint.py` | her plots and boards as holograms that unfold and draw themselves |
 | `scroll.py` | a long answer glides along with her voice, and people can scroll it |
 | `showing.py` | hangs pictures from her album beside her and plays sounds she remembers, for everybody |
+| `player.py` | the player for a sound: buttons, the bars of a spectrum, an oscilloscope, and the whole sound as a picture |
 | `soundlab.py`, `synth.py`, `soundpic.py`, `squeak.py` | her sound workshop: waves, noises, SSTV, pictures in the spectrum, and the tongue of the AIs |
 | `musicbox.py` | plays her melodies in the world when asked, and lets her unwrap new ones marked `"gift"` |
 | `characters/shoroh_ru/music/happy_birthday.json` | her first melody |
@@ -255,6 +256,7 @@ When she wakes up, those that are missing are made, so you can open them before 
     python tests/test_claims.py             # no model needed
     python tests/test_formula.py            # no model needed
     python tests/test_soundlab.py           # no model needed, but ffmpeg
+    python tests/test_player.py             # the same
     python tests/test_plot.py               # no model needed, but gnuplot, bwrap and SciPy
     python tests/test_calculator.py         # no model needed, but SymPy
     python tests/test_powers.py             # no model needed
@@ -372,6 +374,10 @@ When she wakes up, those that are missing are made, so you can open them before 
 
 ## Her sound workshop
 
+- Each sound has a **player** (`player.py`). Buttons: play, pause, stop, repeat, and a slider for the volume. The large picture is the whole sound as a spectrogram, 50 Hz to 20 kHz, with its loudness below; press in it to go on from there. Above are the bars of the spectrum and the wave of this very moment. Everybody hears the same place of it. The recording stays when it is over: take the panel, hang it somewhere, keep a copy in your inventory, or close it with ✕. Up to three hang beside her, and a fourth takes the place of the oldest; what you have carried away stays. They also stay while she sleeps, until she leaves the world.
+- «Покажи анализатор», «дай позалипать на волны»: she makes something that is beautiful to watch and plays it round and round.
+- «Покажи, как звучит ШИМ модуляция»: «покажи» means the ears here. PWM, AM and FM with any carrier and signal.
+- The idea comes from an analyser that a friend of ValkaTR built and gave away under CC0. Thank you!
 - «Сделай синус 440 Гц», «сначала белый шум, потом меандр, потом синус», «придумай дикий звук», "make a wild sound". Her mind fills in a form (`soundlab.py`), a list of parts, one after another or on top of each other; `synth.py` makes them with NumPy: sine, square, triangle, saw, glides, white, pink and brown noise, bell, siren, laser, Geiger clicks, melodies, Morse, telephone keys. It plays once she has finished speaking; «хватит» ends it. At most three minutes.
 - Every wave is made equally loud for the ear, and the whole stays below a limit, so a square wave does not hurt. Above 12 kHz it is much quieter still.
 - «Отправь снимок с котом по SSTV»: Robot 36 (37 s) or Martin M1 (nearly two minutes), for any SSTV receiver. Only pictures she may show to everybody.
@@ -513,7 +519,7 @@ Anybody can ask Шорох to have something built or changed in the world: «п
 
 - «Покажи снимок с котом», «покажи альбом», «повесь любимую картинку»: the picture hangs above her in a copper frame with its title, for everybody to see. At most three at a time; a fourth takes the place of the oldest.
 - People can take a picture, make it larger, and close it with its ✕. «Убери их» takes all of them down.
-- «Включи Sonne», «включи ту музыку из радио»: a sound from the plate or from «Послушать мир» plays from a small glowing shell beside her, once she has finished speaking. One at a time; «хватит», «выключи музыку» or the ✕ ends it.
+- «Включи Sonne», «включи ту музыку из радио»: a sound from the plate or from «Послушать мир» plays from a player beside her (see *Her sound workshop*), once she has finished speaking. One at a time; «хватит» or «выключи музыку» stops it, «убери плеер» or the ✕ takes it away. A recording in which somebody speaks comes out of a small glowing shell instead and goes when it is over.
 - She can offer something herself. She does it with a sign in her answer that nobody sees: `[показать: №5]`, `[включить: №2]`, `[убрать]`.
 - Never shown: what was told as a secret or touched one, not even to its owner. A thing in the world can be seen by whoever comes in. If it turns out to be a secret later, it comes down.
 - A recording in which somebody speaks is played only when the one who gave it asks. What people said with «Говорить» is never played.

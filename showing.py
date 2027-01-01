@@ -1,19 +1,21 @@
 """What Soul remembers, brought back into the world where everybody can see and hear it: pictures from her album, and sounds people gave her or that she heard around her.
 
 Somebody asks («покажи снимок с котом», «включи ту песню»), or she offers it herself with a sign in her answer: [показать: №5], [включить: №2], [убрать].
-A picture hangs beside her in a frame, at most three at a time; people can take it, make it larger, and close it with its ✕. A sound comes out of a small shell beside her, one at a time, and the shell goes when it is over.
-All of it is only there while she is awake, and nothing of it is saved with the world.
+A picture hangs beside her in a frame, at most three at a time; people can take it, make it larger, and close it with its ✕. A sound comes with a player that stays, see player.py: one sounds at a time, people can pause, wind and repeat it, take it, and close it. What may be heard only once, and what she chirps for fun, comes out of a small shell instead, which goes when it is over.
+All of it is only there while she is awake, except for the players of sounds she has made herself: those go when somebody closes them or she leaves the world, and a copy can be kept in an inventory.
 
 Never shown: what was told as a secret or touched one, not even to the person it came from, for a thing that stands in the world can be seen by whoever comes in. A recording in which somebody speaks is played only for the one who gave it.
 What people say to her with «Говорить» is another matter altogether (recordings/) and cannot be reached from here."""
 import json, math, os, pathlib, re, struct, subprocess, tempfile, threading, time
-import album, avatar, character, facts, hologram, memes, people
+import album, avatar, character, facts, hologram, memes, people, player
 from trouble import trouble
 
 HERE = pathlib.Path(__file__).resolve().parent
 MOST, SIZE = 3, .6     # pictures at a time; the longer side of one, in metres
+PLAYERS, CARRIED, MADE = 3, 10, "made:"  # beside her at a time; with those that people have carried away; how the tag of a player begins whose sound she has made herself
 PLOTS, WIDE = 3, 1.1   # the same for her plots and boards with formulas, see plot.py
 GRAIN = .0011     # metres for a pixel: a board with little on it is smaller, but its letters are larger
+LOUDER = 1.1    # the same for a player
 LARGE, TALL, FLOOR = 1.62, 1.5, .25  # how much larger they hang than that; the highest one, and how far above the ground it ends, in metres
 ASIDE, BEYOND = (1.49, 1.02, -.37, 25), (2.24, 1.02, -1.19, 45)  # x, y, z, turned by degrees: beside her, where ValkaTR has put one, and beyond her speech bubble, when that is there
 PLACES = ((0, 0, 0), (-.7, -.1, -15), (.7, -.1, 15))  # above her head, for her answers are on one side of her and her panel on the other: to the side, forward, turned by degrees
@@ -28,6 +30,7 @@ PLOT = re.compile(r"\b(?:график|диаграмм|чертеж|чертёж
 AWAY = re.compile(rf"\b(?:убери|убирай|уберёшь|уберешь|спрячь|унеси)\b.{{0,40}}(?:\b(?:{PICTURE}|график\w*|диаграмм\w*|черт[её]ж\w*|осциллограмм\w*)|\b(?:его|е[её]|их|это|вс[её])\b)", re.I)
 PLAY = re.compile(r"\b(?:включи|включить|включишь|поставь|поставить|проиграй|сыграй|заведи|прокрути|послушать)\b", re.I)
 NOISE = re.compile(rf"\b(?:{SOUND})", re.I)
+REMOVE = re.compile(rf"\b(?:убери|убирай|уберёшь|уберешь|спрячь|унеси|закрой)\b.{{0,40}}\b(?:{SOUND}|пле[ей]?ер|проигрывател|анализатор|осциллограф)", re.I)
 QUIET = re.compile(rf"\b(?:хватит|стоп|выключи|останови|прекрати|тише)\b(?:.{{0,25}}\b(?:{SOUND}|играть)|\W*$)", re.I)
 ASKING = people.stems("покажи покажешь покажете показать повесь достань можешь сможешь могла включи включить включишь поставь поставить проиграй сыграй заведи прокрути послушать давай снимок снимки снимка снимков фото фотка фотку фотки фотографию фотография фотографии картинка картинку картинки "
                        "рисунок рисунки альбом альбома альбоме селфи скриншот звук звуки запись записи трек аудио песня песню песенку музыка музыку музыки радио последний последнюю последние любимый любимую любимые новый новую старый пару несколько следующий другой другую нам всем мемы мемов мемчик")
@@ -148,21 +151,32 @@ class Gallery:
     def __init__(self, w, place, isk, after=lambda: None, bubble=lambda: False, holo=None):
         """holo: a hologram.Hologram, for plots and boards made of light. bubble(): whether her speech bubble is seen, for a plot must not cover it. place: the slot she shows things beside, its forward side away from the viewer; high: whether that slot lies on the ground. isk(): her present self. after(): waits until she has finished speaking."""
         self.w, (self.place, self.high), self.isk, self.after, self.bubble, self.holo = w, place, isk, after, bubble, holo
-        self.lock, self.pieces, self.plots, self.sound, self.turn, self.urls = threading.RLock(), [], [], None, 0, {}
-        # pieces: [{"id", "file", "title", "home", "place"}]; sound: the same for the one that plays, with "until"; plots: [{"id", "title", "home", "at", "high", "wide", "kind", "side"}], at: where it was hung, high and wide: in metres; turn: grows with each wish for a sound or for silence
+        self.lock, self.pieces, self.plots, self.players, self.sound, self.turn, self.urls = threading.RLock(), [], [], [], None, 0, {}
+        # pieces: [{"id", "file", "title", "home", "place"}]; sound: the same for the one that plays, with "until"; plots: [{"id", "title", "home", "at", "high", "wide", "kind", "side"}], at: where it was hung, high and wide: in metres; turn: grows with each wish for a sound or for silence; players: [{"id", "player", "title", "home", "file", "made", "at", "side", "level"}], "player": its AudioClipPlayer, level: how high it hangs
         self.sweep()
 
     def names(self):
-        return f"{character.me.stem} Picture", f"{character.me.stem} Sound"
+        return f"{character.me.stem} Picture", f"{character.me.stem} Sound", f"{character.me.stem} Player"
 
     def sweep(self):
         """What is left from a time when she broke off."""
         try:
             for s in self.w.call("ls", id="Root")["children"]:
-                if s["name"] in self.names():
+                if s["name"] in self.names() and not (s["name"] == self.names()[2] and self.stays(s)):
                     self.w.call("destroy", id=s["id"], undoable=False)
         except Exception as e:
             trouble("показ, уборка:", e)
+
+    def stays(self, s):
+        """A player from before: one with a sound of her own making goes on, and she knows it again. One that somebody has taken from an inventory is none of her business."""
+        comps = self.w.call("get_slot", id=s["id"], depth=0).get("components", ())
+        tie = next((c for c in comps if c["type"] == "DestroyOnUserLeave"), None)
+        if not tie or not ((self.w.call("get_component", id=tie["id"]).get("members", {}).get("TargetUser") or {}).get("target")):
+            return True
+        if not (s.get("tag") or "").startswith(MADE):
+            return False
+        self.players.append({"id": s["id"], "player": next(c["id"] for c in comps if c["type"] == "AudioClipPlayer"), "title": "звук", "home": None, "file": s["tag"][len(MADE):], "made": True, "at": None, "side": 1, "level": 0})
+        return True
 
     # --- what may be shown
 
@@ -201,8 +215,11 @@ class Gallery:
         """Take down what may no longer be seen, and forget what people have closed."""
         with self.lock:
             home, may = self.isk().home, {e["file"] for e in self.pictures()} | {e["file"] for e in self.sounds().entries() if e.get("secret") is False}
-            for p in [*self.pieces, *([self.sound] if self.sound and not self.sound.get("made") else [])]:
+            for p in [*self.pieces, *(p for p in self.players if not p["made"]), *([self.sound] if self.sound and not self.sound.get("made") else [])]:
                 if p["home"] == home and p["file"] not in may:
+                    self.drop(p)
+            for p in [p for p in self.players if p["made"] and p.get("of") and p["home"] == home]:  # made of a picture that is a secret by now
+                if not self.isk().lab.allowed({"pictures": p["of"]}):
                     self.drop(p)
 
     # --- what somebody asks for
@@ -212,11 +229,13 @@ class Gallery:
         own = self.isk().mind == "ollama"  # what is in her album stays with her own mind
         hint = lambda es: "; ".join(f"«{e.get('title') or e['at']}»" + (f" ({e['view'][:200]})" if e.get("view") else "") for e in es) if own else "снимок из альбома"
         self.look()
+        if self.players and (REMOVE.search(text) or AWAY.search(text) and not self.pieces and not self.plots):
+            return "away", ["players"], "Тебя просят убрать плеер со звуком. Он исчезнет сам сразу после твоего ответа, скажи об этом коротко.\n"
         if AWAY.search(text) and (self.plots and (PLOT.search(text) or not self.pieces)):
             return "away", ["plots"], "Тебя просят убрать график. Он исчезнет сам сразу после твоего ответа, скажи об этом коротко.\n"
         if self.pieces and AWAY.search(text) and not PLOT.search(text):
             return "away", [], "Тебя просят убрать показанные снимки. Они исчезнут сразу после твоего ответа.\n"
-        if self.sound and QUIET.search(text):
+        if QUIET.search(text) and (self.sound or self.playing()):
             return "quiet", [], "Тебя просят выключить звук, и он уже замолчал.\n"
         more = bool(self.pieces and MORE.search(text)) and not SHOW.search(text)
         if SHOW.search(text) or more:
@@ -258,6 +277,8 @@ class Gallery:
         self.look()
         if here := [p["title"] for p in self.plots if p["home"] == home]:
             out += "Сейчас рядом с тобой висят твои графики: " + ", ".join(f"«{t}»" for t in here) + ". Изменить последний можно инструментом plot с change=true, а сам он не меняется.\n"
+        if here := [p["title"] for p in self.players if p["home"] == home]:
+            out += "Рядом с тобой висят плееры со звуками: " + ", ".join(f"«{t}»" for t in here) + ". Люди сами включают их, ставят на паузу и перематывают; сверху на них видны столбики спектра и волна.\n"
         if self.isk().mind != "ollama":
             return out
         if here := [p["title"] for p in self.pieces if p["home"] == home]:
@@ -292,7 +313,7 @@ class Gallery:
         """Forget what people have closed."""
         with self.lock:
             there = lambda p: self.exists(p["id"])
-            self.pieces, self.plots = [p for p in self.pieces if there(p)], [p for p in self.plots if there(p)]
+            self.pieces, self.plots, self.players = [p for p in self.pieces if there(p)], [p for p in self.plots if there(p)], [p for p in self.players if there(p)]
             if self.sound and not there(self.sound):
                 self.sound = None
 
@@ -343,7 +364,7 @@ class Gallery:
 
     def drop(self, piece):
         with self.lock:
-            self.pieces, self.plots = [p for p in self.pieces if p is not piece], [p for p in self.plots if p is not piece]
+            self.pieces, self.plots, self.players = [p for p in self.pieces if p is not piece], [p for p in self.plots if p is not piece], [p for p in self.players if p is not piece]
             if self.sound is piece:
                 self.sound = None
         try:
@@ -351,25 +372,47 @@ class Gallery:
         except Exception:  # somebody has closed it
             pass
 
-    def away(self, plots=False):
-        """Take down the pictures, or the plots."""
-        for p in list(self.plots if plots else self.pieces):
+    def away(self, plots=False, players=False):
+        """Take down the pictures, or the plots, or the players."""
+        if players:
+            self.turn += 1
+        for p in list(self.players if players else self.plots if plots else self.pieces):
             self.drop(p)
 
     def hush(self):
-        """The sound ends."""
+        """All sounds end. The players stay, back at the beginning."""
         self.turn += 1
-        if p := self.sound:
+        with self.lock:
+            p, self.sound = self.sound, None
+            those = list(self.players)
+        if p and p not in those:
             self.drop(p)
+        for p in those:
+            try:
+                self.w.call("call_method", target=p["player"], method="Stop", args=[])
+            except Exception:  # somebody has closed it
+                pass
+
+    def playing(self):
+        """Whether one of the players sounds now, whoever has started it."""
+        for p in list(self.players):
+            try:
+                if self.w.call("reflect_get", target=p["player"], path="IsPlaying")["value"]:
+                    return True
+            except Exception:
+                pass
+        return False
 
     def clear(self):
         self.away()
         self.away(plots=True)
         self.hush()
+        for p in [p for p in self.players if not p["made"]]:  # what people gave her is shown only while she is there to answer for it
+            self.drop(p)
 
     def ids(self):
         """The slots of what she shows: for her own ears none of it is a sound of the world."""
-        return [p["id"] for p in [*self.pieces, *self.plots, *([self.sound] if self.sound else [])]]
+        return [p["id"] for p in [*self.pieces, *self.plots, *self.players, *([self.sound] if self.sound and self.sound not in self.players else [])]]
 
     def show(self, entries):
         """Hang pictures, without holding up the talk."""
@@ -411,6 +454,8 @@ class Gallery:
     def carried(self, plot):
         """(where a plot is now, whether somebody has carried it there)"""
         t = self.w.call("get_slot_transform", id=plot["id"])["global"]
+        if not plot["at"]:  # from before, and nobody knows
+            return t, True
         return t, math.dist([t["position"][k] for k in "xyz"], plot["at"]) > .3
 
     def aside(self):
@@ -420,6 +465,10 @@ class Gallery:
                 self.look()
                 for p in [p for p in self.plots if not self.carried(p)[1]]:
                     at, turned = self.easel(p["high"], p["wide"], p["side"])
+                    self.w.call("update_slot", id=p["id"], position=dict(zip("xyz", at)), rotation=dict(zip("xyzw", turned)))
+                    p["at"] = at
+                for p in [p for p in self.players if not self.carried(p)[1]]:
+                    at, turned = self.shelf(p["side"], p["level"])
                     self.w.call("update_slot", id=p["id"], position=dict(zip("xyz", at)), rotation=dict(zip("xyzw", turned)))
                     p["at"] = at
         except Exception as x:
@@ -441,7 +490,7 @@ class Gallery:
                 large = min(LARGE, TALL / h)
                 kind, scale = pathlib.Path(file).parent.name, (large,) * 3  # "boards" or "plots"
                 old = next((p for p in reversed(self.plots) if p["kind"] == kind), None)
-                side = -1 if any(p["side"] == 1 and p is not old and not self.carried(p)[1] for p in self.plots) else 1
+                side = -1 if any(p["side"] == 1 and p is not old and not self.carried(p)[1] for p in [*self.plots, *self.players]) else 1
                 t, moved = self.carried(old) if old else (None, False)
                 if old and not moved:
                     side = old["side"]
@@ -495,15 +544,15 @@ class Gallery:
             trouble("показ не вышел:", x, 300)
 
     def play(self, e):
-        """Let a sound be heard once she has finished speaking."""
+        """Let a sound be heard once she has finished speaking. One in which somebody speaks comes without a player: it is there for the one who gave it, who has asked for it now, and not for whoever presses a button later."""
         self.hush()
-        threading.Thread(target=self._play, args=(self.sounds().folder / pathlib.Path(e["file"]).name, e, self.isk().home, self.turn), daemon=True).start()
+        threading.Thread(target=self._play, args=(self.sounds().folder / pathlib.Path(e["file"]).name, e, self.isk().home, self.turn, e.get("kind") == "speech"), daemon=True).start()
 
-    def sing(self, made):
-        """A sound she has made herself, see soundlab.py."""
+    def sing(self, made, brief=False):
+        """A sound she has made herself, see soundlab.py. brief: without a player, for what nobody has asked for."""
         self.hush()
-        e = {"file": made["file"].name, "title": made["title"], "measured": {"seconds": made["seconds"]}, "made": True}
-        threading.Thread(target=self._play, args=(made["file"], e, self.isk().home, self.turn), daemon=True).start()
+        e = {"file": made["file"].name, "title": made["title"], "measured": {"seconds": made["seconds"]}, "made": True, "loop": made.get("loop"), "of": made.get("pictures")}
+        threading.Thread(target=self._play, args=(made["file"], e, self.isk().home, self.turn, brief), daemon=True).start()
 
     def one(self, words, shot=None):
         """The picture these words name, if everybody may see it, as (file, title) for a sound made of it; without words the one that is being shown, hangs there, or came last."""
@@ -528,7 +577,45 @@ class Gallery:
                     self.urls[file] = self.w.call("import_file", world=None, path=str(ogg))["url"]
         return self.urls[file]
 
-    def _play(self, file, e, home, turn):
+    def shelf(self, side, level):
+        """Where a player hangs: beside her like a plot, the next ones above it."""
+        x, y, z, turn = BEYOND if self.bubble() else ASIDE
+        return self.spot(x * side, y + level * (player.HIGH * LOUDER + .06), z, turn * side)
+
+    def panel(self, file, url, e, title, home):
+        """A player for this sound beside her, or the one that is there already. Returns its entry."""
+        tag = (MADE if e.get("made") else "") + e["file"]
+        if old := next((p for p in self.players if p["file"] == e["file"] and p["made"] == bool(e.get("made"))), None):
+            return old
+        x = player.decoded(file)
+        with tempfile.TemporaryDirectory(prefix="soulkit_player_") as d:
+            player.png(player.drawn(x), pathlib.Path(d) / "sound.png")
+            picture = self.w.call("import_file", world=None, path=str(pathlib.Path(d) / "sound.png"))["url"]
+        icons = {k: self.urls.get(k) or self.urls.setdefault(k, self.w.call("import_file", world=None, path=str(player.SIGNS / f"{k}.png"))["url"]) for k in player.ICONS}
+        here = [p for p in self.players if not self.carried(p)[1]]
+        while len(here) >= PLAYERS:
+            self.drop(here.pop(0))
+        while len(self.players) >= CARRIED:
+            self.drop(self.players[0])
+        side = here[0]["side"] if here else -1 if any(p["side"] == 1 and not self.carried(p)[1] for p in self.plots) else 1
+        level = next(n for n in range(PLAYERS) if n not in {p["level"] for p in here})
+        at, turned = self.shelf(side, level)
+        ids = player.build(self.w, title, len(x) / player.RATE, url, picture, icons, self.names()[2], tag, at, turned, (LOUDER,) * 3)
+        avatar.tie(self.w, ids["top"])
+        self.players.append({"id": ids["top"], "clip": ids["clip"], "player": ids["player"], "title": title, "home": home, "file": e["file"], "made": bool(e.get("made")), "of": e.get("of"), "at": at, "side": side, "level": level})
+        return self.players[-1]
+
+    def shell(self, url, e, title, home):
+        x, y, z = SHELL
+        ids = self.build(self.names()[1], *self.spot(x, y, z, 20), .16, .1, "♪ " + title, [
+            part_("clip", "StaticAudioClip", URL=url), part_("player", "AudioClipPlayer", Clip="@clip"),
+            part_("out", "AudioOutput", Source="@player", Volume=.5, MinDistance=1.0, MaxDistance=25.0, DistanceSpace="Global", DopplerLevel=0.0)],
+            lambda slot, part, col: [slot("shell", "Shell", (0, 0, -.02), part("ball", "IcoSphereMesh", Radius=1.0, Subdivisions=3), part("glow", "PBS_Metallic", AlbedoColor=col(1, .54, .16), EmissiveColor=col(1, .54, .16, .9), Smoothness=.6),
+                                          part("shell_r", "MeshRenderer", Mesh="@ball"), scale=(.035, .035, .02))], [("shell_r", "glow")])
+        return {"id": ids["top"], "clip": ids["clip"], "player": ids["player"], "file": e["file"], "title": title, "home": home, "made": bool(e.get("made"))}
+
+    def _play(self, file, e, home, turn, brief=False):
+        """brief: it goes when it is over."""
         piece = None
         try:
             url, title = self.imported(file), plain(e["title"]) or "то, что я слышала"
@@ -536,29 +623,36 @@ class Gallery:
             with self.lock:
                 if turn != self.turn:
                     return
-                x, y, z = SHELL
-                ids = self.build(self.names()[1], *self.spot(x, y, z, 20), .16, .1, "♪ " + title, [
-                    part_("clip", "StaticAudioClip", URL=url), part_("player", "AudioClipPlayer", Clip="@clip"),
-                    part_("out", "AudioOutput", Source="@player", Volume=.5, MinDistance=1.0, MaxDistance=25.0, DistanceSpace="Global", DopplerLevel=0.0)],
-                    lambda slot, part, col: [slot("shell", "Shell", (0, 0, -.02), part("ball", "IcoSphereMesh", Radius=1.0, Subdivisions=3), part("glow", "PBS_Metallic", AlbedoColor=col(1, .54, .16), EmissiveColor=col(1, .54, .16, .9), Smoothness=.6),
-                                                  part("shell_r", "MeshRenderer", Mesh="@ball"), scale=(.035, .035, .02))], [("shell_r", "glow")])
-                piece = self.sound = {"id": ids["top"], "file": e["file"], "title": title, "home": home, "made": bool(e.get("made"))}
+                self.look()
+                if not brief:
+                    try:
+                        piece = self.panel(file, url, e, title, home)
+                    except Exception as x:  # then as it was before there were players
+                        trouble("плеер не вышел:", x, 400)
+                brief = not piece
+                piece = self.sound = piece or self.shell(url, e, title, home)
             for _ in range(200):
-                if self.w.call("reflect_get", target=ids["clip"], path="IsAssetAvailable")["value"]:
+                if "clip" not in piece or self.w.call("reflect_get", target=piece["clip"], path="IsAssetAvailable")["value"]:
                     break
                 time.sleep(.05)
             else:
                 raise RuntimeError("the sound does not load")
             if turn != self.turn:
                 return
-            self.w.call("call_method", target=ids["player"], method="Play", args=[])
+            if e.get("loop") and not brief:
+                self.w.call("reflect_set", target=piece["player"], path="Loop", value=True)
+            self.w.call("call_method", target=piece["player"], method="Play", args=[])
             print("включает звук:", title, flush=True)
             end = time.time() + float((e.get("measured") or {}).get("seconds") or 60) + 1.5
             while time.time() < end and turn == self.turn and self.sound is piece:
                 time.sleep(.5)
         except Exception as x:
             trouble("звук не включился:", x, 300)
-        if piece and self.sound is piece:
+        with self.lock:
+            ended = piece and self.sound is piece
+            if ended:
+                self.sound = None
+        if piece and (ended or brief) and piece not in self.players:
             self.drop(piece)
 
 

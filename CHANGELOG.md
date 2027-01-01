@@ -2,6 +2,8 @@
 
 ## Not yet a version: on the way to 1.1
 
+- `player.py`: sounds play from a panel that stays: buttons and winding with Resonite's own playback components, the same for everybody; 64 logarithmic bars from `FFT_RealAnalyzer` with windows from 4096 to 128 samples, an oscilloscope, and a spectrogram of the whole drawn with NumPy. Three hang beside the character, those people have carried away stay where they are. A recording in which somebody speaks, and a chirp nobody has asked for, still come from the small shell and go. Learned from an analyser a friend gave away (CC0).
+- `make_sound`: `pwm`, `am`, `fm` with `rate` and `depth`; `loop`.
 - `noises/noises.jsonl`: a journal of the sounds a character has made, with time, title, contents, the person and their words, and the form, from which a sound whose file is gone is made anew. `"whim_chance"` in `config.json` (0.3; 0: never): how often it chirps or plays an old sound instead of talking, when it is sociable and all is quiet.
 - «Стоп» on the panel and on the small button is held for three seconds; `/stop` in the console works at once.
 - Sound workshop (`soundlab.py`, `synth.py`, `soundpic.py`): the mind fills in a form of parts, NumPy makes the sound, and it plays after the answer. SSTV in Robot 36 and Martin M1; pictures for spectrograms with a logarithmic frequency axis. Switch: `"sounds"` in `"features"`. `squeak.py`: text as chirps, sixteen tones, with a checksum; whoever listens to a recording of it reads the words.

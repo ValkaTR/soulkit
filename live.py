@@ -2419,7 +2419,7 @@ class Life:
         pictures = [e for e in (entries if what == "picture" else pictures) if e["file"] in may]  # what the words said counts more than her sign
         sound = entries[0] if what == "sound" else sound
         if what == "away" or away and not pictures:
-            self.gallery.away(plots=bool(what == "away" and entries))
+            self.gallery.away(**{k: True for k in (entries if what == "away" else ())})
         if pictures:
             self.gallery.show(pictures)
             self.isk.log("showed", of=[k for k in dict.fromkeys((self.isk.people.key(who), *(e.get("key") for e in pictures))) if k], what="picture", files=[e["file"] for e in pictures])
@@ -2610,7 +2610,7 @@ class Life:
     def whim(self, who, busy):
         """Sometimes, instead of words, she plays a short sound she has made before, or chirps in the tongue of the AIs what she would have said. config.json, "whim_chance": how often, 0 to 1. Returns whether she did."""
         isk = self.isk
-        if not self.gallery or self.gallery.sound or not isk.has("sounds") or random.random() >= self.setting("whim_chance", .3):
+        if not self.gallery or self.gallery.sound or not isk.has("sounds") or random.random() >= self.setting("whim_chance", .3) or self.gallery.playing():
             return False
         name, old = isk.people.called(isk.people.key(who), who.name, who), isk.lab.whim() if random.random() < .5 else None
         if old:
@@ -2641,7 +2641,7 @@ class Life:
             self.tell(say, page=True)
         else:
             self.bubble("Чирик-чирик!", polite=True)
-        self.gallery.sing(made)
+        self.gallery.sing(made, brief=True)
         isk.log("made a sound", own=True, title=made["title"], told=made["told"], seconds=made["seconds"], file=made["file"].name)
         self.remarked = time.time()
         return True
