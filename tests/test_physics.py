@@ -1,0 +1,145 @@
+"""Checks the things with weight without Resonite: which words ask for them, what the sets look like, and, with a plain engine in place of Newton, how hands, throws and the ground are followed.
+If the real library is built on this computer, or SOULKIT_NEWTON names it, the tins are really shot at."""
+import standin
+import math, pathlib, sys, threading, time
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
+import physics as P
+
+V = P.xyz
+for t, k in {"Душа, поставь банки!": "cans", "дай мне пару баночек": "cans", "построй пирамиду": "pyramid", "сделай пирамиду из ящиков": "pyramid", "расставь домино": "dominoes", "дай мяч": "balls", "принеси мячики": "balls", "убери банки": "away", "убери пирамиду, пожалуйста": "away",
+             "put up some cans": "cans", "build a pyramid": "pyramid", "set up dominoes": "dominoes", "give me a ball": "balls", "clear the boxes": "away", "убери физику": "away",
+             "как построить пирамиду?": None, "не надо банки": None, "я люблю банки": None, "расскажи про пирамиду Хеопса": None, "сделай пирамиду Маслоу": None, "поставь музыку": None, "убери панель": None, "открой банку пива": None, "в банке дали кредит": None, "": None, "why are there cans": None, "дай " + "мяч " * 40: None}.items():
+    assert P.wanted(t) == k, (t, P.wanted(t))
+
+# the sets: nothing stands inside of something else, and nothing hangs in the air
+def half(t): return {"box": lambda s: [x / 2 for x in s], "tin": lambda s: [s[0], s[1] / 2, s[0]], "ball": lambda s: [s[0]] * 3}[t[0]](t[1])
+for kind, n in {"cans": 14, "pyramid": 31, "dominoes": 26, "balls": 3}.items():
+    things = P.plan(kind); assert len(things) == n <= P.MOST and set(t[3] for t in things) <= set(P.STUFF)
+    for i, a in enumerate(things):
+        low = a[4][1] - half(a)[1]
+        assert abs(low) < .005 or any(abs(b[4][1] + half(b)[1] - low) < .005 and math.hypot(a[4][0] - b[4][0], a[4][2] - b[4][2]) < .5 for b in things), (kind, a)
+        for b in things[i + 1:]:
+            if kind != "dominoes": assert any(abs(a[4][k] - b[4][k]) > half(a)[k] + half(b)[k] - .006 for k in range(3)), (kind, a, b)
+d = P.plan("dominoes"); gaps = [math.dist(a[4], b[4]) for a, b in zip(d, d[1:])]; assert max(gaps) - min(gaps) < .012 and max(gaps) < .2
+assert P.Physics.thrown([(0, V(0, 0, 0)), (.1, V(0, .2, .5))]) == V(0, 2, 5) and abs(P.Physics.thrown([(0, V(0, 0, 0)), (.1, V(9, 0, 0))])["x"] - P.FASTEST) < 1e-9
+
+
+class World:
+    """A floor at height 1, an abyss beyond x = 20, and one person."""
+    def __init__(self): self.s, self.sounds, self.n, self.rays, self.people, self.lock = {"Root": {"parent": None, "name": "Root"}, "hand": {"parent": "user", "name": "Holder"}, "user": {"parent": "Root", "name": "User Kot (1)"}}, 0, 0, 0, [], threading.Lock()
+    def call(self, tool, **a):
+        if tool == "run_batch": return {"results": [{"result": self.one(o["tool"], **o["args"])} for o in a["ops"]]}
+        r = self.one(tool, **a)
+        if r is None: raise KeyError(tool)
+        return r
+    def one(self, tool, **a):
+        with self.lock:
+            if tool == "import_file": return {"url": "local://" + a["path"]}
+            if tool == "users": return {"users": self.people}
+            if tool == "raycast":
+                self.rays += 1; o = a["origin"]
+                hit = lambda y, path, ny=1: {"point": V(o["x"], y, o["z"]), "normal": V(0, ny, 0), "path": path}
+                return {"hits": [hit(3, "Root/Soul: things/Crate"), hit(2, "Root/User Kot (1)/Head")] + ([hit(1, "Root/Floor")] if o["x"] < 20 and o["y"] > 1 else [])}
+            if tool == "bulk_build":
+                ids = {}
+                for s in a["spec"]["slots"]:
+                    self.n += 1; ids[s["id"]] = i = f"ID{self.n}"; up = s.get("parent", "Root")
+                    self.s[i] = {"parent": ids[up[1:]] if up[0] == "@" else up, "name": s["name"], "position": s.get("position", V(0, 0, 0)), "rotation": s.get("rotation", {**V(0, 0, 0), "w": 1})}
+                    for c in s.get("components", ()): self.n += 1; ids[c["id"]] = f"ID{self.n}"
+                return {"ids": ids}
+            if tool in ("edit_list", "set_member"): return {}
+            if tool == "call_method": self.sounds += 1; return {}
+            s = self.s.get(a["id"])
+            if s is None: return None
+            if tool == "destroy":
+                gone = {a["id"]}
+                while more := {i for i, x in self.s.items() if x["parent"] in gone} - gone: gone |= more
+                for i in gone: del self.s[i]
+                return {}
+            if tool == "get_slot": return {**s, "id": a["id"], "children": [{**x, "id": i} for i, x in self.s.items() if x["parent"] == a["id"]] if a["depth"] else []}
+            if tool == "get_slot_transform": return {"global": {"position": s.get("position", V(0, 0, 0)), "rotation": s.get("rotation", {**V(0, 0, 0), "w": 1}), "scale": V(1, 1, 1)}}
+            if tool == "update_slot": s.update({k: a[k] for k in ("position", "rotation") if k in a}, **({"parent": a["parentId"]} if "parentId" in a else {})); return {}
+            raise AssertionError(tool)
+
+
+class Plain:
+    """Falls and lands, nothing else."""
+    def __init__(self, file): self.b, self.n, self.g, self.grounds, self.closed = {}, 0, 0, 0, False
+    def gravity(self, g): self.g = g
+    def put(self, kind, size, mass, p, q, bounce, rub): self.n += 1; self.b[self.n] = [dict(p), dict(q), V(0, 0, 0), mass, size]; return self.n
+    def ground(self, n, heights, corner): self.n += 1; self.grounds += 1; self.heights = heights; return self.n
+    def take(self, i): self.b.pop(i, None)
+    def move(self, i, p, q): self.b[i][:2] = [dict(p), dict(q)]
+    def speed(self, i, v, spin=(0, 0, 0)): self.b[i][2] = dict(v)
+    def push(self, i, at, much): self.b[i][2] = {k: much[k] / self.b[i][3] for k in "xyz"}
+    def step(self, dt):
+        for b in self.b.values():
+            if b[3]:
+                b[2]["y"] -= self.g * dt
+                for k in "xyz": b[0][k] += b[2][k] * dt
+                if b[0]["y"] < 1 + b[4][-1] / 2 and b[0]["x"] < 20: b[0]["y"], b[2] = 1 + b[4][-1] / 2, V(0, 0, 0)
+    def read(self): return {i: (dict(b[0]), dict(b[1]), math.hypot(*b[2].values()), b[2] == V(0, 0, 0)) for i, b in self.b.items() if b[3]}
+    def hits(self): return [(next(iter(self.b)), 0, 3, V(0, 0, 0))]
+    def close(self): self.closed = True
+
+
+def until(f, s=6):
+    end = time.monotonic() + s
+    while not f():
+        assert time.monotonic() < end, f
+        time.sleep(.005)
+
+real, lib = P.Newton, P.library()
+P.Newton, P.make = Plain, lambda: "plain"
+P.library = lambda: pathlib.Path(__file__)
+eye = V(0, 2.6, 0)
+w = World(); ph = P.Physics(w, "Soul"); assert ph.told("привет", eye, 0, "ru") == "" and ph.told("убери банки", eye, 0, "ru") == "" and not ph.newton
+assert "нет места" in ph.told("дай мяч", None, None, "ru") and "no room" in ph.told("give me a ball", V(50, 2.6, 0), 0, "en") and not ph.things
+assert "три мяча" in ph.told("дай мяч", eye, 90, "ru") and len(ph.things) == 3; b = list(ph.things.values())[1]
+assert all(t.p["x"] > .5 and abs(t.p["y"] - 1.11) < .01 for t in ph.things.values())  # on the ground in front of whoever looks along x; the hits on people and on her own things do not count
+# taken into a hand it stays there and its twin follows; let go in a swing it flies on
+w.one("update_slot", id=b.slot, parentId="hand", position=V(5, 3, 5)); until(lambda: b.held)
+for k in range(12): w.one("update_slot", id=b.slot, position=V(5, 3, 5 + .05 * k)); time.sleep(.02)
+where = w.s[b.slot]["position"]["z"]; assert w.s[b.slot]["position"]["y"] == 3
+w.one("update_slot", id=b.slot, parentId=ph.root); until(lambda: not b.held); until(lambda: abs(w.s[b.slot]["position"]["y"] - 1.055) < .07); assert w.s[b.slot]["position"]["z"] > where + .5
+# a picture that comes just as a hand closes, a place of the world written into the hand: put right, the thing stays where the hand took it
+w.s["hand"]["position"] = V(1, 2, 3); last = dict(b.shown[0]); w.one("update_slot", id=b.slot, parentId="hand", position=last); w.one("get_slot", id="hand", depth=0)
+glob = w.one; w.one = lambda tool, **a: {"global": {"position": V(*(x + y for x, y in zip(w.s["hand"]["position"].values(), w.s[b.slot]["position"].values()))), "rotation": {**V(0, 0, 0), "w": 1}, "scale": V(1, 1, 1)}} if tool == "get_slot_transform" and a["id"] == b.slot and w.s[b.slot]["parent"] == "hand" else glob(tool, **a)
+until(lambda: b.held); last = b.shown[0]; until(lambda: math.dist(w.s[b.slot]["position"].values(), (last["x"] - 1, last["y"] - 2, last["z"] - 3)) < 1e-6); w.one = glob
+# let go into the root of the world instead: it comes back to the others
+w.one("update_slot", id=b.slot, parentId="hand"); until(lambda: b.held); w.one("update_slot", id=b.slot, parentId="Root"); until(lambda: w.s[b.slot]["parent"] == ph.root and not b.held)
+# thrown over the edge of the world it returns to its place
+with ph.gate: ph.newton.move(b.twin, V(30, 2, 0), {**V(0, 0, 0), "w": 1})
+until(lambda: b.p["y"] < -5, 8); until(lambda: math.dist(b.p.values(), b.home.values()) < 1)
+# a person who comes near gets a body there, and loses it when they go
+w.people = [{"id": "U-kot", "present": True, "headPosition": V(1, 2.6, 0), "scale": 1}]; until(lambda: ph.people); w.people = []; until(lambda: not ph.people)
+assert w.sounds  # knocks are heard
+# put into an inventory: forgotten; the rest goes with «убери»
+w.one("destroy", id=b.slot); until(lambda: len(ph.things) == 2)
+n = ph.newton; assert "убрала" in ph.told("убери мячи", eye, 0, "ru") and n.closed and not any(s["name"].startswith("Soul: ") for s in w.s.values())
+# the oldest sets make room
+for k in range(5): ph.set("pyramid", eye, 0)
+assert len(ph.things) <= P.MOST and sum(s["name"] in ("Crate", "Ball") for s in w.s.values()) == len(ph.things)
+assert ph.shot(V(0, 1.15, 0), V(0, 0, 1)) and not ph.shot(V(0, 1.15, 0), V(0, 1, 0)); ph.close()
+try: ph.set("balls", eye, 0); raise SystemExit("closed")
+except P.Missing: pass
+# the first time it has to be built: she says so, and sets it up afterwards
+there = []; P.library = lambda: pathlib.Path("/nowhere"); ph = P.Physics(w, "Soul", later=there.append)
+assert "впервые" in ph.told("дай мяч", eye, 0, "ru"); until(lambda: there == ["made"]); assert ph.things; ph.close()
+def broken(): raise P.Missing("tools")
+P.make = broken; there = []; ph = P.Physics(w, "Soul", later=there.append); ph.told("give me a ball", eye, 0, "en"); until(lambda: there == ["failed"]); assert not ph.building and not ph.newton
+P.library = lambda: pathlib.Path(__file__); assert "git, cmake" in ph.told("дай мяч", eye, 0, "ru")
+
+if lib.exists():
+    P.Newton, P.make, P.library = real, lambda: lib, lambda: lib
+    w = World(); ph = P.Physics(w, "Soul"); ph.set("cans", eye, 0); tins = [t for t in ph.things.values() if t.shape == "tin"]
+    time.sleep(1); tops = sorted(t.p["y"] for t in tins); assert abs(tops[-1] - (1 + .75 + 3.5 * .17)) < .02 and abs(tops[0] - 1.835) < .02, tops  # they stand
+    top = max(tins, key=lambda t: t.p["y"]); was = dict(top.p); assert ph.shot(V(0, was["y"], 0), V(0, 0, 1)); time.sleep(.8); assert math.dist(top.p.values(), was.values()) > 1, top.p; assert sum(t.p["y"] > 1.8 for t in tins) >= 6
+    ph.clear(); ph.set("dominoes", eye, 0); d = list(ph.things.values()); time.sleep(.3)
+    with ph.gate: ph.newton.push(d[0].twin, {**d[0].p, "y": d[0].p["y"] + .13}, V(.16, 0, 0))
+    until(lambda: all(t.p["y"] < 1.14 for t in d), 8)  # one pushes the next, to the last
+    ph.clear(); ph.set("pyramid", eye, 0); crates = [t for t in ph.things.values() if t.shape == "box"]; time.sleep(.6); was = {t.slot: dict(t.p) for t in crates}
+    for k in range(70): w.people = [{"id": "U-kot", "present": True, "headPosition": V(0, 2.6, .5 + k * .05), "scale": 1}]; time.sleep(.02)
+    assert sum(math.dist(t.p.values(), was[t.slot].values()) > .2 for t in crates) > 10; w.people = []; ph.close()  # somebody has walked through it
+    print("with the real Newton: tins stand and fly, 26 dominoes fall, nobody walks through a pyramid unnoticed")
+print("ok")

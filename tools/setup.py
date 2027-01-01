@@ -19,7 +19,8 @@ FASTER = ["faster-qwen3-tts==0.5.4", "qwen-tts-hf", "transformers==5.15.1", "tok
 # program: (needed or for what, its package for pacman, apt, dnf)
 PROGRAMS = {"ffmpeg": ("", "ffmpeg", "ffmpeg", "ffmpeg-free"), "pactl": ("", "libpulse", "pulseaudio-utils", "pulseaudio-utils"), "gnuplot": ("plots|графики", "gnuplot", "gnuplot-nox", "gnuplot"),
             "bwrap": ("plots, facts about pictures|графики, сведения о картинках", "bubblewrap", "bubblewrap", "bubblewrap"), "rsvg-convert": ("formulas|формулы", "librsvg", "librsvg2-bin", "librsvg2-tools"),
-            "exiftool": ("facts about pictures|сведения о картинках", "perl-image-exiftool", "libimage-exiftool-perl", "perl-Image-ExifTool")}
+            "exiftool": ("facts about pictures|сведения о картинках", "perl-image-exiftool", "libimage-exiftool-perl", "perl-Image-ExifTool"),
+            "cmake": ("things with physics|вещи с физикой", "cmake", "cmake", "cmake"), "c++": ("things with physics|вещи с физикой", "gcc", "g++", "gcc-c++")}
 # mind: (what get_models.sh calls it, its name in Ollama or None, GB of disk with voice, ears and packages)
 MINDS = {"large": ("mind", "soulkit-eyes", 52), "qwen4": (None, None, 52), "small": ("small-mind", "soulkit-small", 25)}
 OWN_ACCOUNT_ONLY = ("body", "voice_device", "open_home", "roam", "alerts_file", "resonite", "autostart", "caretaker", "wikipedia")

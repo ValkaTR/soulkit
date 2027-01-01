@@ -4,6 +4,7 @@ The MIT licence of this project covers its own code and texts. These parts have 
 
 | Part | From | Terms |
 |---|---|---|
+| the physics of things: `newton/` fetches and builds it when it is first needed, it is not in this copy | [Newton Dynamics 4](https://github.com/JulioJerez/newton-dynamics) by Julio Jerez | zlib |
 | `games/dnd/` (numbers and names) | System Reference Document 5.2.1 by Wizards of the Coast LLC | CC BY 4.0, the full notice is in [games/README.md](games/README.md) |
 | `games/red/` | unofficial content for Cyberpunk RED; no numbers from the book are included | Homebrew Content Policy of R. Talsorian Games, see [games/README.md](games/README.md) |
 | `places/towns.tsv.gz` | [GeoNames](https://www.geonames.org), shortened | CC BY 4.0 |

@@ -2,6 +2,8 @@
 
 ## Not yet a version: on the way to 1.1
 
+- `physics.py`, `newton/`: tins, crates, dominoes and balls with weight. Newton Dynamics 4 (Julio Jerez, zlib licence, one fixed state, fetched and built by `newton/build.sh` into `~/.local/share/soulkit/newton`) runs beside the world through `bridge.cpp`; the ground is measured by rays in squares of 6 m. Hands, throws, people who walk into things, knocks with sound. `"physics": 0` in `config.json` turns it off.
+- The pedestal has colliders that carry people, and a hidden slope over its stairs.
 - `reactions.py`, `reactions.sh`: reactions of the host to answers, derived from `logs/` and `clicks.jsonl`; «Повторить» stands in `clicks.jsonl` as `repeat` now, no longer as `pause`.
 - `gravity.py`: weight for bodies the program has built: 9.81 m/s² in steps of 1/60 s, rays for ground, walls and ceilings, the speed of the hand on release, bounces, back from beyond the edge of the world. Kept in `gravity.json` of the character. Users of Resonite have a weight already.
 - `fluxkit.py`: `settle` looks for doubled proxies in one's own world, too: a guest who is present while a body is built may add the twin, and then the drive stands still on the guest's computer only.

@@ -146,6 +146,10 @@ def build(w, col, slot, add, painted, parent):
     add(parent, "altar_light", "UnlitMaterial", TintColor=col(EMBER, 1.5), Sidedness="Double")  # not additive: before a bright sky that would be white
     add(parent, "altar_pale", "UnlitMaterial", TintColor=col(EMBER, .45), BlendMode="Additive", Sidedness="Double")
     slot("altar", "Altar", parent)
+    for i, wide, low, high in (("foot", 1.24, 0, .11), ("belt", 1.04, .11, .28), ("top", .96, .28, TALL)):  # solid stone: nobody walks through it, and one can stand on it
+        add("altar", f"altar_solid_{i}", "BoxCollider", Size=vec(wide, high - low, wide), Offset=vec(0, (low + high) / 2 - TALL, 0), CharacterCollider=True)
+    slot("altar_ramp", "Ramp", "altar", (0, -TALL / 2 - .05 * math.sqrt(.5), -.48 - TALL / 2 + .05 * math.sqrt(.5)), tip=-45)  # feet go up over the stairs on a slope that nobody sees, to the very top
+    add("altar_ramp", "altar_ramp_c", "BoxCollider", Size=vec(STAIRS + .14, .1, TALL * math.sqrt(2)), CharacterCollider=True, IgnoreRaycasts=True)
 
     def thing(i, title, mesh, material, under="altar", on=True, at=(0, 0, 0), **more):
         s = slot(f"altar_{i}", title, under, at)

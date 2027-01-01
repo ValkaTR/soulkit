@@ -7,7 +7,7 @@ Without Resonite (with the McpLink mod), or with --console, she lives in the ter
 She can only chat: nothing said to her is ever run as a command.
 """
 import argparse, contextlib, datetime, json, math, os, pathlib, queue, random, re, signal, subprocess, sys, threading, time, traceback, types, urllib.error, urllib.request
-import afk, hues, notebook, paint, typeface, album, around, avatar, bedside, blank, board, body, calculator, care, caretaker, character, chat, circle, compass, console, contact, crowd, epic, errand, eyes, facts, flash, font, forget, formula, friends, gaze, gear, grim, gravity, growth, hands, hologram, homeworld, keeper, letters, level, lids, listen, master, messenger, metrics, mind, mini, models, mouth, musicbox, names, orders, outfit, pages, panels, places, rights, roam, curious, service, papers, people, plate, plot, power, relief, reminders, renew, settings, showing, slips, soundlab, steps, spinner, sulk, teacher, teleport, things, together, tongue, trail, translator, turntable, wakes, wiki, junk, presence
+import afk, hues, notebook, paint, typeface, album, around, avatar, bedside, blank, board, body, calculator, care, caretaker, character, chat, circle, compass, console, contact, crowd, epic, errand, eyes, facts, flash, font, forget, formula, friends, gaze, gear, grim, gravity, growth, hands, hologram, homeworld, keeper, letters, level, lids, listen, master, messenger, metrics, mind, mini, models, mouth, musicbox, names, orders, outfit, pages, panels, places, rights, roam, curious, service, papers, people, physics, plate, plot, power, relief, reminders, renew, settings, showing, slips, soundlab, steps, spinner, sulk, teacher, teleport, things, together, tongue, trail, translator, turntable, wakes, wiki, junk, presence
 from trouble import trouble
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -879,6 +879,7 @@ class Life:
     pleased = 0  # until then her eyes are closed with pleasure
     gear = None  # what it can take in the paw, see gear.py
     rover = None  # it goes where it wants, see roam.py
+    physics = None  # tins, crates and balls with weight, see physics.py
     gravity = None  # she falls when somebody lets go of her in the air, see gravity.py
     talked, met_box = 0, False  # talked: when the last talk was that she has not thought over yet; met_box: whether she knows of her music box
 
@@ -938,6 +939,7 @@ class Life:
         self.answered = datetime.datetime.now().astimezone()  # when her last answer was ready
         self.box = self.boxes[self.lang] = musicbox.Box(w, self.ids)
         self.compass = compass.Compass(w)
+        self.physics = physics.Physics(w, NAME, lambda: gravity.WHERE[self.gravity.kind] if self.gravity else gravity.EARTH, self.arrived)
         self.eyes = None
         if "vision" in isk.senses():
             try:
@@ -3412,7 +3414,7 @@ class Life:
             asked_for = None
         self.isk.aside = ("" if not wish or not key else "Тебя просят остановить музыку, и шкатулка уже замолчала.\n" if wish == "stop" else
                           f"Тебя просят сыграть. Сразу после твоего ответа шкатулка сама заиграет «{self.box.tunes[key]['name']}». Ответь одним коротким предложением, без нот и пения.\n")
-        self.isk.aside += "" if text == chat.NOW else presence.card(self.hearth(), self.lang) + (translator.card(text, self.lang, here and self.isk.can("translator") and not self.interpreter.on())) + (steps.card(steps.handed(self.hearth()), self.lang) if self.body and steps.NEAR_HAND.search(text) else "") + (self.gear.card(self.lang, text) if self.gear else "") + (self.gravity.told(text, who.host, self.lang) if self.gravity else "")
+        self.isk.aside += "" if text == chat.NOW else presence.card(self.hearth(), self.lang) + (translator.card(text, self.lang, here and self.isk.can("translator") and not self.interpreter.on())) + (steps.card(steps.handed(self.hearth()), self.lang) if self.body and steps.NEAR_HAND.search(text) else "") + (self.gear.card(self.lang, text) if self.gear else "") + (self.gravity.told(text, who.host, self.lang) if self.gravity else "") + (self.toys(text, who) if here and not shot and not aside else "")
         self.isk.aside += (metrics.feeling(self.vitals) * (not self.isk.stories.inside(self.isk.people.key(who), text)) + metrics.note(text, self.isk.cfg) if not aside and self.isk.can("metrics") else "") + ("" if aside or text == chat.NOW else self.version(text)) + (board.status(self.hands.job, len(self.hands.line)) if self.hands else "") + self.company(who) + self.hour(who) + ("" if aside or text == chat.NOW else (homeworld.about(text, self.lang) if self.isk.cfg.get("world_notes", True) else "") + (self.lesson(who, text) or (self.isk.radio.note(self.isk.people.key(who), text, self.lang) if self.isk.can("radio") else ""))) + noted + placed + aside + (asked_for[2] if asked_for else "") + ("" if aside or not here or not self.gallery or not self.isk.can("showing") else self.gallery.note(text, who))
         lies, self.lying, self.isk.dish = self.lying, None, None
         if lies and not shot and (not lies["before"] or not self.isk.stories.inside(self.isk.people.key(who), text)):
@@ -3703,6 +3705,22 @@ class Life:
                     self.tell("Следующая остановка!", polite=True)
         except (Gone, OSError, KeyError, TypeError, ValueError) as e:
             trouble("телепорт, по порядку:", e, 300)
+
+    def arrived(self, how):
+        """Things that had to wait for their engine are there now, or could not be made."""
+        self.tell("Готово, всё стоит! Играйте!" if how == "made" else "Физический движок не собрался. Прости!", polite=True)
+
+    def toys(self, text, who):
+        """Tins, a pyramid, dominoes or balls for somebody who asks for them. Returns what she should know of it."""
+        kind = physics.wanted(text)
+        if not kind or not self.physics or not self.setting("physics", True) or self.isk.stories.inside(self.isk.people.key(who), text):
+            return ""
+        try:
+            u = next((u for u in self.w.call("users")["users"] if (u["isLocal"] if who.host else who.uid and u["id"] == who.uid)), None)
+            return character.me.gender(self.physics.told(text, *self.looks(u), self.lang))
+        except (Gone, KeyError, TypeError) as e:
+            trouble("физика:", e, 300)
+            return ""
 
     def gift(self, key, text, eye, u, far):
         """A compass for somebody who asks for one, or, once, for the way to somebody or something far off. Returns what she should know of it."""
@@ -4590,6 +4608,8 @@ class Life:
 
     def lie(self):
         """She sleeps where she stands: only the body and the name are left, and the board with the power buttons, hidden, for a double click. From now on caretaker.py or keeper.py looks after them, see bedside.py. A real user has a body anyway; there it is only about the board."""
+        if self.physics:
+            self.physics.close()
         if self.gravity:
             self.gravity.closed = True
         self.asleep = True
@@ -4660,6 +4680,8 @@ class Life:
     def vanish(self):
         """Her body leaves the world."""
         self.asleep = True
+        if self.physics:
+            self.physics.close()
         if self.gravity:
             self.gravity.closed = True
         try:

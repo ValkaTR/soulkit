@@ -1,0 +1,605 @@
+"""Things with weight: tins to knock over, a pyramid of crates, dominoes, balls. Ask her for them, «поставь банки», and take them in the hand, throw them, walk into them.
+
+Resonite has colliders but no solid bodies that fall, roll and push each other. Here Newton Dynamics 4 does that (Julio Jerez, zlib licence; newton/): a small world of its own beside the real one,
+where the ground is measured by rays and every thing has a twin. Forty-five times a second the twins are reckoned, and what has moved is moved in the world.
+A thing in somebody's hand follows the hand there, and pushes others; let go, it flies on as fast as the hand was. People push with their bodies.
+The library is built once, by newton/build.sh, when somebody first asks. All things are hers and not persistent: they are gone with «убери», when she sleeps, or when nobody has touched them for a long while."""
+import ctypes, hashlib, math, os, pathlib, random, re, subprocess, threading, time
+
+from trouble import trouble
+from turntable import back, times, turned
+
+HERE = pathlib.Path(__file__).resolve().parent
+SHARED = pathlib.Path(os.environ.get("XDG_DATA_HOME") or pathlib.Path.home() / ".local/share") / "soulkit/newton"
+FRAME = 1 / 45                 # seconds between two pictures
+IDLE = .1                      # when everything lies still: how often the hands are looked at
+MOST = 90                      # things at the same time; the oldest set makes room
+TILE, CELL = 6., .25           # metres: the ground is measured in squares of this size, and that finely
+ABOVE, DEEP = 2.2, 30          # from so high above a thing the ground is looked for, and so deep
+ABYSS = 60                     # where no ground is, it is so far down
+STALE = 20                     # seconds: older ground is measured anew when something has been moved there
+LOST = 25                      # metres below its place a thing is gone
+FASTEST, RECENT = 16, .12      # no hand throws faster, metres a second; seconds of its way that make the throw
+WEIGHT = 900                   # kilogrammes: people are not pushed by things
+NEAR = 8                       # metres: people further from all things push nothing
+LONELY = 900                   # seconds without a touch until it is all cleared away
+SHOTS, LOUD = 5, 6             # knocks that can sound at once, and how fast one must be to be heard in full
+KINDS = {"box": 0, "tin": 1, "ball": 2}
+
+THINGS = (("dominoes", r"\bдомин\w*|\bdominoe?s?\b"), ("pyramid", r"\bпирамид\w*|\bящик\w*|\bкороб\w*|\bpyramid\w*|\bcrates?\b|\bboxes\b"),
+          ("cans", r"\bбан(?:ки|ок|ку|кам|ками|оч\w+)\b|\bжестян\w*|\b(?:tin )?cans?\b|\btins?\b"), ("balls", r"\bмяч\w*|\bballs?\b"))
+GIVE = re.compile(r"\b(?:поставь\w*|расставь\w*|построй\w*|сделай\w*|дай(?:те)?|принеси\w*|верни\w*|давай(?:те)?|хочу|создай\w*|собери\w*|put|set|build|make|give|bring|stack|i want|let['’]?s have)\b", re.I)
+AWAY = re.compile(r"\b(?:убери\w*|уберите|удали\w*|очисти\w*|спрячь\w*|clear|remove|take away|put away|clean up|tidy)\b", re.I)
+NO = re.compile(r"\bне (?:надо|нужно|ставь|строй|делай|хочу|убирай)\b|\b(?:don['’]?t|do not)\b|^\W*(?:\w+, )?(?:почему|зачем|как|what|why|how)\b", re.I)
+REAL = re.compile(r"\b(?:египет\w*|хеопс\w*|маслоу|финансов\w*|консерв\w*|варень\w*|пив[ао]|egypt\w*|maslow|giza|beer)\b", re.I)  # a talk, no wish
+
+TOLD = {"ru": {"cans": "перед собеседником ящик, на нём горкой десять консервных банок с мышиной мордочкой, рядом три мяча, чтобы их сбивать", "pyramid": "перед собеседником пирамида из тридцати деревянных ящиков и тяжёлый шар, чтобы её разнести",
+               "dominoes": "перед собеседником дорожка из костей домино, стоит толкнуть первую", "balls": "перед собеседником три мяча"},
+        "en": {"cans": "there is a crate in front of them with ten tins piled on it, a mouse face on each, and three balls to knock them down with", "pyramid": "there is a pyramid of thirty wooden crates in front of them and a heavy ball to smash it with",
+               "dominoes": "there is a row of dominoes in front of them, one only has to push the first", "balls": "there are three balls in front of them"}}
+SAY = {"ru": {"made": "Программа только что всё поставила: {}. У вещей настоящая физика: их можно брать рукой, бросать, толкать собой, они падают, катятся и гремят. Скажи об этом одной короткой весёлой фразой.\n",
+              "later": "Просят вещи с физикой. Программа впервые собирает для них физический движок, это займёт пару минут, потом сама всё поставит. Скажи об этом одной короткой фразой.\n",
+              "failed": "Просят вещи с физикой, но здесь это не вышло: {}. Честно скажи об этом одной фразой.\n",
+              "gone": "Программа только что убрала все твои вещи с физикой. Скажи об этом одной короткой фразой.\n",
+              "tools": "на компьютере нет нужных для сборки программ git, cmake и компилятора C++", "place": "нет места или нельзя строить в этом мире", "build": "движок не собрался, подробности в журнале"},
+       "en": {"made": "The program has just set it all up: {}. The things have real physics: take them, throw them, walk into them, they fall, roll and clatter. Say so in one short merry sentence.\n",
+              "later": "They ask for things with physics. The program is building the physics engine for that for the first time, which takes a few minutes, and will then set it all up by itself. Say so in one short sentence.\n",
+              "failed": "They ask for things with physics, but it did not work here: {}. Say so honestly in one sentence.\n",
+              "gone": "The program has just cleared away all your things with physics. Say so in one short sentence.\n",
+              "tools": "the computer lacks the programs to build it, git, cmake and a C++ compiler", "place": "there is no room, or building is not allowed in this world", "build": "the engine could not be built, the log says more"}}
+
+
+def wanted(text):
+    """What these words ask for: "cans", "pyramid", "dominoes", "balls", "away", or None."""
+    t = text or ""
+    if not t or len(t) > 120 or NO.search(t) or REAL.search(t):
+        return None
+    kind = next((k for k, r in THINGS if re.search(r, t, re.I)), None)
+    if AWAY.search(t):
+        return "away" if kind or re.search(r"\b(?:физик\w*|physics)\b", t, re.I) else None
+    return kind if kind and GIVE.search(t) else None
+
+
+def xyz(x, y, z):
+    return {"x": x, "y": y, "z": z}
+
+
+def library():
+    """Where the built library is, or will be: its name says from which sources."""
+    if os.environ.get("SOULKIT_NEWTON"):
+        return pathlib.Path(os.environ["SOULKIT_NEWTON"])
+    h = hashlib.sha256()
+    for f in ("bridge.cpp", "CMakeLists.txt", "build.sh"):
+        h.update((HERE / "newton" / f).read_bytes())
+    return SHARED / f"libsoulkit_newton-{h.hexdigest()[:10]}.so"
+
+
+class Missing(Exception):
+    """str(e): "tools" or "build", a key of SAY."""
+
+
+def make():
+    """Builds the library if it is not there. Slow."""
+    to = library()
+    if not to.exists():
+        print("физика: собираю Newton Dynamics, это один раз и пара минут", flush=True)
+        p = subprocess.run([str(HERE / "newton/build.sh"), str(to)], capture_output=True, text=True, timeout=1500)
+        if p.returncode:
+            print("физика: не собралось:", (p.stderr or p.stdout).strip()[-1500:], flush=True)
+            raise Missing("tools" if p.returncode == 3 else "build")
+        print("физика: движок готов", flush=True)
+    return to
+
+
+class Newton:
+    """The world of the twins. One user at a time: see Physics.gate."""
+    def __init__(self, file):
+        self.c = c = ctypes.CDLL(str(file))
+        P, F, I, V = ctypes.POINTER(ctypes.c_float), ctypes.c_float, ctypes.c_int, ctypes.c_void_p
+        for name, gives, takes in (("new", V, []), ("free", None, [V]), ("gravity", None, [V, F]), ("put", I, [V, I, P, F, P, P, F, F]), ("ground", I, [V, I, I, F, P, P]), ("take", None, [V, I]), ("move", None, [V, I, P, P]),
+                                   ("speed", None, [V, I, P, P]), ("push", None, [V, I, P, P]), ("wake", None, [V]), ("step", None, [V, F]), ("read", I, [V, P, I]), ("hits", I, [V, P, I])):
+            f = getattr(c, f"nw_{name}")
+            f.restype, f.argtypes = gives, takes
+        self.w = c.nw_new()
+        self.rows, self.knocks = (ctypes.c_float * 4000)(), (ctypes.c_float * 1536)()
+
+    @staticmethod
+    def floats(*v):
+        return (ctypes.c_float * len(v))(*v)
+
+    def at(self, p):
+        return self.floats(p["x"], p["y"], p["z"])
+
+    def turn(self, q):
+        return self.floats(q["x"], q["y"], q["z"], q["w"])
+
+    def gravity(self, g): self.c.nw_gravity(self.w, g)
+    def put(self, kind, size, mass, p, q, bounce, rub): return self.c.nw_put(self.w, KINDS[kind], self.floats(*size), mass, self.at(p), self.turn(q), bounce, rub)
+    def ground(self, n, heights, corner): return self.c.nw_ground(self.w, n, n, CELL, self.floats(*heights), self.at(corner))
+    def take(self, i): self.c.nw_take(self.w, i)
+    def move(self, i, p, q): self.c.nw_move(self.w, i, self.at(p), self.turn(q))
+    def speed(self, i, v, spin=(0, 0, 0)): self.c.nw_speed(self.w, i, self.at(v), self.floats(*spin))
+    def push(self, i, at, much): self.c.nw_push(self.w, i, self.at(at), self.at(much))
+    def wake(self): self.c.nw_wake(self.w)
+    def step(self, dt): self.c.nw_step(self.w, dt)
+
+    def read(self):
+        """{id: (place, turn, speed, asleep)} of all that can move."""
+        r, out = self.rows, {}
+        for k in range(0, 10 * self.c.nw_read(self.w, self.rows, 400), 10):
+            out[int(r[k])] = xyz(*r[k + 1:k + 4]), {**xyz(*r[k + 4:k + 7]), "w": r[k + 7]}, r[k + 8], r[k + 9] > .5
+        return out
+
+    def hits(self):
+        r = self.knocks
+        return [(int(r[k]), int(r[k + 1]), r[k + 2], xyz(*r[k + 3:k + 6])) for k in range(0, 6 * self.c.nw_hits(self.w, self.knocks, 256), 6)]
+
+    def close(self):
+        if self.w:
+            self.c.nw_free(self.w)
+            self.w = None
+
+
+# what the things are made of: bounce, rub, sound, colour, metallic, smooth
+STUFF = {"tin": (.35, .45, "tin", (1, 1, 1), .25, .6), "wood": (.15, .7, "wood", (.62, .42, .24), 0, .25), "pale": (.15, .7, "wood", (.78, .6, .38), 0, .25), "bone": (.2, .4, "wood", (.93, .9, .82), 0, .7),
+         "red": (.72, .6, "ball", (.85, .12, .1), 0, .6), "blue": (.72, .6, "ball", (.1, .35, .85), 0, .6), "yellow": (.72, .6, "ball", (.95, .72, .08), 0, .6), "iron": (.1, .6, "ball", (.2, .21, .24), .85, .55)}
+
+
+def plan(kind):
+    """The things of a set: [(shape, size, mass, stuff, where, turn around y in degrees)], on a floor of height 0. z grows away from whoever asked, and 0 is the middle of the set."""
+    out = []
+    def balls(r, mass, z, names=("red", "blue", "yellow")):
+        for k, name in enumerate(names):
+            out.append(("ball", (r,), mass, name, (.3 * (k - (len(names) - 1) / 2), r, z), 0))
+    if kind == "cans":
+        out.append(("box", (1.1, .75, .5), 60, "wood", (0, .375, 0), 0))
+        for row in range(4):
+            for k in range(4 - row):
+                out.append(("tin", (.06, .17), .09, "tin", (.15 * (k - (3 - row) / 2), .75 + .17 * row + .085, 0), 90 if row % 2 else 270))
+        balls(.09, .35, -1.3)
+    elif kind == "pyramid":
+        a = .3
+        for row in range(4):
+            n = 4 - row
+            for i in range(n):
+                for k in range(n):
+                    out.append(("box", (a - .004,) * 3, 2.5, "pale" if (i + k + row) % 2 else "wood", (a * (i - (n - 1) / 2), a * row + a / 2, a * (k - (n - 1) / 2)), 0))
+        balls(.16, 14, -1.5, ("iron",))
+    elif kind == "dominoes":
+        n, gap, wide, deep = 26, .125, .5, .22
+        x = -1.25
+        for k in range(n):  # along a gentle S, evenly
+            slope = deep / wide * math.cos(x / wide)
+            out.append(("box", (.035, .3, .15), .25, "bone", (x, .15, deep * math.sin(x / wide)), -math.degrees(math.atan(slope))))
+            x += gap / math.hypot(1, slope)
+    elif kind == "balls":
+        balls(.11, .4, -.4)
+    return out
+
+
+class Thing:
+    def __init__(self, slot, twin, stuff, shape, size, home):
+        self.slot, self.twin, self.stuff, self.shape, self.size, self.home = slot, twin, stuff, shape, size, home
+        self.p, self.q = home, None
+        self.shown = None     # (place, turn) as last sent to the world
+        self.held, self.way = None, []  # the slot it is in when somebody has it; [(when, where)]
+
+
+class Physics:
+    def __init__(self, w, name, strength=lambda: 9.81, later=lambda text: None):
+        """name: whose things they are; strength(): gravity in metres per second per second; later(key): called when a set that had to wait is there, or not: "made"/"failed"."""
+        self.w, self.name, self.strength, self.later = w, name, strength, later
+        self.gate = threading.RLock()     # whoever touches the twins
+        self.newton, self.closed, self.building = None, False, False
+        self.root, self.ids, self.things, self.sets, self.tiles = None, {}, {}, [], {}  # things: twin -> Thing; sets: [[twins]]; tiles: (i, k) -> [twin, when, floor]
+        self.people = {}                  # user -> (twin, where, when)
+        self.heavy, self.touched, self.turn_of, self.quiet = None, 0, 0, {}
+        self.measuring = set()
+
+    # -- asking
+
+    def told(self, text, eye, look, lang):
+        """For her answer: does what these words ask for, and returns what she should know of it, or ""."""
+        kind = wanted(text)
+        if not kind:
+            return ""
+        say = SAY["en" if lang == "en" else "ru"]
+        if kind == "away":
+            return say["gone"] if self.clear() else ""
+        if eye is None:
+            return say["failed"].format(say["place"])
+        try:
+            if not self.newton and not library().exists():
+                if not self.building:
+                    self.building = True
+                    threading.Thread(target=self.first, args=(kind, eye, look), daemon=True).start()
+                return say["later"]
+            self.set(kind, eye, look)
+            return say["made"].format(TOLD["en" if lang == "en" else "ru"][kind])
+        except Exception as e:
+            trouble("физика:", e, 60)
+            return say["failed"].format(say[str(e)] if isinstance(e, Missing) else say["place"])
+
+    def first(self, kind, eye, look):
+        try:
+            make()
+            if not self.closed:
+                self.set(kind, eye, look)
+                self.later("made")
+        except Exception as e:
+            trouble("физика:", e, 60)
+            self.later("failed")
+        finally:
+            self.building = False
+
+    # -- the ground
+
+    def solid(self, hits):
+        """The first thing in the way that stays where it is: no person, nothing of hers, nothing that lies here."""
+        for h in hits:
+            p = h.get("path", "")
+            if "/User " not in p and f"/{self.name}/" not in p + "/" and (f"/{self.name}: " not in p or "pedestal" in p) and h["normal"]["y"] > -.5:
+                return h
+        return None
+
+    def rays(self, points):
+        """The heights of the ground under [(x, y, z)], None where there is none."""
+        out = []
+        for k in range(0, len(points), 200):
+            r = self.w.call("run_batch", ops=[{"tool": "raycast", "args": {"origin": xyz(*p), "direction": xyz(0, -1, 0), "maxDistance": DEEP, "maxHits": 12}} for p in points[k:k + 200]])["results"]
+            for x in r:
+                h = self.solid((x.get("result") or {}).get("hits") or ())
+                out.append(h and h["point"]["y"])
+        return out
+
+    def measure(self, key, y):
+        """One square of the ground, seen from the height y + ABOVE."""
+        n = round(TILE / CELL) + 1
+        x0, z0 = key[0] * TILE, key[1] * TILE
+        h = self.rays([(x0 + i * CELL, y + ABOVE, z0 + k * CELL) for k in range(n) for i in range(n)])
+        known = [v for v in h if v is not None]
+        with self.gate:
+            if not self.newton:
+                return
+            twin = self.newton.ground(n, [y - ABYSS if v is None else v for v in h], xyz(x0, 0, z0)) if known else None
+            old, self.tiles[key] = self.tiles.get(key), [twin, time.monotonic(), y]
+            if old and old[0]:
+                self.newton.take(old[0])
+            for t in self.things.values():  # what was on its way before the ground was known
+                if twin and not t.held and (int(t.p["x"] // TILE), int(t.p["z"] // TILE)) == key:
+                    i, k = min(n - 1, round((t.p["x"] - x0) / CELL)), min(n - 1, round((t.p["z"] - z0) / CELL))
+                    under = h[k * n + i]
+                    if under is not None and t.p["y"] < under - .05 and not old:
+                        self.newton.move(t.twin, {**t.p, "y": under + max(t.size) / 2 + .02}, t.q or {**xyz(0, 0, 0), "w": 1})
+
+    def spread(self, p, v=None, again=False):
+        """Sees to it that the ground is known where a thing is, and where it is going."""
+        for ahead in (0, .5):
+            x, z = (p[k] + (v[k] * ahead if v else 0) for k in "xz")
+            for dx in (-.4, .4):
+                for dz in (-.4, .4):
+                    key = int((x + dx) // TILE), int((z + dz) // TILE)
+                    old = self.tiles.get(key)
+                    if (old is None or again and time.monotonic() - old[1] > STALE) and key not in self.measuring and len(self.tiles) < 60:
+                        self.measuring.add(key)
+                        threading.Thread(target=self.survey, args=(key, old[2] if old else p["y"]), daemon=True).start()
+
+    def survey(self, key, y):
+        try:
+            self.measure(key, y)
+        except Exception as e:
+            trouble("физика, земля:", e, 300)
+        finally:
+            self.measuring.discard(key)
+
+    # -- things
+
+    def begin(self):
+        if self.newton:
+            return
+        send = lambda *f: self.w.call("import_file", world=None, path=str(HERE.joinpath(*f)))["url"]
+        parts = [{"id": "label", "type": "StaticTexture2D", "members": {"URL": send("signs", "tin.png")}}]
+        for name, (_, _, _, c, metal, smooth) in STUFF.items():
+            parts.append({"id": f"m_{name}", "type": "PBS_Metallic", "members": {"AlbedoColor": [*c, 1], "Metallic": metal, "Smoothness": smooth, **({"AlbedoTexture": "@label"} if name == "tin" else {})}})
+        parts.append({"id": "m_lid", "type": "PBS_Metallic", "members": {"AlbedoColor": [.72, .74, .78, 1], "Metallic": .8, "Smoothness": .6}})
+        for s in ("tin", "wood", "ball"):
+            parts.append({"id": f"clip_{s}", "type": "StaticAudioClip", "members": {"URL": send("sounds", f"knock_{s}.wav")}})
+        slots = [{"id": "root", "name": f"{self.name}: things", "persistent": False, "components": []}, {"id": "stuff", "name": "Stuff", "parent": "@root", "components": parts}]
+        for s in ("tin", "wood", "ball"):
+            for k in range(SHOTS):
+                slots.append({"id": f"at_{s}{k}", "name": "Knock", "parent": "@stuff", "components": [{"id": f"play_{s}{k}", "type": "AudioClipPlayer", "members": {"Clip": f"@clip_{s}"}},
+                              {"id": f"out_{s}{k}", "type": "AudioOutput", "members": {"Source": f"@play_{s}{k}", "Volume": .5, "MinDistance": 1., "MaxDistance": 25., "DistanceSpace": "Global", "DopplerLevel": 0.}}]})
+        newton = Newton(make())
+        try:
+            r = self.w.call("bulk_build", undoable=False, spec={"slots": slots})
+            if r.get("memberErrors"):
+                self.w.call("destroy", id=r["ids"]["root"], undoable=False)
+                raise ValueError(str(r["memberErrors"])[:300])
+        except Exception:
+            newton.close()
+            raise
+        self.newton, self.ids, self.root = newton, r["ids"], r["ids"]["root"]
+        self.heavy = None
+        threading.Thread(target=self.run, daemon=True).start()
+
+    def set(self, kind, eye, look):
+        """Puts a set up in front of somebody: eye: where their eyes are; look: which way they look, in degrees, or None."""
+        things = plan(kind)
+        a = math.radians(look or 0)
+        far = {"balls": 1.2, "dominoes": 1.8}.get(kind, 2.8)
+        ahead = lambda x, z: (eye["x"] + math.cos(a) * x + math.sin(a) * (z + far), eye["z"] - math.sin(a) * x + math.cos(a) * (z + far))
+        with self.gate:
+            if self.closed:
+                raise Missing("place")
+            self.begin()
+            while self.sets and len(self.things) + len(things) > MOST:
+                self.drop(self.sets.pop(0))
+            spots = [(x, eye["y"] + .2, z) for x, z in (ahead(t[4][0], t[4][2]) for t in things)]
+            under = self.rays([(eye["x"], eye["y"], eye["z"])] + spots)
+            known = [h for h in under[1:] if h is not None and (under[0] is None or abs(h - under[0]) < 1.2)]
+            if not known:
+                raise Missing("place")
+            floor = max(known)  # all on one height, and what stands over a hollow falls into it by itself
+            keys = {(int((x + dx) // TILE), int((z + dz) // TILE)) for x, _, z in spots for dx in (-1, 1) for dz in (-1, 1)}
+            for key in keys:
+                if key not in self.tiles or time.monotonic() - self.tiles[key][1] > STALE:
+                    self.measure(key, floor)
+            slots, looks = [], []
+            for n, (shape, size, mass, stuff, at, turn) in enumerate(things):
+                x, z = ahead(at[0], at[2])
+                half = (a + math.radians(turn)) / 2
+                pose = xyz(x, floor + at[1] + .002, z), {**xyz(0, math.sin(half), 0), "w": math.cos(half)}
+                looks.append(pose)
+                full = {"box": size, "tin": (2 * size[0], size[-1], 2 * size[0]), "ball": (2 * size[0],) * 3}[shape]
+                mesh, solid = {"box": (("BoxMesh", {"Size": xyz(*full)}), ("BoxCollider", {"Size": xyz(*full)})),
+                               "tin": (("CylinderMesh", {"Radius": size[0], "Height": size[-1] * .96, "Sides": 24, "Caps": False}), ("CylinderCollider", {"Radius": size[0], "Height": size[-1]})),
+                               "ball": (("SphereMesh", {"Radius": size[0], "Segments": 24, "Rings": 16}), ("SphereCollider", {"Radius": size[0]}))}[shape]
+                slots.append({"id": f"t{n}", "name": {"box": "Crate", "tin": "Tin", "ball": "Ball"}[shape], "parent": self.root, "position": pose[0], "rotation": pose[1], "components": [
+                    {"id": f"s{n}", "type": mesh[0], "members": mesh[1]}, {"id": f"r{n}", "type": "MeshRenderer", "members": {"Mesh": f"@s{n}"}}, {"id": f"c{n}", "type": solid[0], "members": solid[1]}, {"id": f"g{n}", "type": "Grabbable", "members": {}}]})
+                if shape == "tin":
+                    slots.append({"id": f"l{n}", "name": "Lids", "parent": f"@t{n}", "components": [{"id": f"ls{n}", "type": "CylinderMesh", "members": {"Radius": size[0] * .97, "Height": size[1], "Sides": 24}}, {"id": f"lr{n}", "type": "MeshRenderer", "members": {"Mesh": f"@ls{n}"}}]})
+            r = self.w.call("bulk_build", undoable=False, spec={"slots": slots})
+            ids = r["ids"]
+            if r.get("memberErrors"):
+                for n in range(len(things)):
+                    self.w.call("destroy", id=ids[f"t{n}"], undoable=False)
+                raise ValueError(str(r["memberErrors"])[:300])
+            paint = [(ids[f"r{n}"], self.ids[f"m_{t[3]}"]) for n, t in enumerate(things)] + [(ids[f"lr{n}"], self.ids["m_lid"]) for n, t in enumerate(things) if t[0] == "tin"]
+            self.w.call("run_batch", ops=[{"tool": "edit_list", "args": {"id": c, "member": "Materials", "values": [{"$ref": m}], "undoable": False}} for c, m in paint])
+            group = []
+            for n, (shape, size, mass, stuff, at, turn) in enumerate(things):
+                p, q = looks[n]
+                twin = self.newton.put(shape, size, mass, p, q, *STUFF[stuff][:2])
+                t = self.things[twin] = Thing(ids[f"t{n}"], twin, stuff, shape, size, p)
+                t.q, t.shown = q, (p, q)
+                group.append(twin)
+            self.sets.append(group)
+            self.touched = time.monotonic()
+        print(f"физика: {kind}, вещей {len(self.things)}", flush=True)
+
+    def drop(self, group):
+        for twin in group:
+            if t := self.things.pop(twin, None):
+                self.newton.take(twin)
+                if not t.held:
+                    try:
+                        self.w.call("destroy", id=t.slot, undoable=False)
+                    except (KeyError, TypeError, ValueError, RuntimeError):
+                        pass  # somebody has thrown it away already
+
+    def clear(self):
+        """Takes everything away. Returns whether there was something. What somebody holds goes too."""
+        with self.gate:
+            if not self.newton:
+                return False
+            held = [t.slot for t in self.things.values() if t.held]
+            self.newton.close()
+            root, self.newton, self.root = self.root, None, None
+            self.things, self.sets, self.tiles, self.people = {}, [], {}, {}
+            for i in (root, *held):
+                try:
+                    self.w.call("destroy", id=i, undoable=False)
+                except Exception as e:
+                    trouble("физика, убираю:", e, 300)
+        return True
+
+    def close(self):
+        self.closed = True
+        self.clear()
+
+    def shot(self, origin, way, power=2.5, far=100):
+        """A shot along a line: the first thing it meets gets the push, kilogrammes times metres a second. Returns whether it met one."""
+        with self.gate:
+            best = None
+            for t in self.things.values():
+                to = {k: t.p[k] - origin[k] for k in "xyz"}
+                along = sum(to[k] * way[k] for k in "xyz")
+                if 0 < along < far:
+                    at = {k: origin[k] + way[k] * along for k in "xyz"}
+                    if math.dist(at.values(), t.p.values()) < max(t.size) * .6 and (not best or along < best[0]):
+                        best = along, t, at
+            if not best:
+                return False
+            mass = {"tin": .09, "ball": .4}.get(t.shape if (t := best[1]) else "", 2.5)
+            self.newton.push(t.twin, best[2], {k: way[k] * min(power, mass * 12) for k in "xyz"})
+            self.touched = time.monotonic()
+            return True
+
+    # -- running
+
+    def batch(self, ops):
+        return [x.get("result") for x in self.w.call("run_batch", ops=ops)["results"]] if ops else []
+
+    def hands(self, children):
+        """Who of the things is no longer here but in somebody's hand, and who has been let go."""
+        here = {c["id"]: c for c in children}  # the root of her things stands at 0, so their places are those of the world
+        for t in self.things.values():
+            if t.held and t.slot in here:
+                self.freed(t, here[t.slot])
+        gone = [t for t in self.things.values() if t.slot not in here]
+        if not gone:
+            return
+        now = time.monotonic()
+        slots = self.batch([{"tool": "get_slot", "args": {"id": t.slot, "depth": 0}} for t in gone] + [{"tool": "get_slot_transform", "args": {"id": t.slot}} for t in gone])
+        for k, t in enumerate(gone):
+            s, pose = slots[k], slots[k + len(gone)]
+            if not s or not pose:  # thrown away, or put into an inventory
+                self.newton.take(t.twin)
+                self.things.pop(t.twin, None)
+                for g in self.sets:
+                    if t.twin in g:
+                        g.remove(t.twin)
+                continue
+            g, inside = pose["global"], s["parent"]
+            if t.held != inside:
+                if self.kept(inside):
+                    t.held, t.way, t.was = inside, [], g
+                    last, holder = t.shown, self.batch([{"tool": "get_slot_transform", "args": {"id": inside}}])[0]
+                    if last and holder and math.dist(s["position"].values(), last[0].values()) < .002 < math.dist(g["position"].values(), last[0].values()):  # the last picture came just as the hand closed: meant for the world, it stands for a place inside the hand
+                        o = holder["global"]
+                        size, r = o["scale"]["x"] or 1, back(o["rotation"])
+                        p = turned(r, {a: (last[0][a] - o["position"][a]) / size for a in "xyz"})
+                        self.batch([{"tool": "update_slot", "args": {"id": t.slot, "position": p, "rotation": times(r, last[1])}}])
+                else:  # let go somewhere else than here: back to the others
+                    self.batch([{"tool": "update_slot", "args": {"id": t.slot, "parentId": self.root, "position": g["position"], "rotation": g["rotation"]}}])
+                    self.freed(t, g)
+                    continue
+            t.way = [x for x in t.way if now - x[0] < RECENT] + [(now, g["position"])]
+            t.p, t.q = g["position"], g["rotation"]
+            self.newton.move(t.twin, t.p, t.q)
+            self.newton.speed(t.twin, self.thrown(t.way))
+            self.touched = now
+
+    def kept(self, slot):
+        """Whether what hangs in this slot is in somebody's hand or otherwise theirs."""
+        for _ in range(40):
+            s = self.w.call("get_slot", id=slot, depth=0)
+            if not s.get("parent"):
+                return False
+            if s.get("name") == "Holder" or (s.get("name") or "").startswith("User "):
+                return True
+            slot = s["parent"]
+        return False
+
+    @staticmethod
+    def thrown(way):
+        if len(way) < 2 or way[-1][0] - way[0][0] < .02:
+            return xyz(0, 0, 0)
+        (a, p), (b, q) = way[0], way[-1]
+        v = {k: (q[k] - p[k]) / (b - a) for k in "xyz"}
+        return {k: x * min(1, FASTEST / max(math.hypot(*v.values()), .01)) for k, x in v.items()}
+
+    def freed(self, t, pose):
+        v = self.thrown(t.way)
+        t.held, t.way = None, []
+        t.p, t.q = pose["position"], pose["rotation"]
+        t.shown = t.p, t.q
+        self.newton.move(t.twin, t.p, t.q)
+        self.newton.speed(t.twin, v, [random.uniform(-1, 1) * min(4, math.hypot(*v.values())) for _ in range(3)])
+        self.spread(t.p, v, again=True)
+        self.touched = time.monotonic()
+
+    def crowd(self):
+        """People have bodies too: whoever walks into a pyramid brings it down."""
+        now, there = time.monotonic(), set()
+        for u in self.w.call("users")["users"]:
+            head = u.get("headPosition")
+            if not u.get("present", True) or not head or not any(math.hypot(t.p["x"] - head["x"], t.p["z"] - head["z"]) < NEAR for t in self.things.values()):
+                continue
+            tall = max(.4, 1.6 * (u.get("scale") or 1))
+            p = {**head, "y": head["y"] - tall / 2 + .05}
+            old = self.people.get(u["id"])
+            there.add(u["id"])
+            q = {**xyz(0, 0, 0), "w": 1}
+            if not old or math.dist(old[1].values(), p.values()) > 2:  # new, or jumped
+                if old:
+                    self.newton.take(old[0])
+                self.people[u["id"]] = self.newton.put("tin", (.2 * tall / 1.6, tall), WEIGHT, p, q, .1, .4), p, now  # and no mass of 0: what stands still by nature pushes nothing
+            elif math.dist(old[1].values(), p.values()) > .003:
+                self.newton.move(old[0], p, q)
+                v = {k: (p[k] - old[1][k]) / max(.01, now - old[2]) for k in "xyz"}
+                self.newton.speed(old[0], {k: max(-6, min(6, x)) for k, x in v.items()})
+                self.people[u["id"]] = old[0], p, now
+                self.touched = now
+            else:
+                self.newton.move(old[0], old[1], q)
+                self.newton.speed(old[0], xyz(0, 0, 0))
+                self.people[u["id"]] = old[0], old[1], now
+        for i in set(self.people) - there:
+            self.newton.take(self.people.pop(i)[0])
+
+    def clatter(self, hits):
+        """The loudest knocks of this moment, as orders for the world."""
+        now, ops, done = time.monotonic(), [], 0
+        for a, b, fast, at in sorted(hits, key=lambda h: -h[2]):
+            for i in (a, b):
+                t = self.things.get(i)
+                if not t or now - self.quiet.get(i, 0) < .09 or done >= 3:
+                    continue
+                self.quiet[i] = now
+                s, k = STUFF[t.stuff][2], self.turn_of % SHOTS
+                self.turn_of += 1
+                done += 1
+                ops += [{"tool": "update_slot", "args": {"id": self.ids[f"at_{s}{k}"], "position": at}}, {"tool": "set_member", "args": {"id": self.ids[f"out_{s}{k}"], "member": "Volume", "value": round(.06 + .6 * min(1, (fast / LOUD) ** 1.3), 3), "undoable": False}},
+                        {"tool": "set_member", "args": {"id": self.ids[f"play_{s}{k}"], "member": "Speed", "value": round(random.uniform(.88, 1.14) * (.75 if max(t.size) > .5 else 1), 3), "undoable": False}},
+                        {"tool": "call_method", "args": {"target": self.ids[f"play_{s}{k}"], "method": "Play", "args": []}}]
+        return ops
+
+    def look(self, dt):
+        """One picture. Returns whether anything is moving."""
+        g = self.strength()
+        if g != self.heavy:
+            self.heavy = g
+            self.newton.gravity(g)
+        self.newton.step(dt)
+        ops, busy = [], False
+        for twin, (p, q, fast, asleep) in self.newton.read().items():
+            t = self.things.get(twin)
+            if not t or t.held:
+                busy |= bool(t)
+                continue
+            before, t.p, t.q = t.p, p, q
+            if p["y"] < t.home["y"] - LOST:  # over the edge of the world
+                p, q = {**t.home, "y": t.home["y"] + .3}, {**xyz(0, 0, 0), "w": 1}
+                t.p, t.q = p, q
+                self.newton.move(twin, p, q)
+                self.newton.speed(twin, xyz(0, 0, 0))
+            if not asleep:
+                busy = True
+                self.spread(p, {k: (p[k] - before[k]) / max(dt, .01) for k in "xyz"})
+            old = t.shown
+            if math.dist(old[0].values(), p.values()) > .0008 or 1 - abs(sum(old[1][k] * q[k] for k in "xyzw")) > 2e-6:
+                t.shown = p, q
+                ops.append({"tool": "update_slot", "args": {"id": t.slot, "position": p, "rotation": q}})
+        ops += self.clatter(self.newton.hits())
+        out = self.batch([{"tool": "get_slot", "args": {"id": self.root, "depth": 1}}] + ops)
+        if out[0] is None:
+            raise KeyError("her things are gone")
+        self.hands(out[0]["children"])
+        return busy
+
+    def run(self):
+        mine, last, met = self.newton, time.monotonic(), 0
+        while not self.closed:
+            now = time.monotonic()
+            dt, last = min(.05, now - last), now
+            try:
+                with self.gate:
+                    if self.newton is not mine:
+                        return
+                    if now - met > .05:
+                        met = now
+                        self.crowd()
+                    busy = self.look(dt)
+                    if not self.things or now - self.touched > LONELY:
+                        self.clear()
+                        return
+            except Exception as e:
+                if getattr(self.w, "lost", None):
+                    return
+                trouble("физика:", e, 300)
+                if isinstance(e, KeyError) and "gone" in str(e):
+                    self.clear()
+                    return
+                busy = False
+            time.sleep(max(.002, (FRAME if busy or self.people else IDLE) - (time.monotonic() - now)))
