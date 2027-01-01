@@ -72,7 +72,13 @@ with contextlib.redirect_stdout(out):
     # F4, the page of commands
     go("Команды"); desk.at = 0; desk.press("send"); assert desk.line.text == "/команды"; desk.write("/команды"); assert len(desk.rows) > 15 and "/усни" not in desk.said; desk.press("escape"); assert desk.commands()
     desk.press("send"); desk.write("/настройка болтовня 30"); assert now() == 30 and "30 мин" in desk.said
-    # «да» after the question, and guests
-    who = lambda host: live.Who("K", "U-k", host); did = []; L.answers = lambda *a: False; L.isk.limits = types.SimpleNamespace(left=lambda w: False); L.isk.stories = types.SimpleNamespace(inside=lambda *a: False)
+    # the lists of faces and catchwords: Insert and Delete, twice
+    import catchwords, smiley
+    for mod, line, name in ((smiley, ">:3 задумала шалость", ">:3"), (catchwords, "Пик-пик  радость", "Пик-пик")):
+        mod.begin(a, "ru"); f = a / mod.NAME; title = next(t for g, x, t, h in papers.Papers(a).shelf() if x == f); go(title); n = len(desk.rows); assert "Insert добавить" in desk.hint() and "Delete удалить" in desk.hint()
+        desk.press("insert"); desk.write(line); assert name in mod.parsed(f.read_text()) and len(desk.rows) == n + 1, desk.said
+        desk.at = next(i for i, r in enumerate(desk.rows) if name in r.text); desk.press("delete"); assert name in mod.parsed(f.read_text()); desk.press("delete"); assert name not in mod.parsed(f.read_text()) and len(desk.rows) == n, desk.said
+        desk.press("undo"); assert name in mod.parsed(f.read_text()), desk.said
+        desk.press("insert"); desk.write("  "); assert len(desk.rows) == n + 1
 for l in D.SAYS.values(): assert l.keys() == D.SAYS["ru"].keys()
 print("ok")

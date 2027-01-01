@@ -4,7 +4,7 @@ Papers finds, reads and changes; Desk is where one stands and what the keys do. 
 Every change is made by her own main thread between two answers (see live.py), and only if she has not changed the same thing meanwhile. Ctrl+Z takes back what was done since F4 was first pressed; no copies are kept on the disk, because they would survive "forget me"."""
 import datetime, json, os, pathlib, re, shutil, subprocess, tempfile
 
-import character, circle, console, dials, dnd, features, ham, models, red, rights, steps, typed, wakes
+import catchwords, character, circle, console, dials, dnd, features, ham, models, red, rights, smiley, steps, typed, wakes
 
 HERE = pathlib.Path(__file__).resolve().parent
 SHELF = {  # what stands under which heading. {}: ru or en, whichever she speaks
@@ -518,6 +518,23 @@ class Desk:
         """Whether one stands before the commands of the console."""
         return bool(self.trail) and self.trail[-1][2] == ("commands",)
 
+    def phrases(self):
+        """"phrases" or "faces" before a list of catchwords or smileys: there Insert adds and Delete takes away. Or None."""
+        return {catchwords.NAME: "phrases", smiley.NAME: "faces"}.get(self.trail[-1][1].name) if self.trail and not self.trail[-1][2] else None
+
+    def phrase(self, words, took=None):
+        """Changes such a list by what would stand behind its command; Ctrl+Z turns it back."""
+        file, which = self.trail[-1][1], self.phrases()
+        def job():
+            before = file.read_text(encoding="utf-8")
+            if took and before.splitlines()[took[0] - 1:took[0]] != [took[1]]:
+                raise Refused("список за это время изменился, посмотри ещё раз")
+            said = dials.phrases(file.parent, which, words)
+            if (after := file.read_text(encoding="utf-8")) != before:
+                self.papers.done.append((file, before, after))
+            return said
+        self.do(job)
+
     def dial(self, key, value):
         """One of her dials; Ctrl+Z turns it back. value(): what it shall be, asked when her main thread has time."""
         def job():
@@ -771,6 +788,9 @@ class Desk:
 
     def write(self, text):
         """Enter, after typing."""
+        if self.adding and self.phrases():
+            self.line = None
+            return self.phrase("+ " + text.strip()) if text.strip() else None
         if self.adding:
             self.line = None
             return self.do(lambda f=self.trail[-1][1], p=self.trail[-1][2], n=self.note(text): self.papers.put(f, p, MISSING, n) or "добавлено") if text else None
@@ -819,6 +839,13 @@ class Desk:
 
     def delete(self, r):
         those = self.erased()
+        if self.phrases() and r and r.line:
+            if self.sure != (self.at, r.text):
+                self.sure, self.said = (self.at, r.text), "Удалить эту строку? Нажми Delete ещё раз"
+                return
+            self.sure = None
+            mod = catchwords if self.phrases() == "phrases" else smiley
+            return self.phrase("- " + next(iter(mod.parsed(r.text)), r.text), (r.line, r.text))
         if those is None or not r or r.path is None or not self.trail and not inside(r.path):
             self.said = "удалить можно только запись из списка"
         elif self.sure != (self.at, r.path):
@@ -838,6 +865,8 @@ class Desk:
         return self.rows if self.trail[-1][1].name == "stories.json" and self.trail[-1][2][-1:] == ("heroes",) else self.list_()
 
     def may_add(self):
+        if self.phrases():
+            return True
         those = self.list_()
         if those is None or self.trail[-1][1].suffix == ".jsonl":
             return False
@@ -882,7 +911,7 @@ class Desk:
         r, md = self.here(), bool(self.trail) and self.trail[-1][1].suffix in TEXTS
         those = self.erased()
         return " · ".join(filter(None, ("↑↓ выбрать", "Enter " + ("открыть" if r.go else "открыть в редакторе" if md else "выбрать" if self.models() else "набрать" if self.commands() else "переключить" if isinstance(r.value, bool) or self.skills() else "исправить") if r else "", "+ − здоровье" if (n := self.number(r)) and not self.trail else "+ − изменить" if n or r and self.dials() else "", "Esc назад" if self.trail else "Esc закрыть",
-                                       "Space картинка" if self.trail and self.trail[-1][1].suffix == ".jsonl" else "Insert добавить" if self.may_add() else "", "Delete удалить" if those and (not self.trail or self.trail[-1][1].suffix != ".jsonl") else "", "Tab другая половинка" if len(self.all) > 1 else "", "Ctrl+Z вернуть" if self.papers.done else "")))
+                                       "Space картинка" if self.trail and self.trail[-1][1].suffix == ".jsonl" else "Insert добавить" if self.may_add() else "", "Delete удалить" if self.phrases() and r or those and (not self.trail or self.trail[-1][1].suffix != ".jsonl") else "", "Tab другая половинка" if len(self.all) > 1 else "", "Ctrl+Z вернуть" if self.papers.done else "")))
 
 
 def show(file):

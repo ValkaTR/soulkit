@@ -2,6 +2,7 @@
 
 ## Not yet a version: on the way to 1.1
 
+- `papers.py`: Insert and Delete work in the lists of faces and catchwords.
 - `dials.py`: one list of all numbers and modes, from which words, voice, `/настройка` (`/setting`) and the page in F4 are made; the value stands in `config.json` of both selves and is read anew each time. What costs money asks for a "yes" in the world.
 - `commands.py`: one list of the console's commands; the host can give them in the chat, aloud («команда …», "command …") and in F4 as well. `/усни`, `/спи` are new names of `/спать`.
 - An exchange with another character carries `"kin"` in `talk.jsonl` and the logs, and nothing that learns from talk takes it up. `Life.near()` no longer takes another character with an account for a person, so none of them starts whispering to the other in an empty world.
