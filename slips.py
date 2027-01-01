@@ -5,9 +5,9 @@ odd() finds it, unless somebody has spoken of such languages. A small mind then 
 note() tells the character about it, so that it can own up to it and explain it. Both languages are here."""
 import re
 
-SIGN = re.compile(r"[\u1100-\u11ff\u2e80-\u2fdf\u3005-\u3007\u3021-\u30ff\u3105-\u318f\u31a0-\u31ff\u3400-\u4dbf\u4e00-\u9fff\ua960-\ua97f\uac00-\ud7ff\uf900-\ufaff\U00020000-\U0003ffff]")
+SIGN = re.compile(r"[\u0e01-\u0e3a\u0e40-\u0e4e\u0900-\u097f\u1100-\u11ff\u2e80-\u2fdf\u3005-\u3007\u3021-\u30ff\u3105-\u318f\u31a0-\u31ff\u3400-\u4dbf\u4e00-\u9fff\ua960-\ua97f\uac00-\ud7ff\uf900-\ufaff\U00020000-\U0003ffff]")
 RUN = re.compile(r"[ \t]*" + SIGN.pattern + r"(?:[\u3000-\u303f\uff00-\uffef]|" + SIGN.pattern + ")*")
-OF_THEM = re.compile(r"кита[йе]|япон|коре[йея]|тайван|иероглиф|кандзи|кана\b|хираган|катакан|хангыл|аниме|\bchin(?:a|ese)\b|japan|korea|taiwan|mandarin|cantonese|kanji|hanzi|kana\b|hiragana|katakana|hangul|\banime\b", re.I)
+OF_THEM = re.compile(r"кита[йе]|тайск|таиланд|хинди|инди[йя]|\bthai|\bhindi|\bindia|япон|коре[йея]|тайван|иероглиф|кандзи|кана\b|хираган|катакан|хангыл|аниме|\bchin(?:a|ese)\b|japan|korea|taiwan|mandarin|cantonese|kanji|hanzi|kana\b|hiragana|katakana|hangul|\banime\b", re.I)
 ASKS = re.compile(r"иероглиф|китайск\w*|кракозябр|закорючк|не по-русски|(?:странн|непонятн|чуж|незнаком)\w+ (?:символ|букв|знак|слов|язык)|\bchinese\b|hieroglyph|gibberish|(?:strange|weird|odd|foreign|unknown) (?:symbol|character|letter|sign|word|language)", re.I)
 NOTE = {
     "ru": ("\nО твоих оговорках: иногда в твой ответ проскакивает слово китайскими иероглифами.{said} Это ошибка, а не шутка, не чужие слова и не взлом. Почему так бывает: твой ум это языковая модель{model}. Она училась на текстах многих языков{much}, а ответ складывает кусочек за кусочком и каждый раз берёт самый подходящий по смыслу. "

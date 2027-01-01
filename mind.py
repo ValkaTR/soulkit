@@ -7,7 +7,7 @@
 In the chat: /mind ollama, /mind claude, /bye (writes a diary entry).
 """
 import argparse, contextlib, datetime, itertools, json, math, os, pathlib, re, sys, threading, time, types, urllib.error, urllib.request
-import catchwords, often, tender, smiley, models, notebook, paint, typeface, afk, album, around, beliefs, board, calculator, care, chance, character, chat, chronicle, circle, claims, console, dictionary, facts, features, forget, formula, friends, gaze, growth, guards, guide, gulp, ham, healing, letters, limits, looks, manly, master, memes, mistakes, newname, owner, people, photo, places, plot, remember, reminders, roam, rows, state, stories, sulk, teacher, things, tone, wakes, watch, web, wiki, wisdom, renew, slips, soundlab, steps
+import catchwords, often, hearts, tender, smiley, models, notebook, paint, typeface, afk, album, around, beliefs, board, calculator, care, chance, character, chat, chronicle, circle, claims, console, dictionary, facts, features, forget, formula, friends, gaze, growth, guards, guide, gulp, ham, healing, letters, limits, looks, manly, master, memes, mistakes, newname, owner, people, photo, places, plot, remember, reminders, roam, rows, state, stories, sulk, teacher, things, tone, wakes, watch, web, wiki, wisdom, renew, slips, soundlab, steps
 from trouble import trouble
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -329,6 +329,7 @@ class Soul:
         self.state, self.fulfilled = state.State(self.home), []
         self.in_confidence = False  # whether she is about to say something that was asked for in confidence
         self.radio = ham.Radio(self.home, lambda key: self.people.callsign(key), self.me.get("callsign", ""), self.me.get("callsign_note", ""))
+        self.hearts = hearts.Hearts()  # who loves in vain, or is followed
         self.tender = tender.Tender()  # who is sad just now
         self.grave, self.alerted = False, {}  # somebody does not want to live, see care.py; when the host was told about whom
         self.sums = []  # what the calculator said for the present answer
@@ -1066,9 +1067,10 @@ class Soul:
         if not story and not care_:
             self.chalk(self.people.key(who), secret)
         tongue_ = "en" if pathlib.Path(self.home).name.endswith("_en") else "ru"
-        gentle = not story and not self.duet and who is not None and self.tender.hears(self.people.key(who), plain, care_ > care.NONE)  # see tender.py
+        lovelorn = hearts.card(self.hearts.hears(self.people.key(who), plain), tongue_) if not story and not grave and not self.duet and who is not None else ""  # see hearts.py
+        gentle = not story and not self.duet and who is not None and self.tender.hears(self.people.key(who), plain, care_ > care.NONE or bool(lovelorn))  # see tender.py
         has = self.can("smileys") and bool(smiley.faces(self.home)), bool(catchwords.load(self.home))
-        manner = "" if grave or story or care_ else often.SAYS[tongue_]["all"].format(tender.HINT[tongue_]) if gentle else "" if judged else often.hint(self.home, tongue_, *has)
+        manner = often.SAYS[tongue_]["all"].format(lovelorn.rstrip(".")) if lovelorn else "" if grave or story or care_ else often.SAYS[tongue_]["all"].format(tender.HINT[tongue_]) if gentle else "" if judged else often.hint(self.home, tongue_, *has)
         bare = often.Without(gentle or often.bans(manner, tongue_))
         meek = tender.Plainly(gentle, catchwords.load(self.home), tongue_)
         self.sums = []

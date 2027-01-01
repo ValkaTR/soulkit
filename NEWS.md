@@ -2,6 +2,7 @@
 
 In short, for whoever has just updated and wonders why. The character reads this too: ask "what's new?". The newest stands first; details are in [CHANGELOG.md](CHANGELOG.md).
 
+- The characters can talk with somebody who is followed by a person in love, and with the one who is in love and follows: calm first, then one clear step. They talk people out of a false accusation, and believe those who really were molested.
 - When somebody is in grief, pain or fear, the character does without catchwords, faces, meows, chirps, laughter and news for a while, and does not walk away. Laugh, say that it is better or ask for a meow, and all is as usual again.
 - You decide how often the character puts a face or says a catchword: "use smileys less often", "use catchwords more often", `/smileys never`, or F4. Otherwise it decides for itself, as before.
 - Faces and catchwords can be added in the menu: in F4 open their list, Insert adds, Delete (twice) takes away, Ctrl+Z brings back.

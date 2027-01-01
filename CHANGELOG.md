@@ -2,6 +2,7 @@
 
 ## Not yet a version: on the way to 1.1
 
+- `hearts.py`: words decide who speaks, the one who is followed or the one who follows, and the mind gets advice behind the words of the person. `care.py` also looks at "without him I need nothing".
 - `tender.py`: words decide whether somebody is sad; for the next messages of that person the mind gets a hint, and the program takes animal sounds, catchwords and faces out of the answer. Nothing of it is stored.
 - `often.py`: how often faces and catchwords come (`faces_often`, `catchwords_often` in `config.json`: own, never, rarely, sometimes, often, always). A dice for each answer, told to the mind behind the words of the person; where no face is wanted, the program takes it out.
 - `papers.py`: Insert and Delete work in the lists of faces and catchwords.
