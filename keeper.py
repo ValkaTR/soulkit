@@ -38,6 +38,7 @@ WARNING = 120        # seconds between the warning and the restart
 BACK = 900           # so long after a restart he still goes back to the host he was visiting
 NAKED, COMES = 25, 300  # seconds without his body in a foreign world before he gets a new one; so long after «приходи ко мне» he still goes to the host once he is there
 STRAY = 30  # seconds in the empty world «Local» after which he goes home, see Keeper.found()
+AFTER = 10           # seconds: the host has left a foreign world and stands in his home: so soon he follows
 SETTLES = 20         # seconds with his body there, so that his mind can come in first
 YOUNG = 2            # hours: before that no restart because of its size
 LOW_MB = 1500        # so little free memory cannot wait
@@ -376,7 +377,7 @@ class Keeper(threading.Thread):
     def beside(self, user):
         """Whether this person stands in the very world he is in."""
         world = (self.ask("session_info") or {}).get("focusedWorld")
-        return bool(world) and any(u.get("id") == user and u.get("rootSlot") for u in (self.ask("users", world=world) or {}).get("users", ()))
+        return bool(world) and any(u.get("id") == user and u.get("present", True) and u.get("rootSlot") for u in (self.ask("users", world=world) or {}).get("users", ()))
 
     def with_host(self):
         """Whether the host stands in the world he is in, and looks at no other."""
@@ -651,18 +652,27 @@ class Keeper(threading.Thread):
         w = next((w for w in info.get("worlds") or () if w["name"] == front), {})
         self.away = bool(w) and not w.get("isAuthority") and front not in caretaker.NOT_HIS
         whose = {self.host, self.state.get("friend")} - {None, ""}
-        if not self.away or any(u.get("id") in whose for u in (self.ask("users", world=front) or {}).get("users", ())) or self.entertained(STAYS):
+        there = lambda world: {u.get("id") for u in (self.ask("users", world=world) or {}).get("users", ()) if u.get("present", True)}  # whoever has gone on to another world stays in the list of this one, as long as it is open behind it
+        with_him = self.away and whose & there(front)
+        if not self.away or with_him or self.entertained(STAYS):
             self.lonely = None
+            if not self.away:
+                self.came = None
+            elif with_him:
+                self.came = self.came or self.host in with_him
             if self.away and now - self.state.get("back", 0) > 60:
                 self.keep(back=now)
             self.arrive(now, front)
             return
         self.lonely = self.lonely or now
-        if now - self.lonely > SILENT and self.chat and (home := self.chat.home()):
-            self.lonely = None
-            self.say("в этом мире со мной больше никого, иду домой")
+        home = self.chat and self.chat.home()
+        if home and (now - self.lonely > SILENT or self.came and now - self.lonely >= AFTER and self.host in there(home)):
+            self.say("хост уже у меня дома, иду за ним" if self.came and now - self.lonely <= SILENT else "в этом мире со мной больше никого, иду домой")
+            self.lonely = self.came = None
             self.keep(back=0, friend="")
             self.ask("contact_leave", world=home)
+
+    came = None  # whether the host has been with him in the world where he is a guest
 
     stray = None  # since when he stands in the empty world «Local»
 

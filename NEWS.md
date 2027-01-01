@@ -2,6 +2,7 @@
 
 In short, for whoever has just updated and wonders why. The character reads this too: ask "what's new?". The newest stands first; details are in [CHANGELOG.md](CHANGELOG.md).
 
+- A character with an account of its own no longer stays behind in a foreign world that the host has left without closing it: it goes home, and if the host is there already, within ten seconds.
 - Real physics for things! "Set up some cans", "build a pyramid", "set up dominoes", "give me a ball": take them, throw them, walk into them; they fall, roll and clatter, and the gravity of the moon works on them too. "Clear the cans" takes it all away. Newton Dynamics 4 does the sums; the first time the engine is built by itself, in about a minute (git, cmake and a C++ compiler are needed).
 - The pedestal is solid stone now: nobody walks through it, and one can go up its stairs and stand on top.
 - `./reactions.sh` shows how you took the answers of the character: where you corrected it, were puzzled, praised it. It counts past days too, from the logs on your computer, and writes down nothing new.

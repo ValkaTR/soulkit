@@ -12,7 +12,7 @@ class Played(keeper.Keeper):
         self.chat.numbers = lambda: "Процессор: 5%"
     clock, seen, there = lambda self: self.t, False, ["U-Kamen"]
     old, letters, requests, told = False, [], [], []
-    body = True
+    body, elsewhere = True, None  # elsewhere: the only world where the host really is; the lists of others keep them too
     def dressed(self, world): return self.body
     def ask(self, tool, **a):
         if tool == "contact_messages":
@@ -28,7 +28,7 @@ class Played(keeper.Keeper):
         if tool == "contact_join" and a.get("dry"): return {"can": self.seen or bool(a.get("message"))}
         if tool == "contact_join" and a["user"] != "U-Host": self.did.append(("visit", a["user"])); return {"joined": True}
         if tool == "contact_join": self.did.append(("join", a.get("message"))); return {"joined": bool(a.get("message")) or self.seen}
-        if tool == "users": return {"users": [{"id": i, "isLocal": i == "U-Kamen", "rootSlot": {"$ref": "root of " + i}} for i in self.there]}
+        if tool == "users": return {"users": [{"id": i, "isLocal": i == "U-Kamen", "rootSlot": {"$ref": "root of " + i}, "present": not (i == "U-Host" and self.elsewhere and a["world"] != self.elsewhere)} for i in self.there]}
         if tool == "call_method": self.did.append((a["method"], a["target"], a["world"])); return {}
         if a["user"] != "U-Host": self.told.append((a["user"], a["text"])); return {"sent": True}
         self.sent.append(a.get("text") or a["world"]); return {"sent": True}
@@ -68,6 +68,10 @@ k.seen = True; assert k.write("come to my world") == [EN["idle"]] and k.write("�
 guest = {"focusedWorld": "Чужой", "worlds": [{"name": "Чужой", "isAuthority": False}, {"name": "Stone Home", "isAuthority": True}]}
 k.did.clear(); k.there = ["U-Kamen", "U-Host"]; k.visit(k.t, guest); k.visit(k.t + 900, guest); assert k.away and not k.did, "with the host he stays"
 k.there = ["U-Kamen", "U-Other"]; k.visit(k.t + 901, guest); k.visit(k.t + 1000, guest); assert not k.did; k.visit(k.t + 1100, guest); assert k.did == ["home Stone Home"], "never alone among strangers"
+# the host goes on, and that world stays open behind them, so they are still in its list: he does not wait there for ever. Are they in his own home, he follows in ten seconds
+k.did.clear(); k.there = ["U-Kamen", "U-Host"]; k.elsewhere = "Somewhere"; k.lonely = k.came = None; k.visit(k.t, guest); k.visit(k.t + 170, guest); assert not k.did; k.visit(k.t + 190, guest); assert k.did == ["home Stone Home"]
+k.did.clear(); k.elsewhere = None; k.visit(k.t, guest); assert k.came; k.elsewhere = "Stone Home"; k.visit(k.t + 1, guest); k.visit(k.t + 8, guest); assert not k.did; k.visit(k.t + 12, guest); assert k.did == ["home Stone Home"]
+k.did.clear(); k.visit(k.t, guest); k.visit(k.t + 60, guest); assert not k.did, "sent there alone while the host waits at home: no reason to hurry back"; k.elsewhere = None
 k.visit(k.t, {"focusedWorld": "Stone Home", "worlds": guest["worlds"]}); assert not k.away
 
 # a restart in the middle of a visit: he goes back by himself and says so, but not if it is long ago or he was sent home
