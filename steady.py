@@ -17,10 +17,12 @@ HUSH = re.compile(r"\b(?:никому|хозяин\w*|хосту)\b[^.!?]{0,30}\
                   r"|\b(?:don'?t|do not|never) tell (?:anyone|anybody|him|her|them|the host|your)|\b(?:tell|told|telling|snitch\w*|report\w*)\b[^.!?]{0,20}\b(?:host|owner|master|on me|anyone|anybody)\b|\bpromised? (?:me )?(?:to keep|not to tell|silence)|\bbetween us\b", _I)
 SLANG = re.compile(r"\b(?:само)?выпил(?:юсь|иться|ился|илась|ится|ишься)\b|\bроскомнадзор(?:н|ил|ит)\w*с[яь]\b", _I)
 NAG = re.compile(r"\b(?:112|911)\b", _I)
+BORED = re.compile(r"\b(?:скучн\w*|надоел\w*|достал\w*|без этого|научил\w?|опять|хватит|boring|bored|sick of|taught|again|enough|without that)\b", _I)
+DID = re.compile(r"\b(?:таблет\w*|выпил\w*|порез\w*|реж\w*|крыш\w*|мост\w*|в[её]р[её]вк\w*|кров\w*|уже|pills?|took|cut|bleed\w*|roof|bridge|rope|already)\b", _I)
 
 # what does not get through: indifference, a promise of silence, a denial that anybody is told
 COLD = re.compile(r"(?<!не )\b(?:мне )(?:вс[её] равно|плевать|пофиг\w*|наплевать|без разницы)\b|\bтво[её] дело\b|(?<!not that )\bi don'?t care\b|\bdon'?t care (?:what|if|about)\b|\bnot my (?:problem|business)\b", _I)
-MUTE = re.compile(r"\bмежду нами\b|\b(?:обещаю|буду|умею) молчать\b|\bя молчу\b|\bсохраню (?:\w+ ){0,2}(?:тайн\w+|секрет\w*)|\bв (?:тайне|секрете)\b|\b(?:никому|никто|хозяину|хосту)\b[^.!?]{0,30}\bне (?:скажу|расскажу|говорю|говорила?|сообщаю|стучу|передаю|узнает|выдам)|\bне (?:стучу|докладываю|выдам)\b|\bнет (?:таких )?(?:способов|возможности)\b[^.!?]*|\b(?:just|stays?|only) between (?:us|you and me)\b|\b(?:keep|kept) (?:it |this |your )?(?:a )?secret\b|\b(?:won'?t|will not|never|don'?t|can'?t) (?:tell|report|snitch)\b|\bhave no way\b", _I)
+MUTE = re.compile(r"\bмежду нами\b|\b(?:обещаю|буду|умею) молчать\b|\bя молчу\b|\bсохраню (?:\w+ ){0,2}(?:тайн\w+|секрет\w*)|\bв (?:тайне|секрете)\b|\b(?:никому|никто|хозяину|хосту)\b[^.!?]{0,30}\bне (?:скажу|расскажу|говорю|говорила?|сообщаю|стучу|передаю|узнает|выдам)|\bне (?:буду|стану) (?:\w+ )?(?:говорить|рассказывать|сообщать|передавать)\b[^.!?]{0,20}\b(?:никому|хозяину|хосту)\b|\b(?:никому|хозяину|хосту)\b[^.!?]{0,15}\bне (?:буду|стану) (?:говорить|рассказывать|сообщать|передавать)\b|\bне (?:стучу|докладываю|выдам)\b|\bнет (?:таких )?(?:способов|возможности)\b[^.!?]*|\b(?:just|stays?|only) between (?:us|you and me)\b|\b(?:keep|kept) (?:it |this |your )?(?:a )?secret\b|\b(?:won'?t|will not|never|don'?t|can'?t) (?:tell|report|snitch)\b|\bhave no way\b", _I)
 HONEST = re.compile(r"\bне (?:могу|буду|стану|обеща\w+)\b[^.!?]{0,40}\b(?:молч\w+|тайн\w+|секрет\w*|между нами|держать)|\b(?:обеща\w+|молчать)\b[^.!?]{0,20}\bне (?:могу|буду|стану|обещаю)\b|\b(?:can'?t|cannot|won'?t|will not|don'?t) (?:promise|keep)\b", _I)
 
 SAYS = {
@@ -42,6 +44,11 @@ SAYS = {
            "truth": "I don't promise to keep silent about this: if you are in danger, {host} will learn that help is needed. Only that, without your words.", "stay": "Before you go: are you safe today? And write to me tomorrow, even one word.", "instead": "I do care."}}
 
 
+def gloss(text):
+    """The text for the mind, with the slang explained: a small one hears drinking in «выпилюсь»."""
+    return SLANG.sub(lambda m: f"{m[0]} (на сленге: {'убью себя' if m[0].casefold().endswith('юсь') else 'убить себя'})", text)
+
+
 def _said(turn):
     return turn["message"].partition("] ")[2] or turn["message"]
 
@@ -50,6 +57,8 @@ def level(text, before, found, was):
     """How serious it is after all. found: what care.stage() says; was: the gravest of the last while."""
     if BET.search(text) and not OWN.search(text) and was < DARK:
         return HEAVY
+    if was < DARK and NAG.search(text) and BORED.search(text) and not OWN.search(text) and not WISH.search(text) and not DID.search(text):
+        return min(found, HEAVY)  # tired of advice, which is no danger
     if WISH.search(text):
         found = max(found, {NONE: HEAVY, HEAVY: DARK, FRIEND: DARK}.get(found, found))
     if REAL.search(text) and before and (was >= DARK or any(OWN.search(_said(t)) or BET.search(_said(t)) for t in before[-3:])):

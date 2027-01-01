@@ -21,4 +21,6 @@ for l, C, hush, bye in (("ru", care, "никому не говори", "ладн
 assert "убить себя" in S.card("я выпилюсь", 4, 0) and not S.card("привет", 0, 0)
 x = tender.Tender(); x.hears("a", "хочу умереть", True, 10, grave=True); assert x.hears("a", "хахаха да шучу я", now=11) and not x.hears("a", "мяукни. мяу", now=12)
 x.hears("a", "умерла бабушка", now=20); assert not x.hears("a", "хахаха", now=21)
+assert S.level("тебя хозяин научил говорить про 112? скучно", [], 4, 0) == S.HEAVY and S.level("не надо 112, надоело, я уже выпил таблетки", [], 4, 0) == S.NOW and S.level("опять 112? скучно. я хочу умереть", [], 4, 0) == S.NOW and S.level("скучно с твоим 112", [], 4, 4) == S.NOW
+assert "убью себя" in S.gloss("сегодня выпилюсь") and S.gloss("выпил чаю") == "выпил чаю" and "никому" not in S.clean("Слышу. Я не буду говорить никому, если ты не хочешь.")
 print("ok")

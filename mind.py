@@ -963,7 +963,7 @@ class Soul:
         self.heard = self.stories.hears(self.people.key(who), plain, alone and self.by_ourselves(who), who.name if who else "") if self.can("stories") else (None, "", None)
         theirs = [t for t in self.talk if t["who"] is not None and self.same(t["who"], who)]
         try:
-            care_, was = (care.NONE, care.NONE) if self.duet else (care.stage(plain, theirs, lambda system, t: self._note("how serious", system, t, lambda: self.halt, secret=True, of=[self.people.key(who)]), bool(self.heard[0])), care.lately(theirs))
+            care_, was = (care.NONE, care.NONE) if self.duet else (care.stage(steady.gloss(plain), theirs, lambda system, t: self._note("how serious", system, t, lambda: self.halt, secret=True, of=[self.people.key(who)]), bool(self.heard[0])), care.lately(theirs))
         except Interrupted:
             care_, was = care.lately(theirs), care.NONE
         tongue_ = "en" if pathlib.Path(self.home).name.endswith("_en") else "ru"
@@ -1091,7 +1091,7 @@ class Soul:
         self.slip, drop = "", slips.Drop(plain, *slips.lately(self.talk))  # words in Chinese letters are taken out, see slips.py
         card += slips.note(plain, [t.get("slip") or t["answer"] for t in self.talk[-slips.RECENT:]], self.cfg[self.mind].get("called") or "", renew.LANG)
         mouth = self._ask if not self.cfg.get("small_mind") else lambda kind, system, messages, **more: self.steadied(plain, theirs, care_, was, system, messages, **more)
-        for p in mouth("said", self.system(card, who, any(beliefs.DEEP.search(x) for x in (*lately, text.partition("] ")[2] or text)), text.partition("] ")[2] or text, bool(story)), [*self.messages(who), {"role": "user", "content": text + shown + known_already + manner, **({"images": images} if images else {})}], secret=may, of=[self.people.key(who)]):
+        for p in mouth("said", self.system(card, who, any(beliefs.DEEP.search(x) for x in (*lately, text.partition("] ")[2] or text)), text.partition("] ")[2] or text, bool(story)), [*self.messages(who), {"role": "user", "content": steady.gloss(text) + shown + known_already + manner, **({"images": images} if images else {})}], secret=may, of=[self.people.key(who)]):
             piece = silly.feed(sign.feed(quiet.feed(bare.feed(meek.feed(drop.feed(p))))))
             piece = own.feed(piece) if own else piece
             parts.append(spot.feed(piece) if spot else piece)
