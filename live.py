@@ -7,7 +7,7 @@ Without Resonite (with the McpLink mod), or with --console, she lives in the ter
 She can only chat: nothing said to her is ever run as a command.
 """
 import argparse, contextlib, datetime, json, math, os, pathlib, queue, random, re, signal, subprocess, sys, threading, time, traceback, types, urllib.error, urllib.request
-import afk, hues, notebook, paint, typeface, album, around, avatar, bedside, blank, board, body, calculator, care, caretaker, character, chat, circle, compass, console, contact, crowd, epic, errand, eyes, facts, flash, font, forget, formula, friends, gaze, gear, grim, growth, hands, hologram, homeworld, keeper, letters, level, lids, listen, master, messenger, metrics, mind, mini, models, mouth, musicbox, names, orders, outfit, pages, panels, places, rights, roam, curious, service, papers, people, plate, plot, power, relief, reminders, renew, settings, showing, slips, soundlab, steps, sulk, teacher, teleport, things, together, tongue, trail, translator, turntable, wakes, wiki, junk, presence
+import afk, hues, notebook, paint, typeface, album, around, avatar, bedside, blank, board, body, calculator, care, caretaker, character, chat, circle, compass, console, contact, crowd, epic, errand, eyes, facts, flash, font, forget, formula, friends, gaze, gear, grim, growth, hands, hologram, homeworld, keeper, letters, level, lids, listen, master, messenger, metrics, mind, mini, models, mouth, musicbox, names, orders, outfit, pages, panels, places, rights, roam, curious, service, papers, people, plate, plot, power, relief, reminders, renew, settings, showing, slips, soundlab, steps, spinner, sulk, teacher, teleport, things, together, tongue, trail, translator, turntable, wakes, wiki, junk, presence
 from trouble import trouble
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -591,6 +591,10 @@ def build(w, real=True, ears=False, dish=False, lang=None, chatty=True, sees=Tru
     font.build(add, "answer")
     add("answer", "bubble", "FrooxEngine.UIX.Text", Font="@fonts", Content="...", Color=col("050505"), Size=float(font.SIZE), HorizontalAlign="Left", VerticalAlign="Top", HorizontalAutoSize=False, VerticalAutoSize=False)
     rim("hole")
+    rect("spin", "Waiting", bubble, .55, .722, .945, .782)  # beside «Думаю...», see spinner.py
+    add("spin", "spin_g", "FrooxEngine.UIX.GraphicChunkRoot")
+    add("spin", "spin_f", "StaticFont")
+    add("spin", "spin_t", "FrooxEngine.UIX.Text", Font="@spin_f", Content="", Color=col("050505"), Size=52., HorizontalAlign="Right", VerticalAlign="Middle", HorizontalAutoSize=False, VerticalAutoSize=False)
     for sid, x0, x1, t, size in (("back", .03, .15, "◀", 56), ("number", .16, .35, "1/1", 50), (f"k{FIRST}", .36, .58, STARTS, 46), (f"k{HOLD}", .595, .83, HOLDS, 46), ("forth", .845, .97, "▶", 56)):
         rect(sid, {f"k{HOLD}": "Pause", f"k{FIRST}": "From the start"}.get(sid) or sid.capitalize(), bubble, x0, .015, x1, .085)
         text(f"{sid}_t", sid, t, col("fff2e0"), size)
@@ -702,7 +706,7 @@ def build(w, real=True, ears=False, dish=False, lang=None, chatty=True, sees=Tru
                                     for c, m in painted])
     if "error" in json.dumps(done).lower():
         print("materials:", json.dumps(done)[:600])
-    w.call("run_batch", ops=[{"tool": "update_slot", "args": {"id": ids[f"k{v}_v"], "active": False}} for v in PANEL if f"k{v}_v" in ids])
+    w.call("run_batch", ops=[{"tool": "update_slot", "args": {"id": ids[f"k{v}_v"], "active": False}} for v in PANEL if f"k{v}_v" in ids] + [{"tool": "update_slot", "args": {"id": ids["spin"], "active": False}}])
     if gauges:
         w.call("update_slot", id=ids["metrics"], active=False)
     if dish:  # until somebody presses «Тарелка»
@@ -902,13 +906,17 @@ class Life:
         if self.body:
             self.turn_to(Who("", None, True))
         self.pages, self.answering = pages.Pages(w, *(self.ids[k] for k in ("bubble", "number_t", "back_t", "forth_t", "close_t", "asked_t")),
-                                               window=[self.ids[k] for k in ("sheet_v", "sheet_rt", "words_rt")], voice=lambda: self.mouth.spot() if self.mouth and not self.mouth.dead else None), False
+                                               window=[self.ids[k] for k in ("sheet_v", "sheet_rt", "words_rt")], voice=lambda: self.mouth.spot() if self.mouth and not self.mouth.dead else None, spin=self.ids.get("spin")), False
         self.font = font.Font(pathlib.Path(self.selves.get("ru", isk).home) / "font.json")  # one for both her selves
         try:
             self.font.spare(w, self.ids)
             self.font.wear(w, self.ids)
         except Exception as e:  # then her answers are in the usual letters
             trouble("шрифт ответа:", e)
+        try:
+            spinner.build(w, self.ids, self.hearth(), player.MONO)
+        except Exception as e:  # then the seconds alone go on
+            trouble("крутилка:", e)
         if "tag_text" in self.ids and not real:
             try:
                 outfit.sign(w, self.ids["tag"], self.ids["tag_text"], self.flesh.tag, self.flesh.get("tag_colors"))
@@ -959,7 +967,7 @@ class Life:
         for mine in self.minds():
             mine.growth = self.growth
             mine.typeface = typeface.Typeface(self.font, lambda: self.font.wear(self.w, self.ids))
-            mine.paint = paint.Paint(home, lambda: (hues.paint(self.w), self.redraw()))
+            mine.paint = paint.Paint(home, lambda: (hues.paint(self.w), self.redraw()), lambda name: spinner.wear(self.w, name))
             mine.live, mine.others, mine.nearby, mine.builder, mine.apart = True, self.others_known, self.nearby, self.order if self.hands else None, self.apart
             mine.notebook.folder = min((x.home for x in self.minds()), key=lambda h: (not h.name.endswith("_ru"), h.name)) / "notebook"  # one for both her selves
             mine.show_picture = lambda e, under: self.gallery.show_with(e, under)
@@ -2661,6 +2669,13 @@ class Life:
         """Whose voices she may hear by herself: everybody's who is here and whom she serves."""
         return {u["id"]: (Who(u["name"]).name, u["isLocal"]) for u in self.w.call("users")["users"] if u.get("id") and self.person(u) and u.get("present", True) and not self.isk.limits.left(Who(u["name"], u["id"], u["isLocal"]))}
 
+    def ears_rest(self):
+        """The host has fallen asleep or gone away and forgot the voices: then she hears things only. They are switched on again by hand."""
+        if self.hearing == curious.ALL and (gone := self.absences.state(self.absences.host)) and (gone[0] in (afk.ASLEEP, afk.OFF) or gone[1] >= curious.FORGOTTEN):
+            self.hearing = curious.WORLD
+            self.hear_shown()
+            print(f"автослух: {character.HOST} {afk.said(gone)}, голоса больше не слушает, только мир", flush=True)
+
     def occupied(self):
         return self.asleep or self.hearing == curious.OFF or self.busy() or not self.events.empty() or bool(self.around and self.around.who)
 
@@ -2719,6 +2734,7 @@ class Life:
 
     def peek(self):
         """Nothing goes on, and somebody is near: she looks around or listens for no reason, or both, and says something if it is worth it."""
+        self.ears_rest()
         ears = self.hearing != curious.OFF and bool(self.spy)
         if not (self.gazing or ears) or self.isk.mind != "ollama":
             return

@@ -57,4 +57,19 @@ import numpy as np
 for k in hues.TEXTURES:  # side by side no seam: the jump over the edge is like any other
     a = hues.draw(k); assert a.shape == (hues.SIDE,) * 2 and 0 <= a.min() and a.max() <= 1
     for x in (a, a.T): inner = abs(np.diff(x, axis=0)).mean(1); assert abs(x[0] - x[-1]).mean() <= inner.max() * 1.05 + .01, k
+
+# --- the spinner beside «Думаю...»
+import spinner, pages
+assert set(spinner.CHOICES) == set(paint.SPINS) == set(E.SPINS)
+for k in spinner.CHOICES: row, many, wide, speed = spinner.parts(k); assert len(row) == many * wide and many > 2 and 4 <= speed <= 15 and not set(row) & set("<"), k
+with tempfile.TemporaryDirectory() as d, contextlib.redirect_stdout(io.StringIO()):
+    home, turned = pathlib.Path(d), []
+    for T in (paint, E):
+        X = T.Paint(home, lambda: 1 / 0, turned.append); X.use({"waits": "mouse"}); assert spinner.load(home) == "mouse" and turned == ["mouse"] and "mouse" in X.card(); assert X.use({"waits": "cat"}).startswith(("Ошибка", "Error")) and X.use({"waits": "mouse"}) and len(turned) == 1
+        spinner.save(home, "classic"); turned.clear()
+    (home / "spinner.json").write_text("[]"); assert spinner.load(home) == "classic"
+    ops = []; P = pages.Pages(type("W", (), {"call": lambda self, tool, **a: ops.extend(a.get("ops", []))})(), *"abcdef", spin="s"); turns = lambda: [o["args"]["active"] for o in ops if o["args"]["id"] == "s"]
+    import time; P.add("Привет"); assert not turns(); P.add("Думаю...", True, since=time.time()); assert turns() == [True]; P.tick(P.newest, "Думаю..."); P.add("Вот."); assert turns() == [True, False]
+for t in ("поменяй крутилку", "хочу другую приколюху у «Думаю»", "пусть мышка бежит, пока ты думаешь"): assert paint.wanted(t), t
+assert E.wanted("change the spinner") and not paint.wanted("как ты думаешь, мышка умная?" [:14])
 print("PAINT OK")

@@ -4,7 +4,7 @@
 speaks just then. She listens only for a quarter of a minute before she would look around anyway (gaze.py, "glance_minutes"), never all the time; in between nothing is heard or recorded. Nothing of it is
 kept: the sounds are deleted as soon as she has understood them, and the words of others stand neither in her memory nor in the log, only what she said herself.
 The button is red while a voice is being recorded. Only the host switches it on, anybody may switch it off; then it stays off for some hours, also if she wakes anew meanwhile.
-Voices must be switched on by hand every time: when she wakes, or comes into another world, she hears things only."""
+When the host falls asleep or is away, «Всё» becomes «Мир» by itself. Voices must be switched on by hand every time: when she wakes, or comes into another world, she hears things only."""
 import json, os, pathlib, tempfile, threading, time
 import around, plate
 from trouble import trouble
@@ -12,6 +12,7 @@ from trouble import trouble
 FILE, RESPECT = "curious.json", 6 * 3600  # seconds for which the «off» of a guest counts more than the wish of the host
 OFF, WORLD, ALL = "off", "world", "all"
 LOUD, HUSH, LONGEST, CLIPS = .02, 1.2, 12, 4  # from this level somebody speaks; seconds of silence that end a recording; its seconds at most; voices in one listening
+FORGOTTEN = 20  # minutes: when the host has not moved for so long, or sleeps, «всё» becomes «мир» by itself
 FRESH = 45  # seconds: what she heard longer ago is no news
 
 

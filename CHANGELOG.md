@@ -2,6 +2,7 @@
 
 ## Not yet a version: on the way to 1.1
 
+- `spinner.py`, `waits` in the tool `change_look`: a spinner beside the words people see while they wait, turned by ProtoFlux on everybody's own computer; kept in `spinner.json`. «Автослух» falls back from «всё» to «мир» when the host sleeps, has taken the headset off or has not moved for 20 minutes.
 - `curious.py`, button «Автослух» (off, world, all): 15 s of listening when a look around would be due; with voices it follows `voice_levels` and records whoever speaks, one after the other. Recordings are deleted once understood; the words of others are neither remembered nor logged. «Автоглаза» and «Автослух» are kept in `curious.json` of the character; voices have to be switched on by hand every time. If a guest switches them off, that holds for six hours.
 - `hues.py`, `paint.py`, tool `change_look`: looks for all panels and buttons, `night` (usual), `steel`, `ember`, `moss`, `violet`, `ocean`, `honey`, `rose`, with textures in `signs/`. Everything is repainted in place. The choice is kept in `paint.json` of the character; a default can stand in `"colours"` of `character.json` or in `paint.json` in the folder of the program.
 - `player.py`: HIGH / MEDIUM / LOW on the analyser, chosen by everybody for their own computer: bars in every frame, 20 or 8 times a second, 1920, 960 or 480 points of the wave. Fixed: the numbers at the axis of the oscilloscope kept the zoom of the first moment (`StoredValue` announces no changes, hence `ContinuouslyChangingValueRelay`).

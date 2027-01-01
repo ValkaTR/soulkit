@@ -28,8 +28,9 @@ def colour(c):
 
 
 class Pages:
-    def __init__(self, w, text, number, back, forth, close, asked=None, window=None, voice=lambda: None):
+    def __init__(self, w, text, number, back, forth, close, asked=None, window=None, voice=lambda: None, spin=None):
         """The ids of the texts. window: those of the parts that scroll the answer, see scroll.py; voice: what she is saying now."""
+        self.spin, self.spins = spin, False  # the slot of what moves while people wait, see spinner.py
         self.w, self.ids = w, (text, number, back, forth, close, *([asked] if asked else []))
         self.default = "..."  # shown when no message is left
         self.newest = None  # the page she wrote last: it may be closed while it still grows
@@ -158,6 +159,9 @@ class Pages:
                 (asked, ASKED if last else ASKED_OLD))
         old = self.shown or (None,) * 6
         ops = [{"tool": "update_component", "args": {"id": i, "members": {"Content": t, "Color": colour(c)}}} for i, (t, c), was in zip(self.ids, look, old) if (t, c) != was]
+        if self.spin and (turns := bool(page["passing"] and page.get("since"))) != self.spins:
+            ops.append({"tool": "update_slot", "args": {"id": self.spin, "active": turns}})
+            self.spins = turns
         if self.scroll:
             ops += self.scroll.page(text, page is not self.on, not page["passing"] and not page.get("seen"))
             self.on, page["seen"] = page, True

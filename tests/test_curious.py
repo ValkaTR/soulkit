@@ -62,7 +62,7 @@ L.ids = {f"k{k}_{x}": f"{k}{x}" for k in (live.GAZE, live.HEARS) for x in "ti"};
 L.around = types.SimpleNamespace(at="nose", leave=list, hear=lambda wav: "привет", can=True, who=None, first=None)
 L.busy, L.near, L.sociable, L.company, L.turn_to = lambda: busy[0], lambda: V, lambda: True, lambda who: "", lambda who: None
 L.snap, L.tell, L.explain, L.setting = lambda *a: "picture", lambda t, **k: told.append(t), lambda t, *a: bubbles.append(t), lambda k, usual: usual
-L.voices = lambda: people
+L.voices = lambda: people; L.absences = types.SimpleNamespace(host="U-V", state=lambda id: None)
 L.open_senses(); assert not L.gazing and L.hearing == "off" and L.ears.first == L.spy.stop == L.around.first
 L.hear_switch(KOT); assert L.hearing == "off" and "только" in told.pop()
 L.hear_switch(V); assert L.hearing == "world" and "не к людям" in bubbles[-1]; L.hear_switch(V); assert L.hearing == "all" and "кнопка красная" in bubbles[-1]; L.look_switch(V); assert L.gazing
@@ -74,6 +74,7 @@ assert asked == [("picture", {"report": "похоже на музыку", "said"
 L.glanced = 0; L.peek(); assert not L.spy.on()  # nobody has answered
 L.remarked = 0; L.look_self(False); L.glanced = 0; L.peek(); L.spy.thread.join(5); L.peek(); assert asked[-1][0] is None and asked[-1][1]["report"]; L.remarked = 0; n = len(asked)  # ears alone
 w.things, w.levels = 0, {}; L.glanced = 0; L.peek(); L.spy.thread.join(5); L.peek(); assert len(asked) == n  # silence, and no eyes: nothing to think about
+gone = [("still", 5)]; L.absences = types.SimpleNamespace(host="U-V", state=lambda id: gone[0]); L.ears_rest(); assert L.hearing == "all"; gone[0] = ("asleep", 8); L.peek(); assert L.hearing == "world"  # the host has gone to sleep and forgot the voices
 L.hear_switch(KOT); assert L.hearing == "off" and "не прислушиваюсь" in bubbles[-1] and curious.load(home) == {"eyes": False, "ears": "off"}
 L.body.user = True; L.hear_switch(V); assert L.hearing == "world"; L.hear_switch(V); assert L.hearing == "off"  # as a guest of others: never their voices
 

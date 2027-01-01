@@ -2,6 +2,7 @@
 
 In short, for whoever has just updated and wonders why. The character reads this too: ask "what's new?". The newest stands first; details are in [CHANGELOG.md](CHANGELOG.md).
 
+- Something turns beside "Thinking... 15 s" now. There are eight: the stick of old terminals, a moon, bars, a ball, notes, an arrow, static, and a mouse running to the cheese. "Change the spinner to the mouse." And when the host has fallen asleep or gone away, "Auto ears" stops listening to voices by itself and hears only the world.
 - A button "Auto ears": now and then the character listens to the world by itself, and to voices nearby if the host allows it, and speaks of what it sees and hears together. "I look around" is called "Auto eyes" now, and both buttons are remembered for the next time.
 - The character recolours all its panels: "make your interface green", "I want steel panels", "put it back". Eight looks; the panels have textures and a coloured line now, and the steel ones have bolts.
 - A button HIGH / MEDIUM / LOW on the analyser: whoever has a weak computer makes the picture lighter for themselves alone, the others see it as before.
