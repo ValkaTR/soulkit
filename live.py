@@ -590,10 +590,10 @@ def build(w, real=True, ears=False, dish=False, lang=None, chatty=True, sees=Tru
     font.build(add, "answer")
     add("answer", "bubble", "FrooxEngine.UIX.Text", Font="@fonts", Content="...", Color=col("050505"), Size=float(font.SIZE), HorizontalAlign="Left", VerticalAlign="Top", HorizontalAutoSize=False, VerticalAutoSize=False)
     rim("hole")
-    rect("spin", "Waiting", bubble, .55, .722, .945, .782)  # beside «Думаю...», see spinner.py
+    rect("spin", "Waiting", bubble, .066, .655, .94, .776)  # «Думаю... 15 сек. |», in the place of the answer, see spinner.py
     add("spin", "spin_g", "FrooxEngine.UIX.GraphicChunkRoot")
     add("spin", "spin_f", "StaticFont")
-    add("spin", "spin_t", "FrooxEngine.UIX.Text", Font="@spin_f", Content="", Color=col("050505"), Size=52., HorizontalAlign="Right", VerticalAlign="Middle", HorizontalAutoSize=False, VerticalAutoSize=False)
+    add("spin", "spin_t", "FrooxEngine.UIX.Text", Font="@spin_f", Content="", Color=col("050505"), Size=50., HorizontalAlign="Left", VerticalAlign="Top", HorizontalAutoSize=False, VerticalAutoSize=False)
     for sid, x0, x1, t, size in (("back", .03, .15, "◀", 56), ("number", .16, .35, "1/1", 50), (f"k{FIRST}", .36, .58, STARTS, 46), (f"k{HOLD}", .595, .83, HOLDS, 46), ("forth", .845, .97, "▶", 56)):
         rect(sid, {f"k{HOLD}": "Pause", f"k{FIRST}": "From the start"}.get(sid) or sid.capitalize(), bubble, x0, .015, x1, .085)
         text(f"{sid}_t", sid, t, col("fff2e0"), size)
@@ -916,7 +916,7 @@ class Life:
         except Exception as e:  # then her answers are in the usual letters
             trouble("шрифт ответа:", e)
         try:
-            spinner.build(w, self.ids, self.hearth(), player.MONO)
+            self.pages.line = spinner.build(w, self.ids, self.hearth(), player.MONO)
         except Exception as e:  # then the seconds alone go on
             trouble("крутилка:", e)
         if "tag_text" in self.ids and not real:

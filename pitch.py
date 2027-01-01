@@ -20,6 +20,7 @@ SETS = {"me": "дай мяч", "cans": "поставь банки", "pyramid": "
 FAST, SOFT = 9.5, 5.0       # metres a second over the ground: at things, and to somebody
 OFF = .03                   # so many metres beside the aim, for every metre of the way
 FROM, SHORT = 2.6, .5       # metres: from there she throws; so far from the ball she stops to take it
+UP, TOGETHER = .3, 1.2      # metres: so far above the floor a tin still stands on something; so close to each other they are one target
 FLIES, MOVED = 2.2, .2      # seconds until it is over; metres by which a thing has been hit
 # where a user's hand goes, for somebody 1.6 m high
 DOWN = {"at": {"aside": .18, "up": -1.05, "ahead": .42}, "fingers": {"up": -.9, "ahead": .45}, "back": {"aside": 1}}
@@ -79,6 +80,16 @@ class Pitch:
     def targets(self, at):
         return [t for t in self.things.things.values() if SHAPE[at](t) and not t.held]
 
+    def aims(self, at):
+        """What is worth a throw: tins that still stand up there, dominoes that have not fallen, close together. What lies about on the floor counts only when nothing else is left, and then the nearest."""
+        all_ = self.targets(at)
+        if at == "pyramid" or not all_:
+            return all_
+        low, me = min(t.home["y"] for t in self.things.things.values()), self.feet()["position"]
+        up = [t for t in all_ if (t.p["y"] > low + UP if at == "cans" else t.p["y"] > t.home["y"] - .04)]
+        first = min(up or all_, key=lambda t: flat(t.p, me))
+        return [t for t in up if at == "dominoes" or math.dist(t.p.values(), first.p.values()) < TOGETHER] or [first]
+
     def ball(self, at):
         """The ball she takes: the nearest that nobody has, for a pyramid rather the iron one."""
         me = self.feet()["position"]
@@ -113,7 +124,8 @@ class Pitch:
         if not ball or not wrist:
             say("no")
             return None
-        middle = lambda: (lambda all_: {k: sum(t.p[k] for t in all_) / len(all_) for k in "xyz"} if all_ else None)(self.targets(at)) if at != "me" else head()
+        aimed = self.aims(at) if at != "me" else []
+        middle = lambda: (lambda all_: {k: sum(t.p[k] for t in all_) / len(all_) for k in "xyz"} if all_ else None)(aimed) if at != "me" else head()
         try:
             if not (goal := middle()) or not self.walk(beside(self.feet()["position"], ball.p, SHORT), stop):
                 say("no")
@@ -145,7 +157,7 @@ class Pitch:
             self.hand(side, FORTH)
             time.sleep(.22)
             goal = middle() or goal
-            before = {t.twin: dict(t.p) for t in self.targets(at)} if at != "me" else {}
+            before = {t.twin: dict(t.p) for t in aimed if not t.held} if at != "me" else {}
             def aim(p):
                 off = OFF * flat(p, goal)
                 q = {k: goal[k] + self.chance.gauss(0, off * (.6 if k == "y" else 1)) - (.35 if at == "me" and k == "y" else 0) for k in "xyz"}

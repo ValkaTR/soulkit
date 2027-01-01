@@ -70,6 +70,9 @@ with tempfile.TemporaryDirectory() as d, contextlib.redirect_stdout(io.StringIO(
     (home / "spinner.json").write_text("[]"); assert spinner.load(home) == "classic"
     ops = []; P = pages.Pages(type("W", (), {"call": lambda self, tool, **a: ops.extend(a.get("ops", []))})(), *"abcdef", spin="s"); turns = lambda: [o["args"]["active"] for o in ops if o["args"]["id"] == "s"]
     import time; P.add("Привет"); assert not turns(); P.add("Думаю...", True, since=time.time()); assert turns() == [True]; P.tick(P.newest, "Думаю..."); P.add("Вот."); assert turns() == [True, False]
+    ops.clear(); P.line = "words"; P.add("Думаю...", True, since=time.time()); P.tick(P.newest, "Думаю..."); put = lambda i: [next(iter(o["args"]["members"].values())) for o in ops if o["args"]["id"] == i]
+    assert put("words")[-1] == "Думаю... 0 сек. " and put("a") == [""], "the words stand before the spinner and not twice"
+    P.add("Вот."); assert "Вот." in put("a")[-1] and turns() == [True, False] and not put("words")[2:]
 for t in ("поменяй крутилку", "хочу другую приколюху у «Думаю»", "пусть мышка бежит, пока ты думаешь"): assert paint.wanted(t), t
 assert E.wanted("change the spinner") and not paint.wanted("как ты думаешь, мышка умная?" [:14])
 print("PAINT OK")

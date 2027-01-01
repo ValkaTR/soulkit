@@ -71,6 +71,15 @@ n = arm.throw("cans", "right", lambda: V(0, 2.6, 0), say=lambda k, n=0: said.app
 assert n and n >= 3 and said[-1][0] in ("hit", "all") and said[-1][1] == n, (n, said)
 assert [x for x in w.log if x != "walk"] == ["DOWN", "CARRY", "BACK", "FORTH", "rest", "rest"] and w.log.index("walk") < w.log.index("DOWN") and "walk" in w.log[w.log.index("CARRY"):w.log.index("BACK")], w.log
 assert not any(t.carried or t.held for t in things.things.values()) and all(w.s[t.slot][0] == things.root for t in things.things.values())
+# what lies on the floor is no target while a tin still stands, and nobody boasts of it
+stands = next((t for t in tins if t.p["y"] > 1.5), None)
+if not stands: things.clear(); things.set("cans", V(0, 2.6, 0), 0); time.sleep(.5); tins = arm.targets("cans"); stands = tins[-1]
+with things.gate:
+    for k, t in enumerate(x for x in tins if x is not stands): things.newton.move(t.twin, V(2 + .3 * k, 1.1, -3), Q); things.newton.speed(t.twin, V(0, 0, 0))
+time.sleep(.4); assert arm.aims("cans") == [stands], [t.p for t in arm.aims("cans")]
+was, said[:] = dict(stands.p), []; n = arm.throw("cans", "right", lambda: V(0, 2.6, 0), say=lambda k, n=0: said.append((k, n)))
+assert said[-1][0] == ("all" if math.dist(stands.p.values(), was.values()) > P.MOVED else "miss") and n in (0, 1), (said, was, stands.p)
+w.log.clear()
 # to a person: softly, and it comes to them
 w.log.clear(); face = V(0, 2.6, -2); got = []
 def watch():

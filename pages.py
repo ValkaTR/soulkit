@@ -31,6 +31,7 @@ class Pages:
     def __init__(self, w, text, number, back, forth, close, asked=None, window=None, voice=lambda: None, spin=None):
         """The ids of the texts. window: those of the parts that scroll the answer, see scroll.py; voice: what she is saying now."""
         self.spin, self.spins = spin, False  # the slot of what moves while people wait, see spinner.py
+        self.line = None  # the field of the words before it; without it they stand in the window like all others
         self.w, self.ids = w, (text, number, back, forth, close, *([asked] if asked else []))
         self.default = "..."  # shown when no message is left
         self.newest = None  # the page she wrote last: it may be closed while it still grows
@@ -157,9 +158,15 @@ class Pages:
         look = ((text, INK if last else FADED), (f"{self.at + 1}/{n}" + (" · последнее" if last else "") + (f" · {took} сек." if (took := self.pages[self.at].get("took")) else ""), EMBER if last else OLD),
                 ("◀", NEW if self.at else OFF), ("▶", OFF if last else NEW), ("✕", OFF if self.last_one() else NEW),
                 (asked, ASKED if last else ASKED_OLD))
+        turns = bool(self.spin and page["passing"] and page.get("since"))
+        waits = text + " " if turns and self.line else None
+        if waits:
+            look = (("", look[0][1]), *look[1:])
         old = self.shown or (None,) * 6
         ops = [{"tool": "update_component", "args": {"id": i, "members": {"Content": t, "Color": colour(c)}}} for i, (t, c), was in zip(self.ids, look, old) if (t, c) != was]
-        if self.spin and (turns := bool(page["passing"] and page.get("since"))) != self.spins:
+        if waits:
+            ops.append({"tool": "update_component", "args": {"id": self.line, "members": {"Value": waits}}})
+        if self.spin and turns != self.spins:
             ops.append({"tool": "update_slot", "args": {"id": self.spin, "active": turns}})
             self.spins = turns
         if self.scroll:
