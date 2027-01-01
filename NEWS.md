@@ -2,6 +2,8 @@
 
 In short, for whoever has just updated and wonders why. The character reads this too: ask "what's new?". The newest stands first; details are in [CHANGELOG.md](CHANGELOG.md).
 
+- A character can have catchwords like the heroes of cartoons: "Meow.", "Cheese in my ears!". The list, with when to say what, stands in `catchwords.txt` in the folder of the character, under F4, or behind `/catchwords`.
+- You can step into a talk of two characters: say something to either, and both hear it. "Wrap it up" ends it nicely, "enough" at once, "how long?" says how many lines are left, and "continue" starts another round.
 - When several characters are updated at once, they no longer read out the same list in chorus. There are five ways, and chance picks one each time: one tells and the others agree; in turns; with opinions, where each says what it thinks, or chirps it; briefly; or one crier tells it all. Choose your favourite: "the news in turns", "the news with opinions", "the news at random". To hear it now: "show the news in turns". In the console: `/news`.
 - Repaired: the face ":3" is no longer read aloud as "three" when a character starts talking by itself.
 - Two characters in one world talk with each other, aloud and each with its own mind: "talk to each other", "talk with Kamen about cheese", "have a debate". Also "have a fight" (pretended, with pillows and cheese) and "have a rap battle". "Longer" doubles the talk, "enough" stops both. Say "in the language of the AIs", and they chirp, with the words on their panels. Both need a fresh engine.

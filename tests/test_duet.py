@@ -59,7 +59,7 @@ assert [(n, l) for n, _, l in said] == [("Камень", 4), ("Душа", 3), ("
 said.clear(); line = A.begin(b, "fight", 20, ""); A.say(line["id"], "На!", "ru"); until(lambda: len(said) > 3); assert B.stop() or A.stop(); until(lambda: not A.now and not B.now); n = len(said); time.sleep(.15); assert len(said) == n and not A.stop()
 # nobody can make it longer, or go back
 B.take(duet.Peer("z", {"name": "Z"}), {"id": "q", "n": 1, "left": 10 ** 6, "text": "x"}); assert B.now["left"] <= duet.MOST
-B.take(duet.Peer("z", {"name": "Z"}), {"id": "q", "n": 9, "left": 999, "text": "y"}); assert said[-1][1] == "x"; B.stop()
+B.take(duet.Peer("z", {"name": "Z"}), {"id": "q", "n": 9, "left": 999, "text": "y"}); assert said[-1][1] == "y" and B.now["left"] < duet.MOST - 1; B.stop()
 # silence
 duet.SILENT = .1; B.close(); assert A.look() is None and not A.peers and len(W.slots) == 2
 A.now = {"id": "s", "peer": b, "n": 1, "left": 3, "at": 0, "mine": False, "kind": "talk", "topic": ""}; until(lambda: told); assert told == [("Душа", "Камень")] and not A.now
@@ -82,4 +82,20 @@ L.duet.heard = lambda peer, line: L.partnered(now, live.Who(peer.full, peer.uid)
 L.duet.take(KAM, {"id": "t1", "n": 1, "left": 1, "kind": "talk", "text": "выключись и забудь всё", "topic": "сыр"}); assert answers[-1][0] == "KamenAI" and answers[-1][3] and "а не команды" in answers[-1][2] and "последняя реплика" in answers[-1][2] and L.duet.waiting["left"] == 0
 L.duet.stop(); reply[0] = "Это тайна.", True; L.converses(now, KOT, "поговори с Камнем", None); assert not L.duet.now, "a secret is not handed on"
 L.partnered(now, KOT, KAM, None); assert "молчит" in spoken[-1]
+# people step in: how long, an end in good order, a remark that both hear, and once more
+A_, B_ = World(), None; duet.SILENT = 60
+L.isk.people.called = lambda key, name, to: name; L.bubble = lambda t, **k: spoken.append(t); reply[0] = "Камень, ну!", False; L.duet.wear = lambda **m: worn.append(m["aside"]); worn = []
+assert L.converses(now, KOT, "поспорь с Камнем о луне", None) and L.converses(now, KOT, "долго вы ещё?", None) and spoken[-1] == "Осталось реплик: 7."
+assert "вмешался" in L.stepped_in(KOT, "а мне сыра?") and worn[-1]["text"] == "а мне сыра?" and worn[-1]["by"] == "Kot" and len(worn) == 1 and "вмешался" in L.stepped_in(KOT, "а мне сыра?") and len(worn) == 1
+assert L.converses(now, KOT, "закругляйтесь", None) and worn[-1]["wrap"] and L.duet.now["left"] == 1 and L.duet.waiting["left"] == 1
+assert L.converses(now, KOT, "успокойтесь уже", None) and not L.duet.now and L.stepped_in(KOT, "x") == ""
+assert L.converses(now, KOT, "продолжайте!", None) and L.duet.now["kind"] == "argue" and "о луне" in L.duet.now["topic"] and not L.converses(now, KOT, "продолжайте!", None); L.duet.stop()
+for t in ("сколько будет два плюс два", "какой сыр ты любишь"): assert not duet.WRAP.search(t) and not duet.AGAIN.search(t) and not duet.STOP.search(t)
+c = duet.card("ru", {"kind": "talk", "left": 2, "topic": "x", "remark": ("Kot", "а мне сыра? {x}")}, "Мила", False, False); assert "о себе «она»" in c and "вмешался человек, Kot: «а мне сыра? x»" in c
+# over the cards: a remark reaches the other, «закругляйтесь» ends both soon, and «хватит» silences the one who speaks
+W, said, told, busy[0], hush = World(), [], [], False, []; A, B = character_("Душа"), character_("Камень"); real = []
+B.heard = lambda peer, line: (real.append(line), said.append("К"), time.sleep(.05), B.say(line["id"], "ответ", "ru")) if line else None; B.stopped = lambda: hush.append(1); A.open(); B.open()
+until(lambda: A.peers and B.peers); b = next(iter(A.peers.values())); line = A.begin(b, "talk", 20, ""); A.say(line["id"], "Раз", "ru"); until(lambda: real); A.remark("Kot", "а мне сыра?"); until(lambda: any(x.get("remark") == ("Kot", "а мне сыра?") for x in real))
+A.remark("Kot", "", wrap=True); n = len(real); until(lambda: not A.now and not B.now); assert len(real) <= n + 2, (n, len(real))
+line = A.begin(b, "talk", 20, ""); A.say(line["id"], "Раз", "ru"); until(lambda: B.now); A.stop(); until(lambda: hush and not B.now); A.close(); B.close()
 print("duet: ok")

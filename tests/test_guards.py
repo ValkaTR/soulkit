@@ -23,7 +23,7 @@ assert guards.ASKS.search("не говори об этом") and not guards.ASKS
 
 def answers(level, was, said, sums=(), can=True, plain="привет", fact=""):
     """What is heard when the model says these things one after another."""
-    left, asked, me = list(said), [], types.SimpleNamespace(growth=None, me=types.SimpleNamespace(he=True), fact=fact, sums=[], talk=[], toolbox=lambda: [(calculator.NAME,)] if can else [])
+    left, asked, me = list(said), [], types.SimpleNamespace(home="/nowhere", growth=None, me=types.SimpleNamespace(he=True), fact=fact, sums=[], talk=[], toolbox=lambda: [(calculator.NAME,)] if can else [])
     def ask(kind, system, messages, exact=False, **more):
         asked.append(messages[-1]["content"]); me.sums += [s for s in [sums[len(asked) - 1]] if s] if len(asked) <= len(sums) else []
         if (now := left.pop(0)) is None: raise mind.MindError('timed out')
@@ -54,7 +54,7 @@ for said, before, plain, left in (("Итак. Иду.", STUCK, "иди к нам
 assert guards.unstuck("Мяу. Иду.", ["Мяу. Вот.", "Мяу. Тут."], "иди") == "Мяу. Иду."  # never take away a meow
 def twice(said, plain="что с тобой?", before=A, **more):
     left, seen = list(said), []
-    me = types.SimpleNamespace(growth=None, me=types.SimpleNamespace(he=True), fact=more.get("fact", ""), sums=[], toolbox=lambda: [], talk=[{"message": "[ср, гость] где мы?", "answer": before}])
+    me = types.SimpleNamespace(home="/nowhere", growth=None, me=types.SimpleNamespace(he=True), fact=more.get("fact", ""), sums=[], toolbox=lambda: [], talk=[{"message": "[ср, гость] где мы?", "answer": before}])
     me._ask = lambda kind, system, messages, **k: (seen.append(messages), iter([left.pop(0)]))[1]
     return "".join(mind.Soul.steadied(me, plain, [], 0, 0, "", [{"role": "user", "content": "где мы?"}, {"role": "assistant", "content": before}, {"role": "user", "content": plain}])), seen
 assert twice([f"{A} {B}"])[0] == B

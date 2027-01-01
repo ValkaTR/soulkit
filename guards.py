@@ -121,11 +121,11 @@ def fresh(said, before):
 PLAINLY = re.compile(r"^\W*(?:да|нет|ага|угу|привет|пока|спасибо|(?:мяу|мяв|мям|мур+|мр+|пи+к?|пии+|чирик|гав|ня|фыр|р+)(?:\W+(?:мяу|мур+|пи+к?|чирик|гав|ня|фыр))*|yes|no|yeah|nope|hi|hello|bye|thanks|thank you|me+ow|mew|pur+|squeak|chirp|woof|nya+|gr+)\W*$", re.I)  # a real answer, however often it comes; and the voice of an animal is no mistake, it is charm
 
 
-def unstuck(said, before, plain):
-    """An answer without a little word it has begun with again and again («Итак. Иду.», «Итак. Курю.»): fresh() looks at longer sentences only. Whoever says the word gets it back."""
+def unstuck(said, before, plain, own=()):
+    """An answer without a little word it has begun with again and again («Итак. Иду.», «Итак. Курю.»): fresh() looks at longer sentences only. Whoever says the word gets it back. own: the character's catchwords, which are meant to come back."""
     words = lambda s: " ".join(re.findall(r"\w+", s.casefold()))
     first = lambda s: re.match(r"\s*([^.!?…\n]{1,30}[.!?…]+)\s+(?=\S)", s)
-    if not (m := first(said)) or not (w := words(m[1])) or len(w.split()) > 3 or PLAINLY.match(m[1]) or HURT.search(m[1]) or w in words(plain):
+    if not (m := first(said)) or not (w := words(m[1])) or len(w.split()) > 3 or PLAINLY.match(m[1]) or HURT.search(m[1]) or w in words(plain) or any(w == o or o.startswith(w + " ") for o in own):
         return said
     return said[m.end():] if sum(words(re.split(r"[.!?…,\n]", t.strip(), maxsplit=1)[0]) == w for t in before) > 1 else said
 

@@ -2,6 +2,8 @@
 
 ## Not yet a version: on the way to 1.1
 
+- `catchwords.py`: the phrases a character is known by, in `catchwords.txt`.
+- `duet.py`: people can step into a talk of two characters; the card says whether a character is he or she.
 - `smiley.spoken()` in `Mouth.say()`: a face is no longer read aloud («:3» as "three") when a character speaks by itself.
 - `herald.py`: who tells the news of an update when several characters share a world, over the cards of `duet.py`. Five ways, picked by the number of the update; the choice of the host stands in `herald.json` and goes over to the other characters of the same host. At most `CHORUS` others speak after the first, however many there are.
 - `duet.py`: talks between two characters. Each hangs an invisible card (`SoulKITx card …`, a text field under Root) in the world, and the other reads its lines there: no network and nothing to set up. Lines are counted down, so every talk ends; `duet_lines` in `config.json`, feature `duet`. Another character's voice no longer counts as a person for "Auto hear".

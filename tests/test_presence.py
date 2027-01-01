@@ -59,7 +59,7 @@ S1 = "Цели общие, а не накопление богатства少数
 D = slips.Drop("привет"); assert "".join(D.feed(x) for x in ("богатства", " 少", "数", ". Вот ", "так")) + D.feed("", final=True) == "богатства. Вот так" and D.slip.endswith("少数"); D = slips.Drop("как будет кот по-японски"); assert D.feed("猫") == "猫"
 n = slips.note("что?", ["Да.", S1], "Qwen3.5 9B"); assert "少数" in n and "в Китае" in n and "{" not in n and slips.note("что?", ["Да."]) == "" and "Китае" not in slips.note("что за иероглифы?", [], "Gemma") != "" and "characters" in slips.note("x", [S1], "", "en")
 def answers(*said):
-    left, me = list(said), types.SimpleNamespace(growth=None, me=types.SimpleNamespace(he=True), fact="", sums=[], talk=[], toolbox=lambda: [], slip=""); me._ask = lambda *a, **k: iter([left.pop(0)])
+    left, me = list(said), types.SimpleNamespace(home="/nowhere", growth=None, me=types.SimpleNamespace(he=True), fact="", sums=[], talk=[], toolbox=lambda: [], slip=""); me._ask = lambda *a, **k: iter([left.pop(0)])
     with quiet(): return "".join(mind.Soul.steadied(me, "привет", [], 0, 0, "", [{"role": "user", "content": "привет"}])), me.slip
 assert answers(S1, "Хорошо.") == ("Хорошо.", "") and answers(S1, S1, S1) == (slips.without(S1), S1)
 
