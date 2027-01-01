@@ -69,3 +69,27 @@ def note(text, answers, model="", lang="ru"):
         return ""
     qwen = "qwen" in model.casefold() or "deepseek" in model.casefold()
     return NOTE[lang].format(said=SAID[lang].format(last) if last else "", model=f" {model}" if model else "", much=MUCH[lang] if qwen else "")
+
+
+# The label before the words of people, «[пятница 2026-01-02 10:00:00, текстом, гость "Mila"]»: a small mind now and then begins its own words with one, too.
+LABEL = re.compile(r"^\s*(?:\[[^\[\]\n]{0,40}\b\d{4}-\d\d-\d\d\b[^\[\]\n]{0,120}\]\s*)+")
+
+
+def unlabelled(said):
+    return LABEL.sub("", said)
+
+
+class Label:
+    """The same for words that come in pieces. Signs like [играю] begin with a bracket, too: what is no label goes on as it is."""
+    def __init__(self):
+        self.held, self.over = "", False
+
+    def feed(self, piece, final=False):
+        if self.over:
+            return piece
+        self.held += piece
+        text = unlabelled(self.held)
+        if not final and (not text.strip() or text.lstrip().startswith("[") and "]" not in text and len(text) < 180):
+            return ""
+        self.over, self.held = True, ""
+        return text

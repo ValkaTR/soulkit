@@ -27,4 +27,12 @@ s = soul("он", "Ты мышь."); sys_ = s.system(); assert "Ты мыш.\n" i
 assert talk(s, "state") == "Я рада, мышь я."  # notes of the program are not his words
 s = soul("он", "Ты кот."); assert manly.LINE not in s.system() or manly.MICE.search(" ".join(s.me.kinds)); 
 s = soul("она", "Ты мышь."); sys_ = s.system(); assert "Ты мышь.\n" in sys_ and manly.LINE not in sys_ and "Сама такую" in sys_ and talk(s) == "Я рада, мышь я."
+# a small mind begins its own words with the label of other people's
+import slips
+for a, b in {"[пятница 2027-01-01 02:41:58, текстом, Душа] Меч в лапе.": "Меч в лапе.", "[Friday 2027-01-01 02:41:58, typed, Soul]\nHi": "Hi", "[играю вальс] Вот.": "[играю вальс] Вот.", "Был [2026-01-01] тут": "Был [2026-01-01] тут", "": "", "[": "["}.items():
+    assert slips.unlabelled(a) == b
+    for n in (1, 3, 100):
+        l = slips.Label(); assert "".join([*(l.feed(a[i:i + n]) for i in range(0, len(a), n)), l.feed("", final=True)]) == b, (a, n)
+said = ["[пятница 2027-01-01 ", "02:41:58, текстом, Ду", "ша] Меч в", " лапе."]; assert talk(s, "muse") == talk(s) == "Меч в лапе."
+s.talk = [{"who": None, "key": None, "message": "[тихо]", "answer": "".join(said), "private": False, "secret": False}]; assert s.messages(None)[-1]["content"] == "Меч в лапе."
 shutil.rmtree(T); print("ok")

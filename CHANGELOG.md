@@ -3,6 +3,7 @@
 ## Not yet a version: on the way to 1.1
 
 - Russian: a he who is a mouse says «мыш» (`manly.py`); what he writes of himself, and what the program tells him, has the endings of a he.
+- A character that spoke of its own accord could begin with the label people's messages have («[Friday 2027-01-01 …]»): it is taken out everywhere now.
 - The project has a new name, SoulKITx (before: SoulKIT), and a new address, github.com/ValkaTR/soulkitx; the old one leads there. Files, services and models whose names begin with `soulkit` keep them, so nothing breaks.
 - `./show_context.sh [words] [--who ID] [--from NAME] [--now] [--raw]`: the whole context before an answer, put together by the code of a real talk on a copy of the files.
 - A service (systemd, of the user): `./start.sh service install | remove | start | stop | restart | on | off | log`, `/service` in the console, a question in `setup.sh`. `./start.sh` opens the console of the running service, or starts it.

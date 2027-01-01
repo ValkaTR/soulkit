@@ -446,8 +446,11 @@ class Soul:
                 copied = rows.Copied(self.row if turn else "")
                 last = Unmarked() if turn == calculator.ROUNDS else None
                 manlike = manly.Words(self.murine(), not self.heard[0]) if self.me.he and kind in manly.SPOKEN else None
-                for p in itertools.chain(self.fitted({**cfg, "may_call": turn < calculator.ROUNDS}, system, messages, exact, trace), (None,) if manlike else ()):  # None: the end
-                    p = manlike.feed(p or "", final=p is None) if manlike else p
+                label = slips.Label() if kind in manly.SPOKEN else None
+                for p in itertools.chain(self.fitted({**cfg, "may_call": turn < calculator.ROUNDS}, system, messages, exact, trace), (None,) if label else ()):  # None: the end
+                    end, p = p is None, p or ""
+                    p = label.feed(p, final=end) if label else p
+                    p = manlike.feed(p, final=end) if manlike else p
                     p = last.feed(p) if last else p
                     flow["last"], flow["letters"] = time.time(), flow["letters"] + len(p)
                     first = first or p and time.time() - start
@@ -712,7 +715,7 @@ class Soul:
                 continue  # played with nobody else around
             if not t["private"] or all_ or (key and t["key"] == key):
                 sight = {"images": [t["picture"]]} if t is last and self.mind == "ollama" else {}
-                answer = t["answer"] if t.get("quiet") else mistakes.without(t["answer"], self.wrong([t["key"]])) or "..."
+                answer = slips.unlabelled(t["answer"]) if t.get("quiet") else mistakes.without(slips.unlabelled(t["answer"]), self.wrong([t["key"]])) or "..."
                 if slips.odd(answer, t["message"]):  # or she would take it for her way of speaking
                     answer = slips.without(answer)
                 out += [{"role": "user", "content": (t["message"] if not t.get("play") or story else t["message"].replace("] ", "] (в игре) ", 1)) + (f"\n(калькулятор: {'; '.join(t['sums'])})" if t.get("sums") else "") + (self.sight(t) if not sight else ""), **sight}, *([] if t.get("quiet") else [{"role": "assistant", "content": answer}])]
