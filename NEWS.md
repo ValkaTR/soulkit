@@ -2,6 +2,9 @@
 
 In short, for whoever has just updated and wonders why. The character reads this too: ask "what's new?". The newest stands first; details are in [CHANGELOG.md](CHANGELOG.md).
 
+- Both panels, the answer and the message, can now be taken, carried off and enlarged one by one. About a minute and a half after nobody needs a panel any more, it glides back by itself.
+- The field for your message is large now: a long text scrolls, and below it you see how many of the 2000 letters are used.
+- The oscilloscope of the analyser fits its zoom to the loudness and shows 40 ms, every one of the 1920 samples, and the bars of the spectrum touch each other.
 - The README tells how to read the tongue of the AIs yourself, by eye from a spectrogram.
 - Say "change the font" or "make the letters bigger", and the character changes the letters of its panel. There are six fonts.
 - The analyser is an instrument for a laboratory now: decibels, hertz, milliseconds, a grid and ticks. So is the player.
@@ -21,7 +24,7 @@ In short, for whoever has just updated and wonders why. The character reads this
 - «Стоп» has to be held for 3 seconds now, on the panel and on the small button: nobody shuts a character up with a mere touch any more.
 - A sound workshop: "make a 440 Hz sine", "first noise, then a square wave", sirens, 8-bit tunes, Morse, a picture from the album by SSTV, a picture or words hidden in the spectrum. And a tongue of the AIs: one chirps, another reads the words with the button «Послушать мир» (listen to the world).
 - F4, at the bottom, next to [выключить искина] (switch the AI off): restart or update the engine, start with the computer, automatic updates. For a character with an account of its own also restart, update or close Resonite, and restart or shut down the computer.
-- The panels are part of the character now: pull at one and you carry all of it. Tip the character over and the panels stay upright; turn it, and they come round softly.
+- Tip the character over and the panels stay upright; turn it, and they come round softly.
 - Type /shutdown in the console to switch the character off: the same as ./stop.sh.
 - The name above the head: clear letters, larger, in two colours of each character's own. And a character can wear things, a watch on the paw for example.
 - ./start.sh always wakes the character as a service now, and Ctrl+C closes only the window. To switch it off: ./stop.sh, or F4 › [выключить искина]. Services are called soulkitx_folder.

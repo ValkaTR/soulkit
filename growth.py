@@ -76,7 +76,7 @@ class Growth:
         self.now = self.to = 100  # to: what she is on the way to
         self.beside = {k: look(ids[k])["position"] for k in ASIDE if k in ids}
         self.fronts = {} if self.real else {k: look(ids[k])["scale"]["x"] for k in ("side", "little") if k in ids}  # they hang on the body and must not grow with it
-        self.gliding = False
+        self.gliding, self.away = False, set()  # away: panels that somebody has put elsewhere, see panels.py
         self.now = 100 if self.mend() else self.see()
 
     def mend(self):
@@ -121,6 +121,7 @@ class Growth:
         """In equal steps for the eye: from 50 to 100 as fast as from 100 to 200. A newer wish takes over where this one is."""
         far = math.log(to / was)
         self.gliding = True
+        self.away = {i for i in ("pan", "bub") if "home_" + i in self.ids and self.w.members(self.ids["home_" + i])["Value"]["value"] != self.w.call("get_slot_transform", id=self.ids[i])["local"]["position"]}
         begin, takes = time.time(), max(.6, SLOW * abs(far) / math.log(2))
         try:
             while turn == self.turn:
@@ -143,11 +144,16 @@ class Growth:
     def put(self, percent):
         k = percent / 100
         even = lambda x: dict.fromkeys("xyz", x)
+        homes = []
         ops = [(self.body.id, {"scale": even(self.usual * k)}), *((self.ids[i], {"scale": even(s / k)}) for i, s in self.fronts.items())]
         for i, p in self.beside.items():
             if i == "tag" and not self.real:  # above her head
                 ops.append((self.ids[i], {"position": {**p, "y": p["y"] * k}}))
             else:
-                ops.append((self.ids[i], {"position": {**p, "x": p["x"] + math.copysign(ROOM * max(0, k - 1), p["x"])}}))
-        self.w.call("run_batch", ops=[{"tool": "update_slot", "args": {"id": i, **a}} for i, a in ops])
+                at = {**p, "x": p["x"] + math.copysign(ROOM * max(0, k - 1), p["x"])}
+                if "home_" + i in self.ids:
+                    homes.append((self.ids["home_" + i], at))
+                if i not in self.away:
+                    ops.append((self.ids[i], {"position": at}))
+        self.w.call("run_batch", ops=[*({"tool": "update_slot", "args": {"id": i, **a}} for i, a in ops), *({"tool": "update_component", "args": {"id": i, "members": {"Value": at}}} for i, at in homes)])
         self.now = round(percent)

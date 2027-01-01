@@ -8,6 +8,7 @@ import fluxkit
 
 MIDDLE = .75  # metres from her feet to the middle of her body
 SPEED = 5     # how fast the panels come round; more is faster
+PULL = 7      # how fast they come after her, as if a magnet drew them
 NODE = "FrooxEngine.ProtoFlux.Runtimes.Execution.Nodes."
 
 
@@ -20,7 +21,7 @@ def hang(w, place, slot, her, up, world=False):
     at_hers = w.call("add_slot", parentId=place, name="Whose")["$ref"]
     who = w.call("attach_component", slotId=at_hers, type="FrooxEngine.FrooxEngine.ProtoFlux.CoreNodes.ReferenceSource<Slot>", members={"Source": source})["$ref"]
     nodes = [{"id": "high", "type": "ValueInput<float3>", "value": {"x": 0, "y": up, "z": 0}}, {"id": "low", "type": "ValueInput<float3>", "value": {"x": 0, "y": -up, "z": 0}},
-             {"id": "axis", "type": "ValueInput<float3>", "value": {"x": 0, "y": 1, "z": 0}}, {"id": "twice", "type": "ValueInput<float>", "value": 114.59156}, {"id": "speed", "type": "ValueInput<float>", "value": SPEED},
+             {"id": "axis", "type": "ValueInput<float3>", "value": {"x": 0, "y": 1, "z": 0}}, {"id": "twice", "type": "ValueInput<float>", "value": 114.59156}, {"id": "speed", "type": "ValueInput<float>", "value": SPEED}, {"id": "pull", "type": "ValueInput<float>", "value": PULL}, {"id": "drawn", "type": NODE + "Math.ValueSmoothLerp<float3>"},
              {"id": "middle", "type": NODE + "FrooxEngine.Transform.LocalPointToGlobal"}, {"id": "now", "type": NODE + "FrooxEngine.Transform.GlobalTransform"},
              {"id": "parts", "type": NODE + "Operators.Unpack_FloatQ"}, {"id": "half", "type": NODE + "Math.Atan2_Float"}, {"id": "angle", "type": "ValueMul<float>"},
              {"id": "way", "type": NODE + "Math.Quaternions.AxisAngle_floatQ"}, {"id": "soft", "type": NODE + "Math.SmoothSlerp_floatQ"},
@@ -28,12 +29,12 @@ def hang(w, place, slot, her, up, world=False):
              {"id": "at", "type": "FrooxEngine.FrooxEngine.ProtoFlux.CoreNodes.ValueFieldDrive<float3>"}, {"id": "turn", "type": "FrooxEngine.FrooxEngine.ProtoFlux.CoreNodes.ValueFieldDrive<floatQ>"}]
     joins = [pipe("middle", "Instance", who), pipe("middle", "LocalPoint", "high"), pipe("now", "Instance", who), pipe("parts", "V", "now", "GlobalRotation"),
              pipe("half", "Y", "parts", "Y"), pipe("half", "X", "parts", "W"), pipe("angle", "A", "half"), pipe("angle", "B", "twice"), pipe("way", "Axis", "axis"), pipe("way", "Angle", "angle"),
-             pipe("soft", "Input", "way"), pipe("soft", "Speed", "speed"), pipe("down", "A", "now", "GlobalScale"), pipe("down", "B", "low"), pipe("feet", "A", "middle"), pipe("feet", "B", "down")]
+             pipe("soft", "Input", "way"), pipe("soft", "Speed", "speed"), pipe("down", "A", "now", "GlobalScale"), pipe("down", "B", "low"), pipe("feet", "A", "middle"), pipe("feet", "B", "down"), pipe("drawn", "Input", "feet"), pipe("drawn", "Speed", "pull")]
     if world:
-        joins += [pipe("at", "Value", "feet"), pipe("turn", "Value", "soft")]
+        joins += [pipe("at", "Value", "drawn"), pipe("turn", "Value", "soft")]
     else:
         nodes += [{"id": "there", "type": NODE + "FrooxEngine.Transform.GlobalPointToLocal"}, {"id": "so", "type": NODE + "FrooxEngine.Transform.GlobalRotationToLocal"}]
-        joins += [pipe("there", "Instance", who), pipe("there", "GlobalPoint", "feet"), pipe("so", "Instance", who), pipe("so", "GlobalRotation", "soft"), pipe("at", "Value", "there"), pipe("turn", "Value", "so")]
+        joins += [pipe("there", "Instance", who), pipe("there", "GlobalPoint", "drawn"), pipe("so", "Instance", who), pipe("so", "GlobalRotation", "soft"), pipe("at", "Value", "there"), pipe("turn", "Value", "so")]
     r = w.call("flux_build", undoable=False, parentSlotId=place, nodes=nodes, connections=joins)
     bad = [c for c in r["connections"] if not c.get("connected")]
     if bad:

@@ -24,7 +24,11 @@ BARS, ALL, WINDOWS = 160, 512, (8192, 4096, 2048, 1024, 512, 256, 128)
 FLOOR = 72       # decibels from the bottom of the picture to a sine at full volume
 FULL = .27       # what FFT_RealAnalyzer gives for such a sine: a half, times the mean of the Hamming window
 LIVELY = 60      # the same for the bars: much below that the analyser shows mostly what its own window does
-ROOM, SWING, SPAN = 70, .3, .02  # the analyser of the room: decibels from the bottom to a sine at full volume, for a room is quieter than a file; the amplitude at the edge of its oscilloscope; seconds from one side to the other
+ROOM, SPAN = 70, .04  # the analyser of the room: decibels from the bottom to a sine at full volume, for a room is quieter than a file; seconds from one side of an oscilloscope to the other
+DOTS = round(RATE * SPAN)  # of the wave: one for each sample, none left out
+LADDER = .005, .01, .02, .05, .1, .2, .5, 1.  # what the edge of its oscilloscope may stand for: it zooms by itself, in the steps of a laboratory instrument
+PEAK, SPARE, FADE = 2.3, 1.35, .5  # Resonite measures the mean of a sound, its peaks are about so many times higher; it zooms in only with so much room to spare; how fast a loud moment is forgotten, in parts a second
+GLIDE = 14.  # how fast the wave goes to a new zoom; more is faster
 GREEN, RED, BLUE, GREY = "1f7a45", "8a2836", "2a3580", "3b3e4c"  # play, stop, what can be pressed, and what has been
 QUICK = 18.      # how fast the bars follow
 PICTURE, SHAPE = (1024, 200), 56  # the spectrogram, and the rows below it for the loudness
@@ -193,10 +197,9 @@ def parts(title, seconds, url, picture, icons, name, tag, at, turn, scale, room=
     warm, cold = (255, 168, 64), (72, 196, 255)
     for b in range(bars):
         t = b / (bars - 1)
-        rect(f"bar{b}", "Bar", "live", (b + .18) / bars, 0, (b + .82) / bars, .004, fill(f"bar{b}", "".join(f"{round(p + (q - p) * t):02x}" for p, q in zip(warm, cold))))
+        rect(f"bar{b}", "Bar", "live", b / bars, 0, (b + 1) / bars, .004, fill(f"bar{b}", "".join(f"{round(p + (q - p) * t):02x}" for p, q in zip(warm, cold))))
     a0, a1 = (76, 236) if room else (400, 572)
     area("scope", "Oscilloscope", *((x0, a0, x1, a1) if room else (740, a0, 976, a1)), fill("scope", "03050f" if room else "050818"), *([part("scope_k", UIX + "Mask", ShowMaskGraphic=True)] if room else []), part("scope_g", UIX + "GraphicChunkRoot"))
-    over = .5 / SWING
     ms, many = round(SPAN * 1000), 10 if room else 4
     if not room:  # a pause keeps the picture. The bars can be held, but this mesh draws whatever comes, silence too: so a little camera looks at it while it sounds, and its last picture is what stays
         wide, high = 236, 172
@@ -207,23 +210,23 @@ def parts(title, seconds, url, picture, icons, name, tag, at, turn, scale, room=
     those = "scope" if room else "moving"
     for n in range(1, many):
         line(f"when{n}", those, n / many, None, 1, 0, weak)
-    for n in range(-2 if room else -1, 3 if room else 2):
-        line(f"swing{n}", those, None, .5 + n * (1 / 6 if room else .25), 0, 1.6 if n == 0 else 1, strong if n == 0 else weak)
+    for n in range(-1, 2):
+        line(f"swing{n}", those, None, .5 + n * .25, 0, 1.6 if n == 0 else 1, strong if n == 0 else weak)
     if room:
         for n in range(many + 1):
             at_ = x0 + (x1 - x0) * n / many
             area(f"ms{n}", "Tick", at_ - 1, a0 - 8, at_ + 1, a0, fill(f"ms{n}", frame))
             mark(f"ms{n}_", at_, a0 - 22, f"−{ms - n * ms // many}" if n < many else "0")
-        for n in range(-3, 4):
-            at_ = (a0 + a1) / 2 + (a1 - a0) / 6 * n
+        for n in range(-2, 3):
+            at_ = (a0 + a1) / 2 + (a1 - a0) / 4 * n
             area(f"amp{n}", "Tick", x0 - 8, at_ - 1, x0, at_ + 1, fill(f"amp{n}", frame))
-            mark(f"amp{n}_", x0 - 13, at_, f"{SWING / 3 * n:.1f}".replace("-", "−") if n else "0", align="Right")
-        mark("amp", 62, a0 - 46, "A, unit", colour=unit_, align="Left")
+            mark(f"amp{n}_", x0 - 13, at_, "" if n else "0", align="Right")  # the numbers change with the zoom
+        mark("amp", 62, a0 - 46, "A, unit (auto)", colour=unit_, align="Left")
         slots[-1]["components"][0]["members"].update(AnchorMin=vec(.011, (a0 - 64) / SIZE[1]), AnchorMax=vec(.3, (a0 - 28) / SIZE[1]))
         mark("ms", (x0 + x1) / 2, a0 - 46, "t, ms", colour=unit_)
     else:
         mark("ms", 236 * .98 - 5, 12, f"{ms / many:g} ms/div", 14, "8a94c0", "Right", "moving", (236 * .98, 172 * .92))
-    rect("wave", "Wave", those, *((0, .5 - over, 1, .5 + over) if room else (0, 0, 1, 1)), part("wave_w", UIX + "RectMesh<FrooxEngine.AudioSourceWaveformMesh>"))
+    rect("wave", "Wave", those, 0, 0, 1, 1, part("wave_w", UIX + "RectMesh<FrooxEngine.AudioSourceWaveformMesh>"))
 
     number = lambda i, v, kind="float": part(i, NODE + f"ValueInput<{kind}>", Value=v)
     if not room:
@@ -278,6 +281,30 @@ def parts(title, seconds, url, picture, icons, name, tag, at, turn, scale, room=
             slot(what + "_is", label, "top", part(what + "_d", CORE + "ValueFieldDrive<bool>", Value="@" + node))
         slot("lit", "Loop is on", "top", part("lit_d", CORE + "ValueFieldDrive<bool>", Value="@is"))
 
+    if room:
+        # the zoom: a loud sound is fitted in at once, after it the picture waits and comes closer step by step. lo and hi are the steps that fit tightly and with room to spare; between them the zoom stays, so that it does not flutter
+        most = len(LADDER) - 1
+        zoom = [part("meter", "VolumeMeter", Source="@player", Method="Magnitude", Smoothing=0.), part("meter_r", "FrooxEngine.ProtoFlux.GlobalReference<IValue<float>>"), part("mean", CORE + "ValueSource<float>", Source="@meter_r"),
+                number("peak", PEAK), part("loud", NODE + "Operators.ValueMul<float>", A="@mean", B="@peak"), part("dt", NODE + "FrooxEngine.Time.DeltaTime"), number("fade", FADE), part("lost", NODE + "Operators.ValueMul<float>", A="@dt", B="@fade"),
+                part("level", NODE + "StoredValue<float>"), part("less", NODE + "Operators.ValueMul<float>", A="@level", B="@lost"), part("rest", NODE + "Operators.ValueSub<float>", A="@level", B="@less"), part("high", NODE + "Math.ValueMax<float>", A="@loud", B="@rest"),
+                number("spare", SPARE), part("wide", NODE + "Operators.ValueMul<float>", A="@level", B="@spare"), part("step", NODE + "StoredValue<int>"), number("s0", 0, "int"), number("e0", 1 / LADDER[0] / 2)]
+        for n, v in enumerate(LADDER[:-1], 1):
+            zoom += [number(f"s{n}", n, "int"), number(f"l{n}", v), number(f"e{n}", .5 / LADDER[n])]
+            for k, level in (("lo", "level"), ("hi", "wide")):
+                zoom += [part(f"{k}{n}_is", NODE + "Operators.ValueGreaterThan<float>", A="@" + level, B=f"@l{n}"), part(f"{k}{n}", NODE + "ValueConditional<int>", Condition=f"@{k}{n}_is", OnTrue=f"@s{n}", OnFalse=f"@{k}{n - 1}" if n > 1 else "@s0")]
+        zoom += [part("atleast", NODE + "Math.ValueMax<int>", A="@step", B=f"@lo{most}"), part("fits", NODE + "Math.ValueMin<int>", A="@atleast", B=f"@hi{most}"),
+                 part("keeps", NODE + "ValueWrite<int>", Value="@fits", Variable="@step"), part("hears", NODE + "ValueWrite<float>", Value="@high", Variable="@level", OnWritten="@keeps"), part("always", NODE + "Actions.LocalUpdate", OnUpdate="@hears"),
+                 part("half", NODE + "ValueMultiplex<float>", Index="@step"), number("glide", GLIDE), part("softly", NODE + "Math.ValueSmoothLerp<float>", Speed="@glide"),
+                 number("mid", .5), part("under", NODE + "Operators.ValueSub<float>", A="@mid", B="@softly"), part("above", NODE + "Operators.ValueAdd<float>", A="@mid", B="@softly"), number("right", 1.), part("from", NODE + "Operators.Pack_Float2", Y="@under"), part("to", NODE + "Operators.Pack_Float2", X="@right", Y="@above")]
+        slot("zoom", "Zoom of the oscilloscope", "top", *zoom)
+        wires += [("meter_r", "Reference", "meter", "Volume"), ("softly", "Input", "half", "Output")]
+        for i in ("from", "to"):
+            slot("zoom_" + i, "Wave " + i, "zoom", part(f"zoom_{i}_d", CORE + "ValueFieldDrive<float2>", Value="@" + i))
+        for n in (-2, -1, 1, 2):
+            slot(f"zoom_{n}", f"Number {n}", "zoom", *(part(f"w{n}_{k}", NODE + "ValueObjectInput<string>", Value=f"{v * n / 2:g}".replace("-", "−")) for k, v in enumerate(LADDER)),
+                 part(f"which{n}", NODE + "ObjectMultiplex<string>", Index="@step"), part(f"zoom_{n}_d", CORE + "ObjectFieldDrive<string>"))
+            wires.append((f"zoom_{n}_d", "Value", f"which{n}", "Output"))
+
     # the bars
     ears = [part(f"fft{n}", "FFT_RealAnalyzer", Source="@player", WindowSize=f"FFT_{n}", WindowFilter="Hamming", BufferMode="Rolling", OutputFormat="Magnitude", OutputLength="Half", NormalizeOutput=True) for n in WINDOWS]
     for n in WINDOWS:
@@ -303,7 +330,7 @@ def parts(title, seconds, url, picture, icons, name, tag, at, turn, scale, room=
               part(f"un{g}", NODE + "Operators.Unpack_Float4", V=f"@soft{g}")]
         slot(f"group{g}", f"Bars {g + 1}-{g + 4}", "ears", *c)
         for b, axis in zip(range(g, g + 4), "XYZW"):
-            slot(f"drive{b}", f"Bar {b + 1}", f"group{g}", number(f"x{b}", (b + .82) / bars), part(f"top{b}", NODE + "Operators.Pack_Float2", X=f"@x{b}"), part(f"d{b}", CORE + "ValueFieldDrive<float2>", Value=f"@top{b}"))
+            slot(f"drive{b}", f"Bar {b + 1}", f"group{g}", number(f"x{b}", (b + 1) / bars), part(f"top{b}", NODE + "Operators.Pack_Float2", X=f"@x{b}"), part(f"d{b}", CORE + "ValueFieldDrive<float2>", Value=f"@top{b}"))
             wires.append((f"top{b}", "Y", f"un{g}", axis))
     return {"slots": slots}, wires
 
@@ -330,6 +357,8 @@ def build(w, title, seconds, url, picture, icons, name, tag, at, turn, scale=(1,
         for slots in (first, *more):
             put_up(slots)
         drives = [(f"d{b}", f"drive{b}", f"bar{b}_rt", "AnchorMax") for b in range(bars)]
+        if room:
+            drives += [("zoom_from_d", "zoom_from", "wave_rt", "AnchorMin"), ("zoom_to_d", "zoom_to", "wave_rt", "AnchorMax"), *((f"zoom_{n}_d", f"zoom_{n}", f"amp{n}__t", "Content") for n in (-2, -1, 1, 2))]
         shown = [] if room else [("lit", "loop_on"), *((k + "_is", k + "_off") for k in STATES), *((k + "_is", k) for k in ("eye", "moving", "still"))]  # what comes and goes
         # the wires go from field to field, and those have names of their own, which have to be asked for
         want = list(dict.fromkeys([c for _, _, c, _ in [*wires, *drives]]))
@@ -344,11 +373,11 @@ def build(w, title, seconds, url, picture, icons, name, tag, at, turn, scale=(1,
             time.sleep(.05)
         active = [w.call("reflect_get", target=ids[x], path="ActiveSelf_Field")["value"]["$ref"] for _, x in shown]
         put = lambda c, **m: {"tool": "update_component", "args": {"id": c, "members": m}}
-        batch([*(put(ids[a], **{m: {"$ref": field[b][n]["id"]}}) for a, m, b, n in wires), *(put(proxy(h), Drive={"$ref": field[c][m]["id"]}) for h, (_, _, c, m) in zip(homes, drives)), *(put(proxy(h), Drive={"$ref": a}) for h, a in zip(homes[bars:], active)),
+        batch([*(put(ids[a], **{m: {"$ref": field[b][n]["id"]}}) for a, m, b, n in wires), *(put(proxy(h), Drive={"$ref": field[c][m]["id"]}) for h, (_, _, c, m) in zip(homes, drives)), *(put(proxy(h), Drive={"$ref": a}) for h, a in zip(homes[len(drives):], active)),
                {"tool": "edit_list", "args": {"id": ids["board_r"], "member": "Materials", "values": [{"$ref": ids["board_m"]}], "undoable": False}},
-               *([] if room else [{"tool": "edit_list", "args": {"id": ids["eye_c"], "member": "SelectiveRender", "values": [{"$ref": ids["moving"]}], "undoable": False}}])])
+               *([{"tool": "edit_list", "args": {"id": ids[c], "member": "Inputs", "values": [{"$ref": ids[x.format(k)]} for k in range(len(LADDER))], "undoable": False}} for c, x in (("half", "e{}"), *((f"which{n}", f"w{n}_{{}}") for n in (-2, -1, 1, 2)))] if room else [{"tool": "edit_list", "args": {"id": ids["eye_c"], "member": "SelectiveRender", "values": [{"$ref": ids["moving"]}], "undoable": False}}])])
         batch([{"tool": "reflect_set", "args": {"target": ids["wave_w"], "path": f"Mesh.{path}", "value": v}} for path, v in (  # a thing within a component
-            ("Source.Target", {"$ref": ids["player"]}), ("Width.Value", 3.), ("Points.Value", 400), ("HistoryLength.Value", SPAN), ("Color.Value", {"baseColor": {"r": .35, "g": .85, "b": 1, "a": 1}, "profile": "sRGB"}))])
+            ("Source.Target", {"$ref": ids["player"]}), ("Width.Value", 2.5), ("Points.Value", DOTS), ("HistoryLength.Value", SPAN), ("Color.Value", {"baseColor": {"r": .35, "g": .85, "b": 1, "a": 1}, "profile": "sRGB"}))])
     except Exception:
         if "top" in ids:
             w.call("destroy", id=ids["top"], undoable=False)

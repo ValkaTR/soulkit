@@ -7,7 +7,7 @@ Without Resonite (with the McpLink mod), or with --console, she lives in the ter
 She can only chat: nothing said to her is ever run as a command.
 """
 import argparse, contextlib, datetime, json, math, os, pathlib, queue, random, re, signal, subprocess, sys, threading, time, traceback, types, urllib.error, urllib.request
-import afk, notebook, typeface, album, around, avatar, bedside, blank, board, body, calculator, care, caretaker, character, chat, circle, compass, console, contact, crowd, epic, errand, eyes, facts, flash, font, forget, formula, friends, gaze, gear, grim, growth, hands, hologram, homeworld, keeper, letters, level, lids, listen, master, messenger, metrics, mind, mini, models, mouth, musicbox, names, orders, outfit, pages, places, rights, roam, service, papers, people, plate, plot, power, relief, reminders, renew, settings, showing, slips, soundlab, steps, sulk, teacher, teleport, things, together, tongue, trail, translator, turntable, wakes, wiki, junk, presence
+import afk, notebook, typeface, album, around, avatar, bedside, blank, board, body, calculator, care, caretaker, character, chat, circle, compass, console, contact, crowd, epic, errand, eyes, facts, flash, font, forget, formula, friends, gaze, gear, grim, growth, hands, hologram, homeworld, keeper, letters, level, lids, listen, master, messenger, metrics, mind, mini, models, mouth, musicbox, names, orders, outfit, pages, panels, places, rights, roam, service, papers, people, plate, plot, power, relief, reminders, renew, settings, showing, slips, soundlab, steps, sulk, teacher, teleport, things, together, tongue, trail, translator, turntable, wakes, wiki, junk, presence
 from trouble import trouble
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -309,7 +309,7 @@ class Ears(threading.Thread):
                     if k in (BACK, FORTH):  # here, so that pages turn while she thinks
                         self.turn(-1 if k == BACK else 1)
                         continue
-                    text, small = (value(m["members"]["Content"]) or "").strip()[:2000], False
+                    text, small = (value(m["members"]["Content"]) or "").strip()[:panels.LONGEST], False
                     who, sees = timed or self.who(users["choice"]), self.eyes and self.eyes.on
                     if k in board.BUTTONS:  # at once, too: «Стоп» above all
                         self.note(now, who, f"claude {k}")
@@ -428,7 +428,7 @@ def beside(w, me, tall, ahead=AHEAD):
 def build(w, real=True, ears=False, dish=False, lang=None, chatty=True, sees=True, user=None, gauges=()):
     """Create the body and the panel next to the local user. Returns the ids the program needs, and her body: None is the simple floating one. lang: her language, if she has two selves and gets the button RU/EN. chatty: whether there are the buttons for a talk of several people; sees: a button for her camera; user: her avatar.Avatar, if she is a user herself: then the panel is built beside it."""
     for s in w.call("ls", id="Root")["children"]:
-        if s["name"] in (NAME, body.NAME, board.light()):  # the second only if she broke off while waking up
+        if s["name"] in (NAME, *panels.names(NAME), body.NAME, board.light()):  # the second only if she broke off while waking up
             w.call("destroy", id=s["id"], undoable=False)
     me = w.myself() if user else next(u for u in w.call("users")["users"] if u["isLocal"])
     own = user
@@ -561,9 +561,9 @@ def build(w, real=True, ears=False, dish=False, lang=None, chatty=True, sees=Tru
     base = "root" if user else own and slot("level", "Level", own.id)  # stays upright while she is carried and tipped, see level.py
     if own:  # it turns with her and not with the viewer
         slot("side", "Front", base, scale=(small,) * 3, turn=180)  # a canvas is read from behind its slot
-        bubble = canvas("bub", "Bubble", (1.08, .92, -.25), 1100, 1500, -700, "side", 28, .001)  # on her right as one looks at her, as tall as she is
+        bubble = canvas("bub", panels.names(NAME)[0], (1.08, .92, -.25), 1100, 1500, -700, "side", 28, .001)  # on her right as one looks at her, as tall as she is
     else:
-        bubble = canvas("bub", "Bubble", (0, .72, 0), 1100, 1500, -700, unit=.0006)
+        bubble = canvas("bub", panels.names(NAME)[0], (0, .72, 0), 1100, 1500, -700, unit=.0006)
     def rim(sid):
         """The walls of a deep window, over what is in it: the text goes under its edge."""
         rect(sid + "_rim", "Rim", sid, 0, 0, 1, 1)
@@ -571,6 +571,7 @@ def build(w, real=True, ears=False, dish=False, lang=None, chatty=True, sees=Tru
         add(sid + "_rim", sid + "_ri", "FrooxEngine.UIX.Image", Tint=col("4a5cc0"), InteractionTarget=False)
 
     backing("bub", 1100, 1500)
+    add("bub", "bub_grab", "Grabbable", Scalable=True, ReparentOnRelease=False)  # by itself, without her, see panels.py
     rect("asked", "Message to her", bubble, .03, .802, .893, .985)
     add("asked", "asked_i", "FrooxEngine.UIX.Image", Tint=col("0a0f2a"))  # above: what she was asked, below: her answer
     text("asked_t", "asked", "", col("99ccff"), 46, align="Left", up="Top", gap=(40 / 949, 26 / 274))
@@ -600,30 +601,50 @@ def build(w, real=True, ears=False, dish=False, lang=None, chatty=True, sees=Tru
     low = 172 if EXTRA else 96 * ears  # a row of its own for good night
     row = [(LABELS[PLATE], PLATE, "c8713c")] * bool(dish) + [(LABELS[CAMERA], CAMERA, "2f7f86")] * bool(sees) + [(LABELS[METRICS], METRICS, VOICE_OFF)] * bool(gauges)  # what is given to her beside the message
     saved = 112 * (not chatty) + 112 * (not row and bool(ears or EXTRA))  # rows that are not there
-    high = 442 + low + 148 * ears - saved
-    up = .0007 * (52 + (0 if EXTRA else low)) / 2  # it grows upwards
+    page = 400  # the field for the message, which is as wide as the panel; below it stand the number of letters and the button that sends it
+    high = 442 + page - 59 + low + 148 * ears - saved
+    more = .0007 * (page - 59)
+    up = .0007 * (52 + (0 if EXTRA else low)) / 2 + more / 2  # it grows upwards
     if own:  # on the other side, a little towards the one she looks at
-        panel = canvas("pan", "Talk to me", (-.75, 1.1 + up, -.15), 900, high, -500, "side", -25)
+        panel = canvas("pan", panels.names(NAME)[1], (-.75, 1.1 + up, -.15), 900, high, -500, "side", -25)
     else:
-        panel = canvas("pan", "Talk to me", (0, -.41 + up, -.06), 900, high, -500)
+        panel = canvas("pan", panels.names(NAME)[1], (0, -.41 + up - more, -.06), 900, high, -500)  # under her it has to grow downwards
     backing("pan", 900, high)
+    add("pan", "pan_grab", "Grabbable", Scalable=True, ReparentOnRelease=False)
     if user:  # Resonite writes his name above his head, see outfit.py; here is only the place over his panel
         slot("tag", "Over the panel", "side", (-.75, 1.18 + up + .00035 * high, -.15), turn=-25)
     else:
         add(slot("tag", "Name tag", "face", (0, 1.56, 0) if own else (0, .235, 0)), "tag_text", "TextRenderer", Text=character.me.tag, Size=.8, Color=col("ffb45a"))
     rows = lambda top, height: (1 - (top + height) / high, 1 - top / high)  # from the top of the panel, in its units
-    y0, y1 = rows(18, 165)
-    rect("field", "Message", panel, .03, y0, .76, y1)
+    y0, y1 = rows(18, page)
+    rect("field", "Message", panel, .03, y0, .97, y1)
     add("field", "f_im", "FrooxEngine.UIX.Image", Tint=col("f4ead8"))
-    add("field", "f_bt", "FrooxEngine.UIX.Button")
-    add("field", "f_tf", "FrooxEngine.UIX.TextField")
-    text("msg", "field", None, col("10163a"), 44, plate.HINT, "Left", gap=(.045, .1))
+    rect("pane", "Window", "field", wall / 846, wall / page, 1 - wall / 846, 1 - wall / page)  # as with her answer: a long message scrolls in it, its letters stay large
+    add("pane", "pane_i", "FrooxEngine.UIX.Image", Tint=col("f4ead8"))
+    add("pane", "pane_m", "FrooxEngine.UIX.Mask", ShowMaskGraphic=True)
+    rect("typed", "Sheet", "pane", 0, 0, 1, 1)
+    add("typed", "typed_v", "FrooxEngine.UIX.ScrollRect", VerticalAlign="Top")
+    add("typed", "typed_f", "FrooxEngine.UIX.ContentSizeFitter", VerticalFit="PreferredSize")
+    add("typed", "typed_l", "FrooxEngine.UIX.VerticalLayout", ForceExpandHeight=True, VerticalAlign="Top")
+    rect("entry", "Entry", "typed", 0, 0, 1, 1)
+    add("entry", "entry_i", "FrooxEngine.UIX.Image", Tint=col("f4ead8"))
+    add("entry", "entry_e", "FrooxEngine.UIX.LayoutElement", MinHeight=float(page - 2 * wall))  # one may press anywhere in it
+    add("entry", "entry_l", "FrooxEngine.UIX.VerticalLayout", ForceExpandHeight=True, VerticalAlign="Top", PaddingTop=14.0, PaddingBottom=14.0, PaddingLeft=24.0, PaddingRight=24.0)
+    add("entry", "f_bt", "FrooxEngine.UIX.Button", PassThroughVerticalMovement=True)
+    add("entry", "f_tf", "FrooxEngine.UIX.TextField")
+    rect("msg_s", "Text", "entry", 0, 0, 1, 1)
+    add("msg_s", "msg", "FrooxEngine.UIX.Text", Color=col("10163a"), Size=42., NullContent=plate.HINT, HorizontalAlign="Left", VerticalAlign="Top", HorizontalAutoSize=False, VerticalAutoSize=False)
     rim("field")
-    buttons = [(LABELS[SEND], SEND, .78, y0, .97, y1, "d2481c")]
+    y0, y1 = rows(18 + page + 15, 94)
+    rect("count", "Letters", panel, .03, y0, .6, y1)
+    text("count_t", "count", "", col("9aa8d8"), 38, align="Left", gap=(.03, .1))
+    add("count", "count_w", "ValueField<string>", Value=panels.count(panels.COUNT))
+    buttons = [(LABELS[SEND], SEND, .62, y0, .97, y1, "d2481c")]
+    top = 18 + page + 15 + 94 + 15  # where the next row begins
     if ears:
-        y0, y1 = rows(201, 130)
+        y0, y1 = rows(top, 130)
         buttons += [*([(LABELS[TELL], TELL, .03, y0, .335, y1, listen.DEAF)] if chatty else []), (LABELS[TALK], TALK, .3475 if chatty else .03, y0, .97, y1, listen.DEAF)]  # grey until she can hear; on the left, as below, what gets no reply
-    y0, y1 = rows(201 + 148 * ears, 94)
+    y0, y1 = rows(top + 148 * ears, 94)
     if chatty:
         buttons += [(LABELS[ADD], ADD, .03, y0, .335, y1, "3a4690"), (LABELS[REPLY], REPLY, .3475, y0, .6525, y1, REPLY_ON), (LABELS[CHAT], CHAT, .665, y0, .97, y1, VOICE_OFF)]
     y0, y1 = rows(high - 124 - low, 94)
@@ -664,7 +685,10 @@ def build(w, real=True, ears=False, dish=False, lang=None, chatty=True, sees=Tru
         slot("little", "Front small", base, scale=slots[[s["id"] for s in slots].index("side")]["scale"].values(), turn=180)
         mini.build(vec, col, slot, add, painted, "little")
     names = [c["id"] for s in slots for c in s["components"]]
-    kit.dress(slots, {**{i: relief.PLAIN for i in names if i.endswith(("_fi", "_vi"))}, **{f"{i}_im": relief.PANEL for i in ("bub", "pan", "metrics_c", "sign_c")}, **dict.fromkeys(("asked_i", "f_im"), relief.PANEL), "words_i": relief.PLAIN, **{f"{i}_ri": relief.RIM for i in ("asked", "hole", "field")}})
+    kit.dress(slots, {**{i: relief.PLAIN for i in names if i.endswith(("_fi", "_vi"))}, **{f"{i}_im": relief.PANEL for i in ("bub", "pan", "metrics_c", "sign_c")}, **dict.fromkeys(("asked_i", "f_im"), relief.PANEL), **dict.fromkeys(("words_i", "pane_i", "entry_i"), relief.PLAIN), **{f"{i}_ri": relief.RIM for i in ("asked", "hole", "field")}})
+    for s in slots:
+        if s["id"] in ("pan", "bub"):  # somebody may leave them in the world, and there they must not be saved with it
+            s["persistent"] = False
     r = w.call("bulk_build", spec={"slots": slots}, undoable=False)
     ids = r["ids"]
     if r.get("memberErrors"):
@@ -710,6 +734,12 @@ def build(w, real=True, ears=False, dish=False, lang=None, chatty=True, sees=Tru
     wire(w, ids, field)
     editor = w.members(ids["f_tf"])["Editor"]
     w.set(editor.get("$ref") or editor.get("target", {}).get("$ref"), Text=ids["msg"])
+    try:
+        panels.build(w, ids, field)
+    except Gone:
+        raise
+    except Exception as e:  # then they stay where people put them
+        trouble("панели сами домой не вернутся:", e, 300)
     return ids, own
 
 
@@ -1036,7 +1066,7 @@ class Life:
             return "Ошибка: просьба пустая."
         if self.ordered == (self.wish, who.name):  # twice in one answer
             return board.TAKEN
-        no = self.hands.ask(hands.Job(who.name, who.uid, who.host, task.strip()[:1500], self.wish, self.lang))
+        no = self.hands.ask(hands.Job(who.name, who.uid, who.host, task.strip()[:panels.LONGEST], self.wish, self.lang))
         if no:
             return board.WHY[no]
         self.ordered = self.wish, who.name
@@ -1131,7 +1161,7 @@ class Life:
         try:
             words = {**LABELS, **{k: self.label(k) for k in POWER}, LANG: tongues(self.lang), **({GAZE: "Сама смотрю\nвкл"} if self.gazing else {})}
             self.w.call("run_batch", ops=[{"tool": "update_component", "args": {"id": self.ids[f"k{k}_t"], "members": {"Content": t}}} for k, t in words.items() if f"k{k}_t" in self.ids]
-                        + [{"tool": "update_component", "args": {"id": self.ids["msg"], "members": {"NullContent": plate.HINT}}}])
+                        + [{"tool": "update_component", "args": {"id": self.ids["msg"], "members": {"NullContent": plate.HINT}}}, *([{"tool": "update_component", "args": {"id": self.ids["count_w"], "members": {"Value": panels.count(panels.COUNT)}}}] if "count_w" in self.ids else [])])
             self.followed, self.chat_shown, self.barred, self.held, self.able = {}, None, None, 0, None  # these change by themselves, so they are drawn anew
             if self.eyes:
                 self.eyes.again()
@@ -2148,7 +2178,7 @@ class Life:
         if f"k{AROUND}_t" not in self.ids:
             return False
         self.around = around.Around(self.w, {"msg": self.ids["msg"], "t": self.ids[f"k{AROUND}_t"], "i": self.ids[f"k{AROUND}_i"]}, self.body.slots["Booper"] if self.body else self.ids["face"],
-                                    lambda: [self.ids["root"], *([self.stand] if self.real else []), *([self.eyes.ids["cam"]] if self.eyes else []), *(self.gallery.ids() if self.gallery else [])], self.isk.home, lambda who, got: self.send(who, "given", got), lambda t: self.bubble(t, polite=True), hear)
+                                    lambda: [self.ids["root"], self.ids["pan"], self.ids["bub"], *([self.stand] if self.real else []), *([self.eyes.ids["cam"]] if self.eyes else []), *(self.gallery.ids() if self.gallery else [])], self.isk.home, lambda who, got: self.send(who, "given", got), lambda t: self.bubble(t, polite=True), hear)
         return self.around.can
 
     def listen_around(self, who, text):
@@ -4437,6 +4467,10 @@ class Life:
                 trouble("снаряжение:", e)
         if self.metrics:
             self.metrics.close()
+        try:
+            panels.home(self.w, self.ids)
+        except Exception as e:  # the world may be gone
+            trouble("панели:", e)
         for thing in (self.hands, self.board):
             try:
                 if thing:

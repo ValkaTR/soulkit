@@ -1,0 +1,45 @@
+"""Checks the two panels that people take away one by one, and the zoom of the analyser, without Resonite: every wire of the plans ends somewhere, the number of letters is a good format, they are brought home before she goes, and the analyser comes when it is asked for."""
+import pathlib, sys
+sys.path[:0] = [str(pathlib.Path(__file__).resolve().parent.parent), str(pathlib.Path(__file__).resolve().parent)]
+import standin
+import panels as P, player, showing, tongue
+
+assert P.count("Букв: 0 из 2000") == "'Букв: '0' из 2000'" and P.count(tongue.family("en").panels.COUNT) == "'Letters: '0' of 2000'"
+
+
+class World:
+    def __init__(self): self.n, self.calls, self.up = 0, [], {"pan": "side", "bub": "side"}
+
+    def call(self, tool, **a):
+        self.calls.append((tool, a))
+        if tool == "attach_component": self.n += 1; return {"$ref": f"new{self.n}"}
+        if tool == "get_slot_transform": return {"local": {"position": {"x": 1}, "rotation": {"w": 1}, "scale": {"x": .5}}}
+        if tool == "get_slot": return {"parent": self.up[a["id"]]}
+        if tool == "reflect_get": return {"value": {"$ref": f"{a['target']}.{a['path']}"}}
+
+    def members(self, c, ids=False): return {"Value": {"id": f"{c}.Value", "value": {"x": 9}}}
+    def set(self, c, **m): self.calls.append(("set", {"id": c, **m}))
+
+
+w = World(); ids = {k: k for k in ("state", "pan", "bub", "pan_grab", "bub_grab", "msg", "bubble", "asked_t", "typed_v", "sheet_v", "count_w")}
+p = P.plan(w, ids, lambda c, m: f"{c}.{m}"); have = [n["id"] for n in p.nodes]
+assert len(have) == len(set(have)) and all(j["node"] in have and j["to"] in have for j in p.joins) and all(l[0] in have for l in p.links) and {"home_pan", "home_bub"} <= set(ids)
+assert ("pan_w0", "Source", "IValue<string>", "msg.Content") in p.links and [s for _, s in p.slots] == ["pan", "side", "bub", "side"]
+
+# before she goes: only what is away comes home
+w.calls.clear(); P.home(w, ids); assert not any(t in ("update_slot", "set") for t, _ in w.calls)
+w.up["bub"] = "Root"; P.home(w, ids); moved = [a for t, a in w.calls if t == "update_slot"]
+assert len(moved) == 1 and moved[0]["id"] == "bub" and moved[0]["parentId"] == "side" and moved[0]["position"] == {"x": 9} and moved[0]["scale"] == {"x": .5} and any(t == "set" and a.get("Value") is False for t, a in w.calls)
+P.home(w, {}); a, b = P.names("Soul"); assert a != b and "Soul" in a and "Soul" in b
+
+# the zoom of the analyser: each number at its axis fits its step, and the bars touch each other
+plan, wires = player.parts("x", 0, None, None, {}, "x", "room", (0, 0, 0), (0, 0, 0, 1), (1, 1, 1), room=True)
+c = {x["id"]: x for s in plan["slots"] for x in s["components"]}
+for n in (-2, -1, 1, 2):
+    for k, v in enumerate(player.LADDER): assert float(c[f"w{n}_{k}"]["members"]["Value"].replace("−", "-")) == round(v * n / 2, 6)
+assert all(abs(c[f"e{k}"]["members"]["Value"] * v - .5) < 1e-9 for k, v in enumerate(player.LADDER)) and list(player.LADDER) == sorted(player.LADDER)
+assert all(c[f"bar{b}_rt"]["members"]["AnchorMax"]["x"] == c[f"bar{b + 1}_rt"]["members"]["AnchorMin"]["x"] == c[f"x{b}"]["members"]["Value"] for b in range(player.ALL - 1))
+
+for words in ("Доставай анализатор.", "Нет, включи анализатор.", "вытащи анализатор", "анализатор доставай"): assert showing.WATCH.search(words), words
+assert not showing.WATCH.search("Анализатор мне понравился") and tongue.family("en").showing.WATCH.search("bring the analyzer")
+print("PANELS OK")
