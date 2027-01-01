@@ -1,6 +1,6 @@
 """The plate next to Soul: put a sound or a picture on it, write or say something to her, and she listens to it or looks at it as well.
 
-The button «Тарелка» shows and hides it. There is no button to send from it: with every message she looks at what lies there, see Life.from_plate() in live.py. What is new to her goes along with the message;
+The button «Пьедестал» shows and hides it. There is no button to send from it: with every message she looks at what lies there, see Life.from_plate() in live.py. What is new to her goes along with the message;
 of what she knows already she is told that it still lies there, and she can take it once more by herself (tool()). A thing she takes wobbles for a moment, so that everybody sees which one it is.
 
 She takes only what lies on the plate, not what somebody holds or wears. The mod copies the sound file, sounds/analyse.py works out what it may be and how it sounds,
@@ -24,17 +24,19 @@ SURE, MAYBE = .45, .18
 SPEECH, MUSIC = {"Speech", "Male speech, man speaking", "Female speech, woman speaking", "Child speech, kid speaking", "Conversation", "Narration, monologue"}, {"Music", "Singing", "Musical instrument"}
 DULL = {"Inside, small room", "Inside, large room or hall", "Outside, rural or natural", "Outside, urban or manmade", "Sound effect", "Silence"}  # true of nearly everything
 WOBBLE, TURN, HOP = .8, 12, .03  # what she takes moves for so many seconds, so many degrees to each side, so many metres up
-HINT, HINT_PLATE = "Нажми и напиши мне...", "Напиши мне. Можно спросить о том, что на тарелке..."  # in the empty message field
-NAMED = re.compile(r"тарел|\bplate\b", re.I)  # the message is about what lies there, whatever else it asks for
-ABOUT = re.compile(r"тарел|картин|рисун|рисов|нарис|\bарт\w*|фото|фотк|снимок|снимк|скрин|изображ|\bмем\w*|посмотр|смотри|глянь|взглян|видишь|видно|послуша|слышишь|песн|музык|мелоди|трек|звук|запис|\bplate\b|pictur|\bpic\b|\bart\b|drawing|photo|image|look|\bsee\b|listen|\bhear\b|song|music|sound", re.I)
+HINT, HINT_PLATE = "Нажми и напиши мне...", "Напиши мне. Можно спросить о том, что на пьедестале..."  # in the empty message field
+NAMED = re.compile(r"тарел|пьедестал|\bplate\b|\bpedestal", re.I)  # the message is about what lies there, whatever else it asks for
+ABOUT = re.compile(r"тарел|пьедестал|картин|рисун|рисов|нарис|\bарт\w*|фото|фотк|снимок|снимк|скрин|изображ|\bмем\w*|посмотр|смотри|глянь|взглян|видишь|видно|послуша|слышишь|песн|музык|мелоди|трек|звук|запис|\bplate\b|\bpedestal|pictur|\bpic\b|\bart\b|drawing|photo|image|look|\bsee\b|listen|\bhear\b|song|music|sound", re.I)
 HEAR = re.compile(r"послуша|\blisten|\bhear\b", re.I)
 NAME = "look_at_plate"
 HEARS = HERE / "sounds/models/ast-audioset/model.safetensors"  # without it there is no telling what a sound is; things and pictures need it not
 
 
-def build(w, vec, col, slot, add, painted, parent, pos):
+def build(w, vec, col, slot, add, painted, parent, pos, her="Soul"):
     """The pedestal of altar.py, or a copper plate if it cannot be had. The functions are those of live.build()."""
-    slot("plate", "Plate", parent, pos)
+    slot("plate", altar.name(her), parent, pos)
+    add("plate", "plate_grab", "Grabbable", Scalable=True, ReparentOnRelease=False)  # let go, it stays in the world where it is, see altar.Altar.step()
+    add("plate", "plate_box", "BoxCollider", Size=vec((1.05, altar.TALL, 1.05)), Offset=vec((0, -altar.TALL / 2, 0)))
     try:
         return altar.build(w, col, slot, add, painted, "plate")
     except Exception as e:
@@ -144,7 +146,7 @@ def study(file, hear):
 
 
 def tool():
-    return NAME, "Ещё раз посмотреть на то, что лежит на твоей тарелке, или послушать это. Бери, когда спрашивают о подробностях, а этой картинки перед тобой уже нет, и вообще всегда, прежде чем отвечать о ней по памяти.", {"type": "object", "properties": {}}
+    return NAME, "Ещё раз посмотреть на то, что лежит на твоём пьедестале, или послушать это. Бери, когда спрашивают о подробностях, а этой картинки перед тобой уже нет, и вообще всегда, прежде чем отвечать о ней по памяти.", {"type": "object", "properties": {}}
 
 
 def called(lies):
@@ -156,12 +158,12 @@ def note(lies):
     """What she should know about the thing on her plate for an answer that does not bring it along. lies: see Plate.there(), and "why" or "hidden" from live.py."""
     before = lies["before"] or {}
     if lies.get("hidden"):
-        return "На твоей тарелке лежит вещь, о которой тебе говорили по секрету. Не рассказывай, что о ней знаешь; спросят, скажи, что это не твоя тайна.\n"
+        return "На твоём пьедестале лежит вещь, о которой тебе говорили по секрету. Не рассказывай, что о ней знаешь; спросят, скажи, что это не твоя тайна.\n"
     if why := lies.get("why") or before.get("why"):
-        return character.me.gender(f"На твоей тарелке лежит {called(lies)}, но узнать, что это, у тебя не получилось. Причина: «{why}» Если сообщение об этом, скажи о причине честно и ничего не выдумывай. Если о другом, не упоминай.\n")
+        return character.me.gender(f"На твоём пьедестале лежит {called(lies)}, но узнать, что это, у тебя не получилось. Причина: «{why}» Если сообщение об этом, скажи о причине честно и ничего не выдумывай. Если о другом, не упоминай.\n")
     if before:
-        return character.me.gender(f"На твоей тарелке по-прежнему лежит {called(lies)}, ты её уже {'видела' if lies['what'] == 'picture' else 'слушала'}. Если сообщение о ней, а перед тобой её сейчас нет, сначала возьми её ещё раз инструментом {NAME}. Если о другом, не упоминай её.\n")
-    return character.me.gender(f"На твоей тарелке лежит новая вещь: {called(lies)}. Ты её ещё не разглядела, потому что сообщение, похоже, о другом. Если человек всё-таки говорит о ней, не угадывай, что это: скажи, что вещь на тарелке заметила, и попроси написать «посмотри на тарелку». Если нет, не упоминай её.\n")
+        return character.me.gender(f"На твоём пьедестале по-прежнему лежит {called(lies)}, ты её уже {'видела' if lies['what'] == 'picture' else 'слушала'}. Если сообщение о ней, а перед тобой её сейчас нет, сначала возьми её ещё раз инструментом {NAME}. Если о другом, не упоминай её.\n")
+    return character.me.gender(f"На твоём пьедестале лежит новая вещь: {called(lies)}. Ты её ещё не разглядела, потому что сообщение, похоже, о другом. Если человек всё-таки говорит о ней, не угадывай, что это: скажи, что вещь на пьедестале заметила, и попроси написать «посмотри на пьедестал». Если нет, не упоминай её.\n")
 
 
 class Plate:
@@ -203,7 +205,7 @@ class Plate:
             self.w.call("run_batch", ops=[{"tool": tool, "args": {"id": self.ids[k], **a}} for tool, k, a in [*ops, ("update_slot", "sign", {"active": bool(lines)})]])
             self.told = lines, links
         except Exception as e:  # the picture is seen all the same
-            trouble("тарелка, табличка:", e)
+            trouble("пьедестал, табличка:", e)
 
     def again(self):
         """Her language has changed."""
@@ -219,7 +221,7 @@ class Plate:
             self.w.call("run_batch", ops=[{"tool": "update_component", "args": {"id": self.ids["msg"], "members": {"NullContent": hint}}}])
             self.drawn = hint
         except Exception as e:
-            trouble("тарелка:", e)
+            trouble("пьедестал:", e)
 
     def there(self):
         """What lies on the plate now: {"id", "name", "what", "file", "by": who put it there, if that is known, "before": what she knows of it already}, or None. what: "picture", "sound", "player", or None for a thing that is neither."""
@@ -235,7 +237,7 @@ class Plate:
         """The tool: the same picture or report once more, without a new page in her album."""
         file = before.get("picture")
         if file and pathlib.Path(file).exists():
-            return character.me.gender("Вот что лежит на твоей тарелке. Это не новый снимок, ты это уже видела."), base64.b64encode(pathlib.Path(file).read_bytes()).decode()
+            return character.me.gender("Вот что лежит на твоём пьедестале. Это не новый снимок, ты это уже видела."), base64.b64encode(pathlib.Path(file).read_bytes()).decode()
         return before.get("report") or "Ошибка: рассмотреть ещё раз не получилось. Скажи об этом честно и ничего не выдумывай."
 
     def know(self, lies, key, talk):
@@ -250,7 +252,7 @@ class Plate:
         try:
             got = self.listen(who, text, lies)
         except Exception as e:
-            trouble("тарелка, не вышло:", e, 400)
+            trouble("пьедестал, не вышло:", e, 400)
             got = character.me.gender("Ой, эту картинку я не смогла разглядеть. Попробуй другую." if lies["what"] == "picture" else "Ой, этот звук я не смогла послушать. Попробуй другой.")
         self.seen[str(self.home), lies["id"]] = {"why": got} if isinstance(got, str) else {"picture": got["file"]} if got["kind"] == "picture" else {"report": got["report"]}
         return got
@@ -263,7 +265,7 @@ class Plate:
             if (now or "").strip()[:2000] == old:
                 self.w.set(self.ids["msg"], Content=new or None)
         except Exception as e:
-            trouble("тарелка, слова:", e)
+            trouble("пьедестал, слова:", e)
 
     def find(self):
         """What lies on the plate: (its name, "sound", "player" or "picture", the id of its file, the id of the thing), (its name, None, None, its id) for something else, or None. The nearest thing that people can grab counts."""
@@ -354,7 +356,7 @@ class Plate:
         if what == "player":
             url = self.w.members(file)["URL"].get("value") or {}
             if not re.match(r"(?:local|localdb|resdb)://", str(url.get("$string", "") if isinstance(url, dict) else url)):
-                return "Это играет из интернета, а я могу послушать только сам файл. Загрузи его в Resonite и положи на тарелку."
+                return "Это играет из интернета, а я могу послушать только сам файл. Загрузи его в Resonite и положи на пьедестал."
         threading.Thread(target=self.wobble, args=(thing,), daemon=True).start()
         turns = bool(self.table and self.table.on and self.table.on["id"] == thing)
         got = {**(self.look(name, file, self.full_name(thing, name)) if what == "picture" else self.study(who, name, file, what == "player")), "text": text}
@@ -379,7 +381,7 @@ class Plate:
             if self.w.call("get_slot", id=thing, depth=0)["parent"] == home:
                 self.w.call("update_slot", id=thing, position=p, rotation=q)
         except Exception as e:  # it is gone, or may not be moved: she takes it all the same
-            trouble("тарелка, не качнулось:", e)
+            trouble("пьедестал, не качнулось:", e)
 
     def full_name(self, thing, name):
         """The name as it is, with its ending: it may tell who drew the picture, see origin.py."""
@@ -458,3 +460,4 @@ class Plate:
         self.closed = True
         if self.table:
             self.table.close()
+        self.altar.home()

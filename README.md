@@ -74,7 +74,7 @@ There are no commands to learn. Talk as you would to somebody, in your own words
 |---|---|
 | Press **Camera**, take it, press **Snap** | Sees the picture, talks about it and keeps it in the album. **Selfie**, **Timer** and **Mirror** are on the camera |
 | *This is me! Remember how I look* | Knows you again in later photos |
-| Press **Plate**, put a picture or a sound on it: *what do you think of this?* | Looks at the picture itself, or listens to the sound |
+| Press **Pedestal**, put a picture or a sound on it: *what do you think of this?* | Looks at the picture itself, or listens to the sound |
 | *Who drew this picture?* | Tells the artist, if the name of the file says it |
 | *What's wrong with this photo?* | Measures it and gives a tip for the next one |
 | *Is there hidden data in this photo?* | Photo files carry hidden notes, called EXIF: camera, date, sometimes a name and even the GPS position. Шорох warns you if a position or a name is in there, but does not say which; whoever brought the photo can ask to see it |
@@ -91,7 +91,7 @@ There are no commands to learn. Talk as you would to somebody, in your own words
 | *Teleport to the tree* · *Teleport to me* | Flash, bang, there |
 | *Teleport to the tree, wait there 5 seconds, then come back* | Several stops, one after the other. *Stop* ends the trip |
 | *Teleport 5 meters north* · *Teleport two meters to the left* | So far and no further; stops at a wall |
-| Put a thing on the **plate** and say: *save this to your inventory* | Keeps it, in an inventory of its own, not in yours |
+| Put a thing on the **pedestal** and say: *save this to your inventory* | Keeps it, in an inventory of its own, not in yours |
 | *Take out the lamp* · *What's in your inventory?* | A copy appears in front of you, in any world |
 | *Put it away* | The copy leaves the world, the thing stays in the inventory |
 | *Where is Mila?* | “25 m to your left, to the north”. If it is far, you get a small compass to take along |
@@ -260,7 +260,7 @@ New since 1.0, in short ([all of it](NEWS.md)):
 
 - directions and coordinates, a small compass, "teleport 5 meters north"
 - googling, with a free key or your own search server
-- an inventory of its own for things from the plate
+- an inventory of its own for things from the pedestal
 - updates with a button, by word or by themselves; two branches to choose from
 - restarting, updating and shutting down by voice or text
 - the character explains how to set up SoulKITx, step by step
@@ -326,6 +326,14 @@ This is how it looks when the character has just woken up and you said "hello". 
 First the whole context, then a long line of `####`, and below it all that followed: the thoughts, the tools it took, what they gave, and the answer. It is a copy that answers, the character itself does not learn of it. Only the context for these words: add `--no-answer`. With `--from host` it is you who speaks, and not somebody unknown at the console; `--now` adds the talk of today that is not in the diary yet; `--raw` shows the question exactly as it goes to Ollama. No memory changes, and the character need neither sleep nor wake for it. It is shown in the console: in a world, the part about the console is one about the world instead.
 
 The text holds private notes. Read it yourself before you show it to anybody.
+
+## How you took its answers
+
+    ./reactions.sh
+
+Shows how often you corrected the character, were puzzled, asked the same again, pressed "Stop" or "Repeat", praised it, went on or said nothing, with the latest examples. When you change the nature or the model of a character, this tells whether it got better. `./reactions.sh corrected --most 20` shows the corrections only, `--days 7` the last week only, `--save file` puts everything into a file.
+
+Nothing new is written down for it: the program reads the logs that lie on your computer anyway. Only talks of the host alone with the character count, without secrets and without the words of others. It judges by the words and is sometimes wrong. The character does not see it.
 
 ## A character of your own
 
@@ -505,7 +513,7 @@ In the picture: `54` T, `68` h, `65` e, `20` space, `6D` m, `6F` o, `75` u... "T
 
 **Why this call?** It has no secret meaning; it was made up so that the beginning is easy to find. It has the largest leaps, from the lowest tone to the highest, and each pair adds up to `F`: 0+F, 3+C, 0+F, 7+8. And no text has a byte `0F`: it is no letter but a control character.
 
-**And if you would rather not,** the program reads a recording itself, even through the noise of a world: `.venv/bin/python squeak.py recording.ogg`. Or put the recording on your AI's plate.
+**And if you would rather not,** the program reads a recording itself, even through the noise of a world: `.venv/bin/python squeak.py recording.ogg`. Or put the recording on your AI's pedestal.
 
 ## Good to know before others meet your character
 

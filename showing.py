@@ -146,7 +146,7 @@ class Sounds:
 def called(e):
     """A sound in a few words, for her."""
     said = [x for x in (e.get("message"), e.get("after")) if x]
-    return (f"№{e['n']} {'«' + e['title'] + '»' if e['title'] else 'без названия'}, {e.get('time', '')[:16].replace('T', ' ')}, " + ("ты слышала это вокруг себя" if e.get("around") else "дали тебе на тарелке")
+    return (f"№{e['n']} {'«' + e['title'] + '»' if e['title'] else 'без названия'}, {e.get('time', '')[:16].replace('T', ' ')}, " + ("ты слышала это вокруг себя" if e.get("around") else "дали тебе на пьедестале")
             + f". {e.get('report', '')[:160]}" + (f". Об этом сказали: «{' / '.join(said)[:200]}»" if said else ""))
 
 

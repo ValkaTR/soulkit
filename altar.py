@@ -7,7 +7,7 @@ import math, pathlib, random, struct, tempfile, threading, time
 
 import numpy as np
 
-import hues, relief
+from turntable import turned, turning
 from hologram import col as light, soft, vec
 from trouble import trouble
 
@@ -22,6 +22,7 @@ RISES = {"foot": 0, "fret": .26, "belt": .46, "heart": .66, "slab": .94}  # when
 RISE, LIT, LASTS, SINKS = .36, 1.34, 2.5, .8  # seconds: one step; until the carving lights up; the whole show; going down
 FRAMES, PEBBLES, EMBERS = 30, 9, 12
 EMBER, DIM = "ff8a2a", .7
+DEEP = 8  # metres: so far down it looks for the ground
 
 
 class Mesh:
@@ -172,6 +173,11 @@ def build(w, col, slot, add, painted, parent):
 HIDDEN = "ring", "pillar", *(f"pebble{n}" for n in range(PEBBLES)), *(f"ember{n}" for n in range(EMBERS))  # only there during a show
 
 
+def name(her):
+    """What it is called in the world: whoever takes it leaves it beside her and not in her, so after a crash it has to be found."""
+    return f"{her}: pedestal"
+
+
 def knock(t):
     """From 0 to 1, a little beyond, and back: stone that stops."""
     t = min(max(t, 0), 1)
@@ -222,6 +228,8 @@ def frame(ids, t, embers, pebbles, down=False):
 class Altar:
     def __init__(self, w, ids):
         self.w, self.ids, self.turn, self.lock = w, ids, 0, threading.RLock()  # turn: counts the shows, so that a new one ends the one before
+        self.rests = ids.get("plate_at")  # the slot it was last seen in, while nobody holds it
+        self.her = "\0"  # how the paths of her own things begin, see live.py
 
     def there(self):
         """Whether this body has one, and not the old plate."""
@@ -232,14 +240,61 @@ class Altar:
             if f"altar_{k}_p" in self.ids:
                 self.w.call("call_method", target=self.ids[f"altar_{k}_p"], method="Play" if k == which else "Stop", args=[])
 
+    def home(self):
+        """Back to its place beside her, if somebody has put it elsewhere."""
+        at = self.ids.get("plate_at")
+        if at and self.parent() != at:
+            self.w.call("update_slot", id=self.ids["plate"], parentId=at, position=vec(0, 0, 0), rotation=vec(0, 0, 0, 1), scale=vec(1, 1, 1))
+        self.rests = at
+
+    def parent(self):
+        return self.w.call("get_slot", id=self.ids["plate"], depth=0)["parent"]
+
+    def step(self):
+        """Asked several times a second while it is out: has somebody let go of it? Then it comes down where it is."""
+        at = self.parent()
+        if at == self.rests or self.w.call("get_slot", id=at, depth=0)["name"] == "Holder":  # the hand of a user
+            self.rests = self.rests if at == self.rests else None
+            return
+        self.rests = at
+        self.settle(at)
+
+    def settle(self, at):
+        """It stands up straight and falls to the ground, or onto the table below it. Without any ground it stays in the air."""
+        plate = self.ids["plate"]
+        t = self.w.call("get_slot_transform", id=plate)["global"]
+        p, ahead = t["position"], turned(t["rotation"], vec(0, 0, 1))
+        if math.hypot(ahead["x"], ahead["z"]) < .2:  # it lies on its back or on its face
+            ahead = turned(t["rotation"], vec(0, 1 if ahead["y"] < 0 else -1, 0))
+        half = math.atan2(ahead["x"], ahead["z"]) / 2
+        stands, tall = vec(0, math.sin(half), 0, math.cos(half)), TALL * abs(t["scale"]["y"])
+        hits = self.w.call("raycast", origin={**p, "y": p["y"] + .5}, direction=vec(0, -1, 0), maxDistance=DEEP)["hits"]
+        floor = next((h["point"]["y"] for h in hits if h["normal"]["y"] > .6 and not any(x in h.get("path", "") for x in ("/User ", "/" + self.her, "Plate Holder"))), None)
+        to = p["y"] if floor is None else floor + tall
+        self.w.call("mv", id=plate, parentId="Root", keepGlobalTransform=True)  # so that the numbers below are those of the world
+        self.rests = at = self.parent()
+        begin, takes = time.monotonic(), min(.6, max(.2, math.sqrt(2 * abs(p["y"] - to) / 9.8)))
+        k = 0
+        while k < 1:
+            k = min(1, (time.monotonic() - begin) / takes)
+            if self.parent() != at:  # caught in the fall
+                return
+            self.w.call("update_slot", id=plate, position={**p, "y": p["y"] + (to - p["y"]) * k * k}, rotation=turning(t["rotation"], stands, soft(k)))
+            time.sleep(1 / FRAMES)
+        if floor is not None:
+            self.land(.02 - TALL)
+
     def show(self, out):
         """It comes, or goes. Returns at once."""
+        if out:
+            self.home()
         plate = {"tool": "update_slot", "args": {"id": self.ids["plate"], "active": True}}
         with self.lock:
             self.turn += 1
             turn = self.turn
         if not self.there():
-            return self.w.call("update_slot", id=self.ids["plate"], active=out)
+            self.w.call("update_slot", id=self.ids["plate"], active=out)
+            return None if out else self.home()
         embers = [(random.uniform(0, 2 * math.pi), random.uniform(.1, .7), random.uniform(.3, 1.3), random.uniform(0, .3)) for _ in range(EMBERS)]
         pebbles = [(random.uniform(0, 2 * math.pi), random.uniform(.15, .5), random.uniform(.12, .4), random.uniform(0, 1)) for _ in range(PEBBLES)]
         self.w.call("run_batch", ops=[*frame(self.ids, 0, embers, pebbles, not out), plate])
@@ -255,7 +310,10 @@ class Altar:
                             return
                         self.w.call("run_batch", ops=frame(self.ids, min(t, last), embers, pebbles, not out))
                         if t >= last:
-                            return None if out else self.w.call("update_slot", id=self.ids["plate"], active=False)
+                            if not out:
+                                self.w.call("update_slot", id=self.ids["plate"], active=False)
+                                self.home()
+                            return
                     time.sleep(max(0, 1 / FRAMES - (time.monotonic() - begin - t)))
             except Exception as e:  # then it simply stands there, or is gone
                 trouble("пьедестал:", e, 300)
@@ -265,8 +323,8 @@ class Altar:
                     pass
         threading.Thread(target=job, daemon=True).start()
 
-    def land(self):
-        """Something has been put on it."""
+    def land(self, y=.02):
+        """Something has been put on it, or it has been put down: then the ring runs along the ground, y."""
         if not self.there():
             return
         with self.lock:
@@ -282,7 +340,7 @@ class Altar:
                     with self.lock:
                         if self.turn != turn:
                             return
-                        self.w.call("run_batch", ops=[*(o for o in burst(move, t, embers) if o["args"]["id"] != self.ids["altar_pillar"]),
+                        self.w.call("run_batch", ops=[*(o for o in burst(move, t, embers, y) if o["args"]["id"] != self.ids["altar_pillar"]),
                                                       {"tool": "update_component", "args": {"id": self.ids["rim_m"], "members": {"EmissiveColor": shine(DIM + 5 * max(0, 1 - t / .8) ** 2)}}}])
                     time.sleep(1 / FRAMES)
                 with self.lock:

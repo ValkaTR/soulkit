@@ -57,6 +57,7 @@ class Turntable:
         self.w, self.plate, self.rim, self.out = w, plate, rim, out
         self.lock, self.closed, self.on, self.lit = threading.RLock(), False, None, False
         self.landed = lambda: None  # called when one has come to stand on it
+        self.moved = lambda: None  # looks whether the plate itself is carried about, see altar.py
         self.gone = lambda: None  # called when a picture leaves the plate
         self.hands = {}  # {picture: the name of whoever held it last}
         self.held, self.sizes = {}, {}  # held: {picture: when it was last in a hand}; on: {"id", "top", "turn", "was", "by"}
@@ -71,10 +72,12 @@ class Turntable:
     def run(self):
         while not self.closed:
             try:
+                if self.out():
+                    self.moved()
                 if self.out() or self.on:
                     self.step()
             except Exception as e:
-                print("тарелка, картинка:", repr(e)[:200], flush=True)
+                print("пьедестал, картинка:", repr(e)[:200], flush=True)
                 time.sleep(2)
             time.sleep(LOOK)
 
@@ -219,7 +222,7 @@ class Turntable:
                     self.restore(was)
                 self.clear(s["id"])
         except Exception as e:
-            print("тарелка, уборка:", repr(e)[:200], flush=True)
+            print("пьедестал, уборка:", repr(e)[:200], flush=True)
 
     def close(self):
         self.give_back()

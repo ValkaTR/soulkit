@@ -2,6 +2,8 @@
 
 ## Not yet a version: on the way to 1.1
 
+- `reactions.py`, `reactions.sh`: reactions of the host to answers, derived from `logs/` and `clicks.jsonl`; «Повторить» stands in `clicks.jsonl` as `repeat` now, no longer as `pause`.
+- `altar.py`: the pedestal has a grip of its own; let go of, it goes into the root of the world, stands up straight and falls onto the ground found by a raycast. «Тарелка» is «Пьедестал» everywhere; she understands both words.
 - `altar.py`: the plate is a stepped pedestal, 53 cm high, with a calendar on top. Meshes are written here in MeshX, with normals and tangents; `tools/altar_art.py` draws the stone, `tools/altar_sounds.py` reckons the sounds. If its pictures cannot be had, the copper plate of before is built.
 - `curious.py`: `Always`: everybody's speech becomes words on the host's computer, sentence by sentence; ten minutes or 7000 letters are kept in memory only and go into the card of an answer or into a remark. A sentence with the name of the character is taken as said to it. It gives way at once to every button that needs the microphone, and does not listen while the character speaks.
 - `mind.py`: `placed`: what is the same from answer to answer stands first, then the talk, and the card of this moment (mood, time, whom she talks to) right before the last words. Ollama can go on from what it has read before: 0.6 s instead of 6.3 s for 14 000 tokens on an RTX 5090. Old exchanges that no longer fit are left out in chunks.

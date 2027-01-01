@@ -2,6 +2,8 @@
 
 In short, for whoever has just updated and wonders why. The character reads this too: ask "what's new?". The newest stands first; details are in [CHANGELOG.md](CHANGELOG.md).
 
+- `./reactions.sh` shows how you took the answers of the character: where you corrected it, were puzzled, praised it. It counts past days too, from the logs on your computer, and writes down nothing new.
+- The pedestal can be taken in the hand and put wherever you like: let go, and it straightens up and comes down on the floor. Put away with its button, it appears beside the character again next time. The button "Plate" is called "Pedestal" now.
 - The plate has become a stone pedestal like those of the ancient Maya: larger, thicker and further to the left. It rises out of the ground storey by storey, pebbles fly, the carving lights up. Put a picture on it, and a ring of light runs out.
 - A fourth position of "Auto ears": *always*. The character hears everybody nearby and knows what was said in the last ten minutes, and it answers when somebody calls it by name, without a button. The button stays red meanwhile. Recordings are deleted at once, and the words are stored nowhere.
 - The character begins to answer much sooner: it no longer reads everything anew before every answer. On our computer that reading went from six seconds to half a second.

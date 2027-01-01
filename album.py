@@ -102,7 +102,7 @@ def source(e):
 def about(e, he="он", looks=lambda p: ""):
     """What she is told about a picture before she describes it. he: он or она, for the person who shows it; looks: how she remembers a person."""
     return "\n".join(["Сведения о снимке.", f"Когда: {e['at']}. Мир: {e['world']}{', ' + e['spot'] if e.get('spot') else ''}. Прислал: {e['by']}. {there(e, he)}",
-                      *([f"Это не снимок камерой, а готовая картинка, её положили на твою тарелку{f', название: «{e['given']}»' if e['given'] else ''}. Кто на ней, неизвестно; это не {e['by']}, если он сам так не сказал."] if "given" in e else []),
+                      *([f"Это не снимок камерой, а готовая картинка, её положили на твой пьедестал{f', название: «{e['given']}»' if e['given'] else ''}. Кто на ней, неизвестно; это не {e['by']}, если он сам так не сказал."] if "given" in e else []),
                       *([f"Картинка снята в {e['taken']['app']}, другом виртуальном мире, а не в Resonite. Тебя и твоего дома на ней нет."] if (e.get("taken") or {}).get("app") else []),
                       *(["Это селфи: ближе всех к камере, скорее всего, тот, кто показывает."] if e.get("selfie") else []),
                       *(["В кадре слева направо: " + "; ".join(own("ты сама") if p["id"] == "me" else p["name"] + looks(p) for p in e["people"]) + ". Кого-то может быть не видно."] if e.get("people") else

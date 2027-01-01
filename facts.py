@@ -323,7 +323,7 @@ def whereabouts(place):
 
 
 def tool():
-    return NAME, ("Сведения о картинке, которую тебе приносили на тарелке: имя файла, размер, художник и название из имени файла, а у фотографий камера, дата и есть ли в файле место съёмки. do: tell, узнать; show, ещё и повесить картинку в мире с подписью; wipe, стереть из твоей копии все скрытые заметки и повесить чистую; advise, измерить резкость, свет и наклон, чтобы посоветовать, как снимать лучше. Стирай и советуй, только когда об этом просят."), {
+    return NAME, ("Сведения о картинке, которую тебе клали на пьедестал: имя файла, размер, художник и название из имени файла, а у фотографий камера, дата и есть ли в файле место съёмки. do: tell, узнать; show, ещё и повесить картинку в мире с подписью; wipe, стереть из твоей копии все скрытые заметки и повесить чистую; advise, измерить резкость, свет и наклон, чтобы посоветовать, как снимать лучше. Стирай и советуй, только когда об этом просят."), {
         "type": "object", "properties": {"do": {"type": "string", "enum": ["tell", "show", "wipe", "advise"]}, "picture": {"type": "string", "description": "Номер «№5» или слова о картинке. Не указывай, если речь о последней или о той, что показывают сейчас"}}, "required": ["do"]}
 
 
@@ -416,7 +416,7 @@ def use(book, given, who, key, alone, words, show, shot=None, secret=False):
     mine = lambda e: bool(who) and (key is not None and e.get("key") == key or bool(who.host) and e.get("id") is None and "id" in e)
     may = [e for e in all_ if ("given" in e or do == "advise") and (e.get("secret") is False and not e.get("private") or mine(e) and alone) and (book.folder / e["file"]).exists()]
     if not may:
-        return "Картинок, о которых можно рассказать, нет: сведения бывают только у тех, что приносили на тарелке."
+        return "Картинок, о которых можно рассказать, нет: сведения бывают только у тех, что клали на пьедестал."
     hangs = lambda e: bool(show) and e.get("secret") is False and not e.get("private") and not barred(e) and not adult(e)
     spoken_of = book.__dict__.setdefault("spoken_of", {})
     now = words, book.__dict__.get("turn", 0)

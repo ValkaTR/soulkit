@@ -177,18 +177,18 @@ for words in ("Привет! Как дела?", "что думаешь?", "см�
 # once: with the next message she is only told that it still lies there, and may take it again; no second page in the album
 n = len(I.album.entries()); q = send("а какие у него ушки?"); assert not q.images and "по-прежнему лежит картинка «Кот»" in q.system and plate.NAME in q.tools and len(I.album.entries()) == n and I.dish[1]()[1] == base64.b64encode(b"jpeg").decode()
 q = send("", action="send"); assert q.images and len(I.album.entries()) == n + 1  # an empty message: look at this
-P.switch(); q = send("а теперь?"); assert "тарелке лежит" not in q.system and plate.NAME not in q.tools and I.dish is None
-world(); send(""); assert not asked and "тишину" in shown[-1][0]; q = send("привет"); assert "тарелке" not in q.system.partition("новая вещь")[2] and not q.images
+P.switch(); q = send("а теперь?"); assert "пьедестале лежит" not in q.system and plate.NAME not in q.tools and I.dish is None
+world(); send(""); assert not asked and "тишину" in shown[-1][0]; q = send("привет"); assert "пьедестале" not in q.system.partition("новая вещь")[2] and not q.images
 # spoken words, and the console
 world(CAT); q = send({"text": "нравится?", "voice": {"speech": 1}}, action="said"); assert q.images and "голосом" in q.last and I.talk[-1]["aloud"]
 world(CAT); q = send("нравится?", MEAN); assert q.images
 # only read, not answered: it waits for the next message, or for «Ответь сейчас»
 world(CAT); send("это мой рисунок", action="add"); assert not asked and P.there()["before"] is None; q = send("", action="reply"); assert q.images
-# plainly about something else: that is done as always, and she knows that something lies there. The word «тарелка» counts more
+# plainly about something else: that is done as always, and she knows that something lies there. The word «пьедестал» counts more
 for words in ("сыграй какую-нибудь мелодию", "покажи снимок из альбома"):
-    world(CAT); q = send(words); assert not q.images and "лежит новая вещь: картинка «Кот»" in q.system and "посмотри на тарелку" in q.system and plate.NAME not in q.tools, words; assert send("посмотри на тарелку").images
+    world(CAT); q = send(words); assert not q.images and "лежит новая вещь: картинка «Кот»" in q.system and "посмотри на пьедестал" in q.system and plate.NAME not in q.tools, words; assert send("посмотри на тарелку").images
 world(CAT); L.reminder = lambda who, text: "НАПОМНЮ\n"; assert L.elsewhere(KOT, "напомни мне через час про чай") and not L.elsewhere(KOT, "что тебе напоминает эта картинка?"); q = send("напомни мне через час про чай"); assert "НАПОМНЮ" in q.system and not q.images
-I.stories.inside, real = lambda key, text: True, I.stories.inside; world(CAT); q = send("бью гоблина мечом"); assert not q.images and "новая вещь" in q.system; assert send("глянь на тарелку").images; q = send("бью ещё раз"); assert "по-прежнему лежит" not in q.system; I.stories.inside = real
+I.stories.inside, real = lambda key, text: True, I.stories.inside; world(CAT); q = send("бью гоблина мечом"); assert not q.images and "новая вещь" in q.system; assert send("глянь на пьедестал").images; q = send("бью ещё раз"); assert "по-прежнему лежит" not in q.system; I.stories.inside = real
 world(("Root/Песня.ogg", .1, SOUND)); q = send("хочу дать тебе послушать песню"); assert "Уши уловили" in q.last  # «послушать» is a wish for music, unless a sound lies there
 q = send("а кто там поёт?"); assert plate.NAME in q.tools and "уже слушала" in q.system and "Glockenspiel" in I.dish[1]()
 # what somebody else has put there comes with their message, or when the words are about it
@@ -198,7 +198,7 @@ world(CAT); P.table = T; L.here = {"U-Kot": "Kot"}; assert send("привет").
 # in a «Беседа» talk among themselves does not make her butt in
 world(CAT); L.chat.mode = "вкл"; q = send("пойдём гулять"); assert not q or not q.images; assert send("глянь, что на картинке").images; world(CAT); L.chat.mode = "вкл"; assert send(f"{live.character.me.name}, привет").images
 # shown as a secret: others learn nothing of it, and it is not looked at again for them
-world(CAT); send("по секрету: это мой подарок"); assert I.talk[-1]["secret"]; q = send("что на тарелке?", MILA); assert not q.images and "говорили по секрету" in q.system and "Кот»" not in q.system.partition("говорили по секрету")[0][-200:] and plate.NAME not in q.tools and "подарок" not in q.system
+world(CAT); send("по секрету: это мой подарок"); assert I.talk[-1]["secret"]; q = send("что на пьедестале?", MILA); assert not q.images and "говорили по секрету" in q.system and "Кот»" not in q.system.partition("говорили по секрету")[0][-200:] and plate.NAME not in q.tools and "подарок" not in q.system
 # neither picture nor sound, or it fails: the message is answered all the same, and she says why; tried again only when the words are about it
 world(("Root/Кубик", .1, {"Grabbable": None})); q = send("что это?"); assert "лежит вещь «Кубик»" in q.system and "ни звука, ни картинки" in q.system and q.last.endswith("что это?"); send(""); assert "ни звука" in shown[-1][0]
 world(CAT, result=None); q = send("нравится?"); assert "не смогла разглядеть" in q.system and not q.images; tries = []; take = P.take; P.take = lambda *a: (tries.append(1), take(*a))[1]; send("ясно"); assert not tries; send("глянь ещё раз на картинку"); assert tries

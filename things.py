@@ -21,7 +21,7 @@ def called(text):
 
 
 def tool():
-    return NAME, ("Твой инвентарь, он же хранилище или банк предметов: вещи из Resonite, которые ты хранишь. save: сохранить то, что сейчас лежит на твоей тарелке; load: достать вещь, копия появится перед тем, кто просит; away: убрать из мира копию, которую доставали; list: что у тебя есть; delete: выбросить насовсем, только если прямо просят. "
+    return NAME, ("Твой инвентарь, он же хранилище или банк предметов: вещи из Resonite, которые ты хранишь. save: сохранить то, что сейчас лежит на твоём пьедестале; load: достать вещь, копия появится перед тем, кто просит; away: убрать из мира копию, которую доставали; list: что у тебя есть; delete: выбросить насовсем, только если прямо просят. "
                   "Сделано лишь то, о чём инструмент ответил «Готово»."), {
         "type": "object", "properties": {"do": {"type": "string", "enum": ["save", "load", "away", "list", "delete"]},
                                          "name": {"type": "string", "description": "Название вещи. Для save: как её назвал человек, иначе пусто"}}, "required": ["do"]}
@@ -29,7 +29,7 @@ def tool():
 
 def note():
     """For the system prompt."""
-    return "У тебя есть свой инвентарь: любую вещь с тарелки ты можешь сохранить себе и потом достать снова, в любом мире («сохрани это», «достань лампу», «что у тебя в инвентаре?»). В инвентари людей ты не заглядываешь.\n"
+    return "У тебя есть свой инвентарь: любую вещь с пьедестала ты можешь сохранить себе и потом достать снова, в любом мире («сохрани это», «достань лампу», «что у тебя в инвентаре?»). В инвентари людей ты не заглядываешь.\n"
 
 
 def plain(text):
@@ -115,7 +115,7 @@ class Things:
     def save(self, all_, name, who, key, secret):
         plate = self.plate()
         if not plate or not (lies := plate.there()):
-            return "Ошибка: на тарелке ничего нет. Попроси положить вещь на тарелку (кнопка «Тарелка») и сказать ещё раз."
+            return "Ошибка: на пьедестале ничего нет. Попроси положить вещь на пьедестал (кнопка «Пьедестал») и сказать ещё раз."
         thing = lies["id"]
         r = self.w.call("find_components", rootId=thing, typePattern="^(License|SimpleAvatarProtection|AvatarRoot)$", limit=20)
         for c in next(v for v in r.values() if isinstance(v, list)):
@@ -146,7 +146,7 @@ class Things:
             raise
         self.keep([*all_, {"name": name, "file": file.name, "bytes": size, "at": f"{datetime.datetime.now():%Y-%m-%d %H:%M}", "by": {"key": key, "id": who.uid, "name": who.name}, "secret": bool(secret), "scale": t["scale"], "rotation": t["rotation"]}])
         print("инвентарь: сохранено", "(секрет)" if secret else f"«{name}»", f"{size / 1e6:.1f} МБ", flush=True)
-        return f"Готово: «{name}» теперь в твоём инвентаре. Сама вещь осталась на тарелке, человек может её забрать."
+        return f"Готово: «{name}» теперь в твоём инвентаре. Сама вещь осталась на пьедестале, человек может её забрать."
 
     def fetch(self, mine, name, who, key):
         found = self.find(name, mine)

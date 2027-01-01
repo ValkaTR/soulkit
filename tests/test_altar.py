@@ -53,11 +53,41 @@ a.show(False); until(lambda: not w.s["plate"]["active"])
 a.show(False); a.show(True); time.sleep(.8); assert w.s["plate"]["active"] and w.s["altar_slab"]["position"]["y"] == 0  # pressed twice: the last word counts
 old = World(); b = altar.Altar(old, {"plate": "plate"}); b.show(True); assert old.s["plate"]["active"]; b.show(False); assert not old.s["plate"]["active"]; b.land()  # a body with the old plate
 
+# somebody takes it in the hand and lets go: it stands up straight, falls on the floor, stays there, and goes home when it is put away
+class Hall(World):
+    """Slots with a parent and a place; a floor at height 2, and things above it that are none."""
+    floor = 2
+    def __init__(self): super().__init__(); self.s.update(plate={"parent": "plate_at", "position": v(0, 0, 0), "rotation": v(0, 0, 0, 1), "scale": v(1, 1, 1)}); self.names = {"hand": "Holder", "plate_at": "Plate place", "Root": "Root"}; self.seen = []
+    def call(self, tool, **a):
+        if tool == "get_slot": return {"parent": self.s["plate"]["parent"], "name": self.names.get(a["id"], a["id"])}
+        if tool == "get_slot_transform": return {"global": {k: self.s["plate"][k] for k in ("position", "rotation", "scale")}}
+        if tool == "mv": self.s["plate"]["parent"] = a["parentId"]; return {}
+        if tool == "raycast": return {"hits": [{"point": {"y": y}, "normal": {"y": n}, "path": p} for y, n, p in ((9, 1, "/User Kot (1)/Head"), (8, 1, "Root/Soul: pedestal/Altar"), (7, .1, "Root/Wall"), *([(self.floor, 1, "Root/Floor")] if self.floor is not None else []))]}
+        if tool == "update_slot" and "parentId" in a: a["parent"] = a.pop("parentId")
+        r = super().call(tool, **a)
+        if tool == "update_slot" and a["id"] == "plate" and "rotation" in a: self.seen.append(a.get("position")); self.during()
+        return r
+    during = staticmethod(lambda: None)
+v = altar.vec
+def hall(floor=2, scale=1.):
+    global w, a
+    w = Hall(); w.floor = floor; a = altar.Altar(w, {**ids, "plate_at": "plate_at"}); a.her = "Soul"
+    a.step(); assert not w.seen  # nobody has touched it
+    w.s["plate"].update(parent="hand", position=v(5, 6, 7), rotation=v(.5, .5, .5, .5), scale=v(scale, scale, scale)); a.step(); assert not w.seen  # held
+hall(); w.s["plate"]["parent"] = "Root"; a.step(); p = w.s["plate"]; assert abs(p["position"]["y"] - 2 - altar.TALL) < 1e-6 and p["position"]["x"] == 5 and abs(p["rotation"]["x"]) < 1e-6 > abs(p["rotation"]["z"])
+n = len(w.seen); assert n > 2; a.step(); assert len(w.seen) == n  # it stays
+a.show(False); until(lambda: w.s["plate"]["parent"] == "plate_at"); assert w.s["plate"]["position"] == v(0, 0, 0) and not w.s["plate"]["active"]
+hall(scale=2.); w.s["plate"]["parent"] = "Root"; a.step(); assert abs(w.s["plate"]["position"]["y"] - 2 - 2 * altar.TALL) < 1e-6  # made larger
+hall(None); w.s["plate"]["parent"] = "Root"; a.step(); assert w.s["plate"]["position"]["y"] == 6 and abs(w.s["plate"]["rotation"]["x"]) < 1e-6  # no ground
+hall(); w.s["plate"]["parent"] = "Root"; w.during = lambda: w.s["plate"].update(parent="hand"); a.step(); assert len(w.seen) == 1; w.during = lambda: None; a.step(); w.s["plate"]["parent"] = "Root"; a.step(); assert abs(w.s["plate"]["position"]["y"] - 2 - altar.TALL) < 1e-6  # caught in the fall, and dropped again
+a.show(True); assert w.s["plate"]["parent"] == "plate_at" and w.s["plate"]["active"]; a.home()
+assert altar.name("Soul").startswith("Soul") and altar.name("Soul") != "Soul"  # so Plate.find() takes it for a part of her, wherever it stands
+
 # built with its pictures, or else of copper
 def built(call):
     made = []; w.call = call
-    plate.build(w, None, lambda *a: a, lambda i, *a, **k: made.append(i) or i, lambda s, i, *a, **k: made.append(i), [], "x", (0, 0, 0)); return made
-made = built(lambda tool, **a: {"url": "local://x/" + a["path"]}); assert {f"altar_{k}" for k in (*altar.PARTS, *altar.HIDDEN)} | {"rim_m", "altar"} <= set(made) and "dish" not in made and len(made) == len(set(made))
+    plate.build(w, lambda a: altar.vec(*a), lambda *a: a, lambda i, *a, **k: made.append(i) or i, lambda s, i, *a, **k: made.append(i), [], "x", (0, 0, 0)); return made
+made = built(lambda tool, **a: {"url": "local://x/" + a["path"]}); assert {f"altar_{k}" for k in (*altar.PARTS, *altar.HIDDEN)} | {"rim_m", "altar"} <= set(made) and "dish" not in made and "plate_grab" in made and "plate_box" in made and len(made) == len(set(made))
 def no(tool, **a): raise OSError("no")
 made = built(no); assert "dish" in made and "rim_m" in made and not [k for k in made if k.startswith("altar")]
 print("ok: the pedestal")
