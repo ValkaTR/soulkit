@@ -3,6 +3,7 @@
 ## Not yet a version: on the way to 1.1
 
 - `reactions.py`, `reactions.sh`: reactions of the host to answers, derived from `logs/` and `clicks.jsonl`; «Повторить» stands in `clicks.jsonl` as `repeat` now, no longer as `pause`.
+- `gravity.py`: weight for bodies the program has built: 9.81 m/s² in steps of 1/60 s, rays for ground, walls and ceilings, the speed of the hand on release, bounces, back from beyond the edge of the world. Kept in `gravity.json` of the character. Users of Resonite have a weight already.
 - `fluxkit.py`: `settle` looks for doubled proxies in one's own world, too: a guest who is present while a body is built may add the twin, and then the drive stands still on the guest's computer only.
 - `altar.py`: the pedestal has a grip of its own; let go of, it goes into the root of the world, stands up straight and falls onto the ground found by a raycast. «Тарелка» is «Пьедестал» everywhere; she understands both words.
 - `altar.py`: the plate is a stepped pedestal, 53 cm high, with a calendar on top. Meshes are written here in MeshX, with normals and tangents; `tools/altar_art.py` draws the stone, `tools/altar_sounds.py` reckons the sounds. If its pictures cannot be had, the copper plate of before is built.

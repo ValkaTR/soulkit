@@ -3,6 +3,7 @@
 In short, for whoever has just updated and wonders why. The character reads this too: ask "what's new?". The newest stands first; details are in [CHANGELOG.md](CHANGELOG.md).
 
 - `./reactions.sh` shows how you took the answers of the character: where you corrected it, were puzzled, praised it. It counts past days too, from the logs on your computer, and writes down nothing new.
+- Gravity: the character no longer hangs in the air. Let go of it, and it falls as Newton has it; throw it, and it flies along an arc, bounces off the wall and lands on its paws. The host can say "gravity of the moon", "set the gravity of Mars" or "turn off gravity".
 - The panels of a character with an account of its own no longer stay behind when somebody carries it while a guest looks on.
 - The pedestal can be taken in the hand and put wherever you like: let go, and it straightens up and comes down on the floor. Put away with its button, it appears beside the character again next time. The button "Plate" is called "Pedestal" now.
 - The plate has become a stone pedestal like those of the ancient Maya: larger, thicker and further to the left. It rises out of the ground storey by storey, pebbles fly, the carving lights up. Put a picture on it, and a ring of light runs out.

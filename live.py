@@ -7,7 +7,7 @@ Without Resonite (with the McpLink mod), or with --console, she lives in the ter
 She can only chat: nothing said to her is ever run as a command.
 """
 import argparse, contextlib, datetime, json, math, os, pathlib, queue, random, re, signal, subprocess, sys, threading, time, traceback, types, urllib.error, urllib.request
-import afk, hues, notebook, paint, typeface, album, around, avatar, bedside, blank, board, body, calculator, care, caretaker, character, chat, circle, compass, console, contact, crowd, epic, errand, eyes, facts, flash, font, forget, formula, friends, gaze, gear, grim, growth, hands, hologram, homeworld, keeper, letters, level, lids, listen, master, messenger, metrics, mind, mini, models, mouth, musicbox, names, orders, outfit, pages, panels, places, rights, roam, curious, service, papers, people, plate, plot, power, relief, reminders, renew, settings, showing, slips, soundlab, steps, spinner, sulk, teacher, teleport, things, together, tongue, trail, translator, turntable, wakes, wiki, junk, presence
+import afk, hues, notebook, paint, typeface, album, around, avatar, bedside, blank, board, body, calculator, care, caretaker, character, chat, circle, compass, console, contact, crowd, epic, errand, eyes, facts, flash, font, forget, formula, friends, gaze, gear, grim, gravity, growth, hands, hologram, homeworld, keeper, letters, level, lids, listen, master, messenger, metrics, mind, mini, models, mouth, musicbox, names, orders, outfit, pages, panels, places, rights, roam, curious, service, papers, people, plate, plot, power, relief, reminders, renew, settings, showing, slips, soundlab, steps, spinner, sulk, teacher, teleport, things, together, tongue, trail, translator, turntable, wakes, wiki, junk, presence
 from trouble import trouble
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -879,6 +879,7 @@ class Life:
     pleased = 0  # until then her eyes are closed with pleasure
     gear = None  # what it can take in the paw, see gear.py
     rover = None  # it goes where it wants, see roam.py
+    gravity = None  # she falls when somebody lets go of her in the air, see gravity.py
     talked, met_box = 0, False  # talked: when the last talk was that she has not thought over yet; met_box: whether she knows of her music box
 
     def __init__(self, w, isk, others=None):
@@ -963,6 +964,9 @@ class Life:
                     self.body.mend = self.growth.mend
             except (Gone, RuntimeError, KeyError, TypeError) as e:
                 trouble("без роста:", e, 300)
+        if self.body and not self.real:  # a user has the weight that Resonite gives
+            self.gravity = gravity.Gravity(w, self.ids["root"], NAME, home, self.walks, lambda: self.asleep or bool(self.growth and self.growth.gliding), self.body.walk,
+                                           lambda: self.tell(random.choice(gravity.CRIES["en" if self.lang == "en" else "ru"]), polite=True)).start()
         for mine in self.minds():
             mine.growth = self.growth
             mine.typeface = typeface.Typeface(self.font, lambda: self.font.wear(self.w, self.ids))
@@ -3408,7 +3412,7 @@ class Life:
             asked_for = None
         self.isk.aside = ("" if not wish or not key else "Тебя просят остановить музыку, и шкатулка уже замолчала.\n" if wish == "stop" else
                           f"Тебя просят сыграть. Сразу после твоего ответа шкатулка сама заиграет «{self.box.tunes[key]['name']}». Ответь одним коротким предложением, без нот и пения.\n")
-        self.isk.aside += "" if text == chat.NOW else presence.card(self.hearth(), self.lang) + (translator.card(text, self.lang, here and self.isk.can("translator") and not self.interpreter.on())) + (steps.card(steps.handed(self.hearth()), self.lang) if self.body and steps.NEAR_HAND.search(text) else "") + (self.gear.card(self.lang, text) if self.gear else "")
+        self.isk.aside += "" if text == chat.NOW else presence.card(self.hearth(), self.lang) + (translator.card(text, self.lang, here and self.isk.can("translator") and not self.interpreter.on())) + (steps.card(steps.handed(self.hearth()), self.lang) if self.body and steps.NEAR_HAND.search(text) else "") + (self.gear.card(self.lang, text) if self.gear else "") + (self.gravity.told(text, who.host, self.lang) if self.gravity else "")
         self.isk.aside += (metrics.feeling(self.vitals) * (not self.isk.stories.inside(self.isk.people.key(who), text)) + metrics.note(text, self.isk.cfg) if not aside and self.isk.can("metrics") else "") + ("" if aside or text == chat.NOW else self.version(text)) + (board.status(self.hands.job, len(self.hands.line)) if self.hands else "") + self.company(who) + self.hour(who) + ("" if aside or text == chat.NOW else (homeworld.about(text, self.lang) if self.isk.cfg.get("world_notes", True) else "") + (self.lesson(who, text) or (self.isk.radio.note(self.isk.people.key(who), text, self.lang) if self.isk.can("radio") else ""))) + noted + placed + aside + (asked_for[2] if asked_for else "") + ("" if aside or not here or not self.gallery or not self.isk.can("showing") else self.gallery.note(text, who))
         lies, self.lying, self.isk.dish = self.lying, None, None
         if lies and not shot and (not lies["before"] or not self.isk.stories.inside(self.isk.people.key(who), text)):
@@ -4586,6 +4590,8 @@ class Life:
 
     def lie(self):
         """She sleeps where she stands: only the body and the name are left, and the board with the power buttons, hidden, for a double click. From now on caretaker.py or keeper.py looks after them, see bedside.py. A real user has a body anyway; there it is only about the board."""
+        if self.gravity:
+            self.gravity.closed = True
         self.asleep = True
         time.sleep(1.2)  # her pulse ends first
         try:
@@ -4654,6 +4660,8 @@ class Life:
     def vanish(self):
         """Her body leaves the world."""
         self.asleep = True
+        if self.gravity:
+            self.gravity.closed = True
         try:
             time.sleep(1.2)  # her pulse ends first
             self.w.call("destroy", id=self.ids["root"], undoable=False)
