@@ -2,6 +2,7 @@
 
 ## Not yet a version: on the way to 1.1
 
+- `showing.py`: a sound nobody has asked for has the large player too; it goes `LINGER`, 30 s, after its last sound, stays if somebody carries it away, and never drives away a player that was asked for.
 - `features.state()`: with `small_mind` whatever is not named in `features` is "auto", so it costs room only while it is needed. `mind.fitted()`: when a question is too long and no talk is left to leave out, the oldest days of the diary go, then the tools; the answer no longer fails.
 - `teleport.fro()`: a jump aside and back, as a tour of `live.py`. `soundlab.chirps()`: an order to chirp; if the mind calls no tool, `live.chirped()` turns the first words of its answer into chirps.
 - `mind.py`: questions go to Ollama with `truncate: false`. Until now a question longer than `num_ctx` silently lost its first half, the soul with it, and the false count spoiled `per_token`, so the talk was never shortened. Now it is an error with the true number, `fitted()` measures by it and leaves out the oldest exchanges; `spare()` keeps room for `num_predict`; a note that is too long loses its middle.

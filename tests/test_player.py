@@ -104,6 +104,9 @@ for S in (showing, E.showing):
         assert "Ля" in G.note("x", types.SimpleNamespace(host=True, uid=None)) and G.asked(close, None)[:2] == ("away", ["players"])
         G.clear(); assert len(w.slots) == 3; G.players[-1]["made"] = False; G.clear(); assert len(w.slots) == 2, "what she has made herself stays while she sleeps, what others gave her does not"
         G.away(players=True); assert not w.slots and not G.players
+        S.LINGER = .5; n = len(shells); loops = lambda: sum(a.get("path") == "Loop" for _, a in w.did); was = loops(); G.sing(made(5, loop=True), brief=True); until(lambda: G.players and w.on); p = G.players[0]; assert p["brief"] and len(shells) == n and loops() == was, "a whim has a real player, too"
+        G.sing(made(6), brief=True); until(lambda: p["id"] not in w.slots and w.on and [p_["file"] for p_ in G.players] == ["6.wav"]); G.hush(); until(lambda: not w.slots), "it goes by itself"
+        S.LINGER = 30; G.sing(made(7), brief=True); until(lambda: G.players and w.on); G.clear(); assert not w.slots, "nobody would take it away while she sleeps"
         P.build = lambda *a: 1 / 0; G.sing(made(6)); until(lambda: len(shells) == 2); until(lambda: not w.slots); P.build = hung  # then as before there were players
     assert "плеер не вышел" in out.getvalue() or "ZeroDivisionError" in out.getvalue()
     # the analyser of the room: asked for, it hangs there; asked for again, it comes back; it makes room for players, and they for it

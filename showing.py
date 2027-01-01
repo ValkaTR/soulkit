@@ -12,6 +12,7 @@ from trouble import trouble
 
 HERE = pathlib.Path(__file__).resolve().parent
 MOST, SIZE = 3, .6     # pictures at a time; the longer side of one, in metres
+LINGER = 30  # seconds the player of a whim stays after the sound
 PLAYERS, CARRIED, MADE = 3, 10, "made:"  # beside her at a time; with those that people have carried away; how the tag of a player begins whose sound she has made herself
 PLOTS, WIDE = 3, 1.1   # the same for her plots and boards with formulas, see plot.py
 GRAIN = .0011     # metres for a pixel: a board with little on it is smaller, but its letters are larger
@@ -425,7 +426,7 @@ class Gallery:
         self.away()
         self.away(plots=True)
         self.hush()
-        for p in [p for p in self.players if not p["made"]]:  # what people gave her is shown only while she is there to answer for it
+        for p in [p for p in self.players if not p["made"] or p.get("brief")]:  # what people gave her is shown only while she is there to answer for it
             self.drop(p)
 
     def ids(self):
@@ -567,7 +568,7 @@ class Gallery:
         threading.Thread(target=self._play, args=(self.sounds().folder / pathlib.Path(e["file"]).name, e, self.isk().home, self.turn, e.get("kind") == "speech"), daemon=True).start()
 
     def sing(self, made, brief=False):
-        """A sound she has made herself, see soundlab.py. brief: without a player, for what nobody has asked for."""
+        """A sound she has made herself, see soundlab.py. brief: nobody has asked for it, so its player goes by itself after a while."""
         self.hush()
         e = {"file": made["file"].name, "title": made["title"], "measured": {"seconds": made["seconds"]}, "made": True, "loop": made.get("loop"), "of": made.get("pictures")}
         threading.Thread(target=self._play, args=(made["file"], e, self.isk().home, self.turn, brief), daemon=True).start()
@@ -665,8 +666,8 @@ class Gallery:
         return {"id": ids["top"], "clip": ids["clip"], "player": ids["player"], "file": e["file"], "title": title, "home": home, "made": bool(e.get("made"))}
 
     def _play(self, file, e, home, turn, brief=False):
-        """brief: it goes when it is over."""
-        piece = None
+        """brief: its player goes some time after it is over, unless somebody has taken it or plays it again."""
+        piece, guest = None, False
         try:
             url, title = self.imported(file), plain(e["title"]) or "то, что я слышала"
             self.after()
@@ -674,12 +675,18 @@ class Gallery:
                 if turn != self.turn:
                     return
                 self.look()
-                if not brief:
+                if brief:
+                    for p in [p for p in self.beside() if p.get("brief")]:  # his last whim makes room for the new one
+                        self.drop(p)
+                if not brief or len(self.beside()) < PLAYERS:  # a whim drives away nothing that people have asked for
                     try:
+                        old = list(self.players)
                         piece = self.panel(file, url, e, title, home)
                     except Exception as x:  # then as it was before there were players
                         trouble("плеер не вышел:", x, 400)
-                brief = not piece
+                if guest := bool(brief and piece and piece not in old):
+                    piece["brief"] = True
+                whim, brief = brief, not piece
                 piece = self.sound = piece or self.shell(url, e, title, home)
             for _ in range(200):
                 if "clip" not in piece or self.w.call("reflect_get", target=piece["clip"], path="IsAssetAvailable")["value"]:
@@ -689,7 +696,7 @@ class Gallery:
                 raise RuntimeError("the sound does not load")
             if turn != self.turn:
                 return
-            if e.get("loop") and not brief:
+            if e.get("loop") and not whim:
                 self.w.call("reflect_set", target=piece["player"], path="Loop", value=True)
             self.w.call("call_method", target=piece["player"], method="Play", args=[])
             print("включает звук:", title, flush=True)
@@ -704,6 +711,26 @@ class Gallery:
                 self.sound = None
         if piece and (ended or brief) and piece not in self.players:
             self.drop(piece)
+        elif guest:
+            self.leaves(piece)
+
+    def leaves(self, piece):
+        """The player of a whim goes LINGER seconds after its last sound. Whoever carries it away keeps it."""
+        quiet = time.time()
+        try:
+            while piece in self.players and time.time() - quiet < LINGER:
+                time.sleep(min(1, LINGER / 4))
+                with self.lock:  # not while they are being moved
+                    if piece in self.players and self.carried(piece)[1]:
+                        piece.pop("brief", None)
+                        return
+                if self.w.call("reflect_get", target=piece["player"], path="IsPlaying")["value"]:
+                    quiet = time.time()
+            with self.lock:
+                if piece in self.players:
+                    self.drop(piece)
+        except Exception as x:
+            trouble("плеер прихоти:", x, 300)
 
 
 def part_(id, kind, **m):

@@ -2,6 +2,7 @@
 
 In short, for whoever has just updated and wonders why. The character reads this too: ask "what's new?". The newest stands first; details are in [CHANGELOG.md](CHANGELOG.md).
 
+- When a character chirps or plays a sound just for fun, it shows the real player with the analyser, too. It goes by itself after half a minute; take it in your hand to keep it.
 - A small mind keeps all its skills asleep until somebody asks for one, so there is more room for the talk, and a full memory no longer leaves it speechless.
 - "Teleport back and forth" is a jump aside and back, and "chirp something" or "your secret code" always makes real chirping, also with a small mind.
 - A character with a small mind no longer forgets who it is in a long talk, and no longer breaks off after a few words. Its cards about people are tidier, too: "hit the can" is an order and not a fact about you.
