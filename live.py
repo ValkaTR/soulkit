@@ -7,7 +7,7 @@ Without Resonite (with the McpLink mod), or with --console, she lives in the ter
 She can only chat: nothing said to her is ever run as a command.
 """
 import argparse, contextlib, datetime, json, math, os, pathlib, queue, random, re, signal, subprocess, sys, threading, time, traceback, types, urllib.error, urllib.request
-import duet, smiley, beatmaker, afk, hues, notebook, paint, typeface, album, around, avatar, bedside, blank, board, body, calculator, care, caretaker, character, chat, circle, compass, console, contact, crowd, epic, errand, eyes, facts, flash, font, forget, formula, friends, gaze, gear, grim, gravity, growth, hands, hologram, homeworld, keeper, letters, level, lids, listen, master, messenger, metrics, mind, mini, models, mouth, musicbox, names, orders, outfit, pages, panels, places, rights, roam, curious, service, papers, people, physics, pistol, pitch, plate, player, plot, power, relief, reminders, renew, settings, showing, smoke, slips, soundlab, steps, spinner, squeak, sulk, teacher, teleport, things, together, tongue, trail, translator, turntable, wakes, wiki, junk, presence
+import duet, herald, smiley, beatmaker, afk, hues, notebook, paint, typeface, album, around, avatar, bedside, blank, board, body, calculator, care, caretaker, character, chat, circle, compass, console, contact, crowd, epic, errand, eyes, facts, flash, font, forget, formula, friends, gaze, gear, grim, gravity, growth, hands, hologram, homeworld, keeper, letters, level, lids, listen, master, messenger, metrics, mind, mini, models, mouth, musicbox, names, orders, outfit, pages, panels, places, rights, roam, curious, service, papers, people, physics, pistol, pitch, plate, player, plot, power, relief, reminders, renew, settings, showing, smoke, slips, soundlab, steps, spinner, squeak, sulk, teacher, teleport, things, together, tongue, trail, translator, turntable, wakes, wiki, junk, presence
 from trouble import trouble
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -883,6 +883,8 @@ class Life:
     pistol = None  # her own pistol, see pistol.py
     smoke = None   # a cigarette and a lighter, see smoke.py
     physics = None  # tins, crates and balls with weight, see physics.py
+    chirping = False  # the present line is for the tongue of the AIs, see replies()
+    herald = None  # who tells the news of an update, see herald.py
     duet = partner = None  # her talks with other characters, see duet.py; the one she speaks to just now
     gravity = None  # she falls when somebody lets go of her in the air, see gravity.py
     talked, met_box = 0, False  # talked: when the last talk was that she has not thought over yet; met_box: whether she knows of her music box
@@ -1879,6 +1881,8 @@ class Life:
         """By herself, once: what the update has brought, or that there is one."""
         if what == "brought":
             news = renew.brought()
+            if news and self.herald:
+                return self.herald.begin(renew.note("news"), news)
             return news and self.tell("У меня обновился движок!" + self.brings(news) + " Хочешь подробнее, спроси.", polite=True)
         v = renew.versions(wait=30)
         if v and v["newer"] and renew.note("told") != v["newer"]:
@@ -1911,6 +1915,10 @@ class Life:
         let, asker = lambda what: may or self.trusts(who, what), self.whose(who)  # others only what the host has allowed them, see rights.py
         if may and not self.isk.stories.inside(self.isk.people.key(who), text) and (one := rights.asked(text, (*me.cases, me.latin))) and (said := rights.do(self.flesh.home, one, rights.known(self.flesh.home, self.others_known()), self.lang, bool(own))):
             self.tell(said, polite=True)
+            return True
+        if may and not self.isk.stories.inside(self.isk.people.key(who), text) and (said := self.heralds(text)) is not None:
+            if said:
+                self.tell(said, polite=True)
             return True
         if may and not self.isk.stories.inside(self.isk.people.key(who), text) and (one := presence.asked(text, (*me.cases, me.latin))):
             self.mode(one)
@@ -2100,6 +2108,8 @@ class Life:
 
     def speak(self, sentence, parts):
         """Say a sentence of her answer, epic where she wants it. parts: remembers from one sentence to the next whether the echo is on."""
+        if self.chirping:
+            return
         for words, grand in parts.of(smiley.plain(smiley.drop(steps.ACT.sub("", sentence))).strip()):  # that is done and not said
             if not re.search(r"\w", words):
                 continue
@@ -3585,13 +3595,13 @@ class Life:
             sounds = self.gallery and (shows_ or asked_for) and self.bring(who, asked_for, shows.wishes if shows_ else [])
             wish, key = signs.wish or wish, self.box.choose(signs.name) if signs.name else key
             made = self.isk.lab.take()
-            if not made and here and self.gallery and not self.hushed and not sounds and self.isk.can("sounds") and not self.isk.stories.now() and soundlab.chirps(text) and not self.isk.talk[-1]["secret"]:
+            if not made and here and self.gallery and not self.hushed and not sounds and self.isk.can("sounds") and not self.isk.stories.now() and (self.chirping or soundlab.chirps(text)) and not self.isk.talk[-1]["secret"]:
                 made = self.chirped(self.isk.talk[-1]["answer"])  # she only said that she does
             if not made and here and self.gallery and not self.hushed and not sounds and self.isk.cfg.get("small_mind") and self.isk.can("sounds") and not self.isk.stories.now() and beatmaker.wanted(text) and not self.isk.talk[-1]["secret"] and not self.isk.talk[-1].get("no"):
                 made = self.composed(text, who)  # the same with music: «трек готов», and nothing was made
             if made and self.gallery and not self.hushed and not sounds:
                 self.box.stop()
-                self.gallery.sing(made)
+                self.sings(made) if self.chirping else self.gallery.sing(made)
                 self.isk.log("made a sound", of=[k for k in [self.isk.people.key(who)] if k], **{k: v for k, v in made.items() if k in ("title", "told", "seconds")}, file=made["file"].name)
                 sounds = True
             if not self.hushed:
@@ -4494,10 +4504,76 @@ class Life:
                 return
             me = character.me
             at = self.stand if self.real or not self.body else self.body.slots.get("Booper") or self.stand
-            card = {"name": me.name, "full": me.get("full_name") or me.latin, "names": [n for n in dict.fromkeys((*me.cases, me.latin, *me.get("also", ()))) if n], "uid": (self.w.me or {}).get("id", "") if self.real else "", "at": at, "lang": self.lang}
-            self.duet = duet.Duet(self.w, card, lambda: self.busy() or not self.events.empty(), lambda peer, line: self.events.put((datetime.datetime.now().astimezone(), Who(peer.full, peer.uid or None), "duet", (peer, line))), lambda e: trouble("беседа с искином:", e, 300)).open()
+            card = {"name": me.name, "full": me.get("full_name") or me.latin, "names": [n for n in dict.fromkeys((*me.cases, me.latin, *me.get("also", ()))) if n], "uid": (self.w.me or {}).get("id", "") if self.real else "", "at": at, "lang": self.lang, "host": self.w.host or next((u.get("id") or "" for u in self.w.call("users")["users"] if u["isLocal"]), ""), "herald": herald.load(self.hearth())}
+            self.duet = duet.Duet(self.w, card, lambda: self.busy() or not self.events.empty(), lambda peer, line: self.events.put((datetime.datetime.now().astimezone(), Who(peer.full, peer.uid or None), "duet", (peer, line))), lambda e: trouble("беседа с искином:", e, 300))
+            self.herald = herald.Herald(card["full"], self.hearth(), renew.LANG, self.duet.wear, lambda: list(self.duet.peers.values()), lambda: self.busy() or not self.events.empty(), lambda began, t: self.proclaims(began, t), lambda began, t: self.proclaims(began, t.partition("\n")[0], t), self.opines)
+            self.herald.host = card["host"]
+            self.duet.also, self.duet.hurry = lambda: (self.herald.join(renew.here), self.herald.step()), lambda: bool(self.herald.run)
+            self.duet.open()
         except Exception as e:  # then she talks with people only
+            self.duet = self.herald = None
             trouble("беседа с искином, нет карточки:", e, 300)
+
+    def proclaims(self, began, words, shown=None):
+        """A part of the news, when her turn has come: in the thread that says everything else."""
+        def job():
+            try:
+                self.tell(words, polite=True)
+                if shown:
+                    self.bubble(shown, keep=True)
+            finally:
+                began()
+        self.events.put((datetime.datetime.now().astimezone(), Who(console.WHO, people.CONSOLE), "paper", job))
+
+    def opines(self, began, around, prompt, usual, chirp, done):
+        """The same in words of her own. chirp: she only chirps them, and they stand on her panel."""
+        def job():
+            try:
+                thought = ""
+                try:
+                    thought = self.isk.opinion(character.me.gender(prompt)) if not self.isk.off() else ""
+                except (mind.MindError, OSError, KeyError, ValueError) as e:
+                    trouble("мнение о новостях:", e)
+                words = around.replace("{}", thought or usual)
+                done(words)
+                if not (chirp and self.warbles(words)):
+                    self.tell(words, page=True)
+            finally:
+                began()
+        self.events.put((datetime.datetime.now().astimezone(), Who(console.WHO, people.CONSOLE), "paper", job))
+
+    def warbles(self, words):
+        """Chirps instead of speaking; people read what it means. Returns whether she does."""
+        if not self.gallery or not self.isk.has("sounds") or not (made := self.chirped(smiley.drop(words) or words)):
+            return False
+        self.bubble(words, keep=True)
+        self.sings(made)
+        return True
+
+    def sings(self, made):
+        """A chirp of the talk between characters: she is busy until it has ended, so that nobody answers into it."""
+        self.gallery.sing(made, brief=True)
+        self.quiet_at = time.time() + made["seconds"] + 2  # until it has been loaded
+
+    def heralds(self, text, typed=False):
+        """The host says how the news of an update are told. Returns what was decided, in words, or "" when a rehearsal begins, or None: it was not about that."""
+        me = character.me
+        full, peers = me.get("full_name") or me.latin, list(self.duet.peers.values()) if self.duet else []
+        one = (herald.typed if typed else herald.asked)(text, ((*me.cases, me.latin), full), peers)
+        if not one:
+            return None
+        mode, crier, trial = one
+        s = herald.SAYS["en" if self.lang == "en" else "ru"]
+        if trial and self.herald:
+            news = renew.here()
+            if not news:
+                return s["none"]
+            self.herald.rehearse(news, mode, crier)
+            return ""
+        d = herald.choose(self.hearth(), mode, crier)
+        if self.duet:
+            self.duet.wear(herald=d)
+        return s["set"][mode].format(crier or s["first one"])
 
     def kindred(self):
         """The ids of users that are characters themselves."""
@@ -4527,13 +4603,14 @@ class Life:
     def replies(self, now, who, text, line, peer, voice=None, first=False):
         """One line of hers. The other gets it when she has said it."""
         self.partner = peer
+        self.chirping = bool(self.gallery and self.isk.has("sounds") and (duet.CHIRP.search(line["topic"]) or not first and random.randrange(100) < duet.CHIRPS))
         for isk in self.minds():
             isk.duet = not first  # the first words are still those of a person
         out, secret = "", False
         try:
             out, secret = self.answer(now, who, text, voice=voice, aside=character.me.gender(duet.card(self.lang, line, peer.name, first)), must=True)
         finally:
-            self.partner = None
+            self.partner, self.chirping = None, False
             for isk in self.minds():
                 isk.duet = False
         self.talked = time.time()
@@ -5169,6 +5246,14 @@ class House:
             except OSError as e:
                 trouble("смайлы:", e)
             return None
+        if first.casefold() in herald.SWITCH:
+            s = herald.SAYS["ru"]
+            try:
+                said = self.life.heralds(rest, True) if rest.strip() else None
+                now_ = herald.load(self.life.hearth())
+                return print("новости: " + (said if said else "репетиция началась" if said == "" else s["set"][now_["mode"]].format(now_["crier"] or s["first one"]) + "\nСменить: /новости эхо, роли, мнения, коротко, рандом, или имя того, кто рассказывает. Послушать сейчас: /новости проба роли"), flush=True)
+            except (OSError, Gone) as e:
+                return trouble("новости:", e)
         if first.casefold() in font.SWITCH:
             life = self.life if self.outside else None
             try:

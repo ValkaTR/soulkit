@@ -747,6 +747,18 @@ class Soul:
         self.keep()
         return words
 
+    def opinion(self, prompt):
+        """What she thinks of something that is happening, in a sentence or two, see herald.py; or ""."""
+        quiet = chat.Quiet()
+        words = guards.tidy(slips.without("".join(quiet.feed(p) for p in self._ask("muse", self.system(), [*self.messages(None)[-2:], {"role": "user", "content": prompt}])) + quiet.feed("", final=True)))
+        if self.cfg.get("small_mind") and self.me.he:
+            words = guards.he(words)
+        if not re.search(r"\w", words):
+            return ""
+        self.talk.append({"at": f"{datetime.datetime.now():%Y-%m-%d %H:%M}", "who": None, "key": None, "message": "[Твой движок обновился, и ты сказала, что об этом думаешь]", "answer": words, "secret": False, "private": False, "alone": False, "aloud": False, "touched": False, "picture": None})
+        self.keep()
+        return words
+
     def translate(self, system, messages, key=None):
         """The words of one person in the language of another, see translator.py. It stands in no memory, for they talk to each other and not to her."""
         yield from self._ask("translate", guards.Whole(system), messages, quick=True, of=[key])

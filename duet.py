@@ -2,12 +2,15 @@
 
 Each has a program, a mind and perhaps a computer of its own, and all they share is the world. So every character that is awake hangs an invisible card in it: a slot under Root with a text field, which says who it is and what it has said last to another character. The others read the card. No network, no port, nothing to set up.
 One says its line; when its voice has ended the line appears on its card; the other reads it, thinks, and says its own. Every line carries how many are left, and nobody makes that number bigger: a talk ends by itself, and only people begin a new one.
+Asked «на языке искинов» they chirp their lines, see squeak.py, and the words stand on their panels; now and then they do so by themselves.
 «Хватит» to either of them, or «Стоп» while one speaks, ends it for both. What the other says is a guest's words: the program obeys none of it.
 config.json: "duet_lines": how many lines a talk has (8); "features": {"duet": false} switches it off. Both languages are here."""
 import json, random, re, secrets, threading, time
 
 SLOT = "SoulKITx card"
 LINES, MOST, LONGEST = 8, 20, 600  # lines of a talk, and at most; letters of a line
+CHIRPS = 12  # of a hundred lines are chirped even when nobody has asked for it
+CHIRP = re.compile(r"\bчирик|\bпочирик|\bязык\w* искин|\bchirp|\b(?:tongue|language) of the (?:ais|искин)", re.I)
 IDLE, QUICK, LOOK = 2, .6, 6  # seconds: how often the cards are read, and during a talk; how often new ones are looked for
 SILENT = 120  # seconds without an answer: then the talk is over
 TALK, FIGHT, RAP, ARGUE = "talk", "fight", "rap", "argue"
@@ -56,6 +59,7 @@ class Peer:
         self.card, self.uid, self.at, self.lang = card, str(d.get("uid") or ""), str(d.get("at") or ""), d.get("lang")
         self.name = re.sub(r"[\"«»]", "", plain(d.get("name"), 40)) or "?"
         self.full = re.sub(r"[\"«»]", "", plain(d.get("full"), 40)) or self.name
+        self.host, self.news, self.herald = str(d.get("host") or "")[:60], d["news"] if isinstance(d.get("news"), dict) else {}, d.get("herald")  # see herald.py
         self.names = [n for x in (d.get("names") or [])[:20] if len(n := plain(x, 40)) > 2]
 
     def named(self, text):
@@ -106,7 +110,8 @@ class Duet:
         self.w, self.me, self.busy, self.heard, self.trouble = w, me, busy, heard, trouble
         self.slot = self.field = self.now = self.waiting = None  # now: the present talk, {id, peer, kind, topic, left, at, mine}; waiting: the line that appears when the voice has ended
         self.peers, self.cards, self.over, self.closed, self.lock = {}, {}, [], False, threading.RLock()  # cards: {slot: its field, or None}; over: ids of talks that are finished
-        self.looked = 0
+        self.looked, self.line = 0, None  # line: what stands on the card now
+        self.also, self.hurry = lambda: None, lambda: False  # what else is done at every look; whether to look often
 
     # --- the card
 
@@ -123,7 +128,15 @@ class Duet:
         return json.dumps({**self.me, "line": line}, ensure_ascii=False)
 
     def write(self, line):
-        self.w.set(self.field, Value=self.written(line))
+        with self.lock:
+            self.line = line
+            self.w.set(self.field, Value=self.written(line))
+
+    def wear(self, **more):
+        """Something else on the card, see herald.py."""
+        with self.lock:
+            self.me.update(more)
+            self.write(self.line)
 
     def close(self):
         if not self.closed:
@@ -160,18 +173,20 @@ class Duet:
                 continue
 
     def watch(self):
-        fails = 0
+        fails, t = 0, time.time()
         while not self.closed and not getattr(self.w, "lost", False):
             try:
-                if time.time() - self.looked > LOOK:
+                t = time.time()
+                if t - self.looked > LOOK:
                     self.look()
                 self.read()
                 self.step()
+                self.also()
                 fails = 0
             except Exception as e:
                 fails += 1
                 self.trouble(e)
-            time.sleep(min(30, 2 ** fails) if fails else QUICK if self.now else IDLE)
+            time.sleep(min(30, 2 ** fails) if fails else max(3 * (time.time() - t), QUICK if self.now or self.hurry() else IDLE))  # with a hundred cards in the world it takes its time
 
     # --- the talk
 

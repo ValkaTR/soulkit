@@ -14,6 +14,7 @@ for t, k in {"поговори с Камнем о сыре": ("talk", 8), "По�
     if t.startswith("заставь"): continue
     assert want(t) == k, (t, want(t), k)
 assert want("поговорите между собой", ()) == "nobody" == want("подеритесь", ()) and want("поговори с Милой", ()) is None and want("how are you", ()) is None
+assert want("почирикайте между собой") == ("talk", 8) and want("подеритесь на языке искинов") == ("fight", 8) and duet.CHIRP.search("подеритесь на языке искинов") and duet.CHIRP.search("почирикай с Камнем") and not duet.CHIRP.search("поговорите о языках")
 assert all(duet.STOP.search(t) for t in ("хватит", "Стоп!", "замолчите уже", "enough")) and not duet.STOP.search("продолжайте")
 for lang in ("ru", "en"):
     for k in (duet.TALK, duet.FIGHT, duet.RAP, duet.ARGUE):
@@ -67,7 +68,7 @@ W.values[A.field] = "{broken"; C = character_("Мила").open(); time.sleep(.1)
 # --- in her life
 L = live.Life.__new__(live.Life); spoken, answers, KOT = [], [], live.Who("Kot", "U-Kot"); now = datetime.datetime.now().astimezone()
 L.isk = types.SimpleNamespace(stories=types.SimpleNamespace(inside=lambda *a: False), people=types.SimpleNamespace(key=lambda w: w.uid), limits=types.SimpleNamespace(left=lambda w: 0), cfg={}, duet=False); L.selves, L.halted = {"ru": L.isk}, False
-L.tell = lambda t, **k: spoken.append(t); L.setting = lambda n, usual: usual; L.become = lambda lang: None
+L.gallery = None; L.tell = lambda t, **k: spoken.append(t); L.setting = lambda n, usual: usual; L.become = lambda lang: None
 def answer(now, who, text, voice=None, aside="", must=False): answers.append((who.name, text, aside, L.isk.duet, L.partner)); return reply[0]
 L.answer, reply = answer, [("Камень, привет! :3", False)]
 assert not L.converses(now, KOT, "поговорите между собой", None)

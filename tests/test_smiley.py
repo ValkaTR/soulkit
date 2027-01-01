@@ -33,3 +33,10 @@ H = live.House.__new__(live.House); import types, io, contextlib
 H.selves = {"ru": types.SimpleNamespace(home=fresh, me=types.SimpleNamespace(name="Мила"))}
 with contextlib.redirect_stdout(io.StringIO()) as out: H.typed("/смайлы + ʕ•ᴥ•ʔ уютно")
 assert out.getvalue() == "смайлы: добавлен ʕ•ᴥ•ʔ\n" and "ʕ•ᴥ•ʔ" in S.faces(fresh)
+
+# the voice: whoever has written the words, no face is read aloud, and numbers are
+import mouth, queue, smiley, threading
+for t, r in {"Мяу. :3": "Мяу.", ":3": "", "Слышно? :3": "Слышно?", "Привет:3": "Привет", "Да! :З": "Да!", "=^.^=": "", "Счёт 2:3.": "Счёт 2:3.", "Встреча в 12:30": "Встреча в 12:30", "Ответ: 3": "Ответ: 3", "Их 3!": "Их 3!"}.items(): assert smiley.spoken(t) == r, (t, smiley.spoken(t))
+M = mouth.Mouth.__new__(mouth.Mouth); M.dead, M.busy, M.lock, M.todo, M.talk = False, 0, threading.Lock(), queue.Queue(), 0
+for t in ("Мяу, где тут уголок? :3", ":3", "..."): M.say(t)
+assert M.todo.qsize() == M.busy == 1 and M.todo.get()[1] == "Мяу, где тут уголок?"

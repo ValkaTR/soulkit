@@ -2,7 +2,9 @@
 
 In short, for whoever has just updated and wonders why. The character reads this too: ask "what's new?". The newest stands first; details are in [CHANGELOG.md](CHANGELOG.md).
 
-- Two characters in one world talk with each other, aloud and each with its own mind: "talk to each other", "talk with Kamen about cheese", "have a debate". Also "have a fight" (pretended, with pillows and cheese) and "have a rap battle". "Longer" doubles the talk, "enough" stops both. Both need a fresh engine.
+- When several characters are updated at once, they no longer read out the same list in chorus. There are five ways, and chance picks one each time: one tells and the others agree; in turns; with opinions, where each says what it thinks, or chirps it; briefly; or one crier tells it all. Choose your favourite: "the news in turns", "the news with opinions", "the news at random". To hear it now: "show the news in turns". In the console: `/news`.
+- Repaired: the face ":3" is no longer read aloud as "three" when a character starts talking by itself.
+- Two characters in one world talk with each other, aloud and each with its own mind: "talk to each other", "talk with Kamen about cheese", "have a debate". Also "have a fight" (pretended, with pillows and cheese) and "have a rap battle". "Longer" doubles the talk, "enough" stops both. Say "in the language of the AIs", and they chirp, with the words on their panels. Both need a fresh engine.
 - You can allow a friend to switch on "Auto hear" and "Auto eyes": "allow Mila to switch on your auto ears", and "forbid" takes it back. Such an order is also understood in the middle of a sentence, and a character no longer says "allowed" when nothing has changed. Anybody may still switch them off.
 - An apology works: in many words and with typing mistakes, and nobody is given a break for saying sorry. A second one on the same day counts after two minutes, and you can speak up for a friend: "forgive them, they are sorry".
 - Every character composes music: "write a track for a club", "make a hip-hop beat", "piano, please", also techno, drum and bass, chill and 8-bit. Each track is a new one.

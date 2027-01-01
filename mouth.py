@@ -1,7 +1,7 @@
 """Gives Soul a voice in the world: sentences go in, sound comes from her body. Without the voice model she simply stays silent."""
 import json, pathlib, queue, re, select, subprocess, tempfile, threading, time
 
-import character
+import character, smiley
 from trouble import trouble
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -163,7 +163,7 @@ class Mouth:
 
     def say(self, text, keep=False, epic=False, again=False):
         """Queue a sentence. keep: a fixed phrase, made once and reused; epic: with the echo of a cathedral; again: with the same sound as last time, if it is still there."""
-        if text.strip() and not self.dead:
+        if (text := smiley.spoken(text)) and not self.dead:  # here, past which nothing goes: «:3» is not «three»
             with self.lock:
                 self.busy += 1
             self.todo.put((self.talk, text.strip(), keep, epic, again))
@@ -171,7 +171,7 @@ class Mouth:
     def record(self, those, folder, limit=90):
         """The sentences as WAV files in this folder, or [] if it did not work. Waits for it; what she says aloud meanwhile goes first."""
         take = Take(folder)
-        those = [t.strip() for t in those if t.strip()]
+        those = [t for t in map(smiley.spoken, those) if t]
         for i, t in enumerate(those):
             if self.dead:
                 break

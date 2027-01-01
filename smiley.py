@@ -154,6 +154,15 @@ def drop(text):
     return re.sub(r"[ \t]{2,}", " ", FACE.sub(" ", text)).strip()
 
 
+GLUED = re.compile(r"(?<![\d:]):[3ЗзDdPpРр)(]+(?=[\s.,!?]|$)")  # «Привет:3», and with a Cyrillic letter in place of the 3
+
+
+def spoken(text):
+    """What a voice says of it: no faces and no emoji, whoever has written them. "" if nothing is left."""
+    text = plain(GLUED.sub(" ", drop(text))).strip()
+    return text if re.search(r"\w", text) else ""
+
+
 def kept(text, change):
     """change(text) for everything but the faces: marks in them are no formatting."""
     text, out, at = BOXED.sub(r"\1", text), [], 0
