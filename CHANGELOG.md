@@ -3,6 +3,7 @@
 ## Not yet a version: on the way to 1.1
 
 - `reactions.py`, `reactions.sh`: reactions of the host to answers, derived from `logs/` and `clicks.jsonl`; «Повторить» stands in `clicks.jsonl` as `repeat` now, no longer as `pause`.
+- `fluxkit.py`: `settle` looks for doubled proxies in one's own world, too: a guest who is present while a body is built may add the twin, and then the drive stands still on the guest's computer only.
 - `altar.py`: the pedestal has a grip of its own; let go of, it goes into the root of the world, stands up straight and falls onto the ground found by a raycast. «Тарелка» is «Пьедестал» everywhere; she understands both words.
 - `altar.py`: the plate is a stepped pedestal, 53 cm high, with a calendar on top. Meshes are written here in MeshX, with normals and tangents; `tools/altar_art.py` draws the stone, `tools/altar_sounds.py` reckons the sounds. If its pictures cannot be had, the copper plate of before is built.
 - `curious.py`: `Always`: everybody's speech becomes words on the host's computer, sentence by sentence; ten minutes or 7000 letters are kept in memory only and go into the card of an answer or into a remark. A sentence with the name of the character is taken as said to it. It gives way at once to every button that needs the microphone, and does not listen while the character speaks.

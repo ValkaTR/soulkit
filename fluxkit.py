@@ -255,14 +255,14 @@ def drive(w, node, target, field):
     settle(w, [slot])
 
 
-LATER = 1.5, 5  # seconds after the last new drive: then she looks for twins, twice, for a slow host
+LATER = 1.5, 5, 30  # seconds after the last new drive: then she looks for twins, and again, for slow computers
 waiting = {}  # world object -> the slots of its new drive nodes, and since when
 
 
 def settle(w, slots):
-    """In the world of somebody else a drive node may get two proxies: the computer of the host makes one, and so does ours at the same moment. Only one of them knows the field, and a node that has taken the other one drives nothing:
+    """While others are in the world a drive node may get two proxies: our computer makes one, and so does theirs at the same moment. It happens to a guest who builds, and also at home, when a guest looks on: then all is well here and stands still for the guest. Only one of them knows the field, and a node that has taken the other one drives nothing:
     the word on a button stands still, or some bars are dead. So a little later the empty twins are taken away, and the nodes are joined anew, for then they look for their proxy once more."""
-    if getattr(w, "hosting", True) is not False or not slots:
+    if not hasattr(w, "hosting") or not slots:  # a stand-in of the tests
         return
     with SETTLES:
         new = w not in waiting
@@ -281,7 +281,7 @@ def settles(w):
         time.sleep(.2)
     with SETTLES:
         slots = waiting.pop(w)["slots"]
-    for wait in (0, LATER[1]):
+    for wait in (0, *LATER[1:]):
         time.sleep(wait)
         try:
             if n := untwin(w, slots):

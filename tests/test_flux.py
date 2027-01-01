@@ -83,5 +83,6 @@ class Twins:
 w_ = Twins(); assert fluxkit.untwin(w_, ["a", "b"]) == 1 and w_.have["a"] == ["p2"] and w_.joined == [("na", None), ("na", {"$ref": "v"})] and fluxkit.untwin(w_, ["a", "b"]) == 0
 w_ = Twins(); fluxkit.LATER = .1, .2; fluxkit.settle(w_, ["a"]); fluxkit.settle(w_, ["b"])
 import time
-time.sleep(1.5); assert w_.have["a"] == ["p2"] and not fluxkit.waiting; w_.hosting = True; fluxkit.settle(w_, ["a"]); assert not fluxkit.waiting
+time.sleep(1.5); assert w_.have["a"] == ["p2"] and not fluxkit.waiting
+w_ = Twins(); w_.hosting = True; fluxkit.settle(w_, ["a"]); time.sleep(1.5); assert w_.have["a"] == ["p2"]  # at home too: the twin is the guest's
 print("TWINS OK")
