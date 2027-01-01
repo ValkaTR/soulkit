@@ -6,8 +6,8 @@ import json, math, re, threading, time
 import character
 
 MIDDLE = .4      # so high above the plate is the middle of the space for pictures
-REACH = .45      # metres from there to the nearest edge of a picture
-WIDE, HIGH = .64, .78  # so large may it be on the plate: as wide as the panel, and as high as there is room under it; a smaller one keeps its size
+REACH = .55      # metres from there to the nearest edge of a picture
+WIDE, HIGH = .84, .85  # so large may it be on the plate; a smaller one keeps its size
 ABOVE = .03      # between plate and picture
 SPEED = 24       # degrees a second
 LOOK = .2        # how often the hands are looked at, while the plate is out
@@ -56,6 +56,7 @@ class Turntable:
         """plate: the slot of the plate; rim: its material, or None; out(): whether the plate is there."""
         self.w, self.plate, self.rim, self.out = w, plate, rim, out
         self.lock, self.closed, self.on, self.lit = threading.RLock(), False, None, False
+        self.landed = lambda: None  # called when one has come to stand on it
         self.gone = lambda: None  # called when a picture leaves the plate
         self.hands = {}  # {picture: the name of whoever held it last}
         self.held, self.sizes = {}, {}  # held: {picture: when it was last in a hand}; on: {"id", "top", "turn", "was", "by"}
@@ -143,7 +144,7 @@ class Turntable:
                 return self.taken_off()
             self.w.call("update_slot", id=thing, position=between(a["position"], to["position"], s), rotation=turning(a["rotation"], to["rotation"], s), scale=between(a["scale"], to["scale"], s))
             if k == 1:
-                return
+                return self.landed()
             time.sleep(.025)
 
     def there(self, slot):

@@ -684,7 +684,7 @@ def build(w, real=True, ears=False, dish=False, lang=None, chatty=True, sees=Tru
             add(f"k{v}_v", f"k{v}_vi", "FrooxEngine.UIX.Image", Tint=col("10163a", 1, .78))
 
     if dish:  # in the whole space under the panel; the simple body floats, and has less of it
-        plate.build(vec, col, slot, add, painted, slot("plate_at", "Plate place", "side" if own else "face", (-2.05, plate.FLOOR, -.95) if own else (0, -.97, -.06), (1 if own else .4,) * 3, -45 if own else 0), (0, 0, 0))
+        plate.build(w, vec, col, slot, add, painted, slot("plate_at", "Plate place", "side" if own else "face", (-2.7, plate.FLOOR, -1.3) if own else (0, -.97, -.06), (1 if own else .4,) * 3, -45 if own else 0), (0, 0, 0))
         plate.sign(slot, canvas, backing, text, col, rect, add)
     if gauges:
         metrics.build(slot, canvas, backing, text, col, rect, add, own, [(title, [(v, LABELS[v]) for v in those]) for title, those in gauges])
@@ -1298,7 +1298,7 @@ class Life:
             out += ("У тебя есть слух: кнопка «Говорить» на панели. Ты слышишь только того, кто её нажал, и только пока идёт запись, не дольше минуты; в остальное время ты ничего не слышишь. «Говорить без ответа» только даёт тебе услышать: ты запоминаешь и молчишь. Кнопка «Снять + голос» на камере делает снимок, и ты сразу слушаешь того, кто её нажал. "
                           + (f"Записи голоса пока остаются на компьютере {character.HOST}. Скажи об этом, если спросят.\n" if self.isk.cfg.get("keep_recordings", True) else "\n"))
         if self.plate:
-            out += ("У тебя есть медная тарелка: кнопка «Тарелка» на панели достаёт и убирает её. Когда ты посмотрела картинку, на табличке перед тарелкой видно, что записано в её файле: имя, размер, дата, камера. Человек кладёт на неё картинку, звук или музыку из Resonite и пишет или говорит тебе что угодно: с каждым сообщением ты сама смотришь на тарелку, и всё новое, что на ней лежит, приходит вместе со словами. " + ("Картинку ты видишь сама, целиком, и она остаётся в твоём альбоме. " if self.eyes else "") + "Звук слушает программа: она разбирает файл и пишет тебе, на что он похож и каков он: это твои уши для звуков. "
+            out += ("У тебя есть каменный пьедестал, как у древних майя, с календарём наверху. Все зовут его тарелкой: кнопка «Тарелка» на панели поднимает его из земли и убирает обратно. Когда ты посмотрела картинку, на табличке перед тарелкой видно, что записано в её файле: имя, размер, дата, камера. Человек кладёт на неё картинку, звук или музыку из Resonite и пишет или говорит тебе что угодно: с каждым сообщением ты сама смотришь на тарелку, и всё новое, что на ней лежит, приходит вместе со словами. " + ("Картинку ты видишь сама, целиком, и она остаётся в твоём альбоме. " if self.eyes else "") + "Звук слушает программа: она разбирает файл и пишет тебе, на что он похож и каков он: это твои уши для звуков. "
                           "Она может ошибаться, а настроение музыки ты угадываешь. "
                           + (f"Есть и кнопка «Послушать мир»: когда человек её нажмёт, твои уши на {around.SECONDS} секунд открываются для всего, что звучит вокруг: вещи, музыка, природа. Людей ты при этом не слышишь. " if self.around and self.around.can else "")
                           + {curious.OFF: "В остальное время ты звуков мира не слышишь, так и говори. ",
@@ -2180,6 +2180,7 @@ class Life:
         hear = lambda wav: self.ears.hearing.hear(wav)["text"] if self.ears and not self.ears.closed else ""
         self.plate = plate.Plate(self.w, self.ids, self.isk.home, hear, lambda: bool(self.eyes))
         self.plate.table = turntable.Turntable(self.w, self.ids["plate"], self.ids.get("rim_m"), lambda: self.plate.out)
+        self.plate.table.landed = self.plate.altar.land
         self.plate.table.gone, self.plate.shows = self.plate.sign, self.may_show
         self.things = things.Things(self.w, self.flesh.home, lambda: self.plate, self.before_eyes)
         for mine in self.minds():
@@ -2294,7 +2295,7 @@ class Life:
         """The button «Тарелка»."""
         if self.plate:
             out = self.plate.switch()
-            self.explain("Вот моя тарелка. Положи на неё картинку, звук или музыку и отпусти. Картинку уменьшать не нужно: поднеси её под панель, край тарелки засветится, отпусти, и она сама станет на место. Хочешь что-то о них спросить или рассказать, сначала напиши это на панели. Потом нажми «Отправить»: я получу всё вместе." + (" Можно и сказать это вслух кнопкой «Говорить»." if self.hears() else "") + " Если писать нечего, просто нажми «Отправить»."
+            self.explain("Вот моя тарелка, каменная, как у древних майя. Положи на неё картинку, звук или музыку и отпусти. Картинку уменьшать не нужно: поднеси её к пьедесталу, узоры на нём засветятся ярче, отпусти, и она сама станет на место. Хочешь что-то о них спросить или рассказать, сначала напиши это на панели. Потом нажми «Отправить»: я получу всё вместе." + (" Можно и сказать это вслух кнопкой «Говорить»." if self.hears() else "") + " Если писать нечего, просто нажми «Отправить»."
                          if out else "Тарелка убрана. Захочешь дать мне что-то посмотреть или послушать, нажми «Тарелка».", "plate" if out else "", who)
 
     def follow(self, colour=None, left=0):

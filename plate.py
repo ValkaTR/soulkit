@@ -8,13 +8,13 @@ and speech in it goes through her hearing. Her mind cannot hear: it reads this r
 A picture she sees as it is: the mod copies the file, flatten.py makes it fit for her eyes, and it goes the same way as a photo, into her album too. The file itself is kept untouched in album/originals/.
 Nothing is played in the world. The sounds stay in sounds/ of her folder while "keep_recordings" in config.json is true; «Забудь меня» deletes what that person gave her."""
 import base64, datetime, json, math, os, pathlib, re, shutil, subprocess, tempfile, threading, time
-import character, facts, listen, recordings, squeak, turntable
+import altar, character, facts, listen, recordings, squeak, turntable
 import hues
 from trouble import trouble
 
 HERE = pathlib.Path(__file__).resolve().parent
-FLOOR = .05      # so high the plate floats above the floor, beside the panel
-NEAR = .5        # metres from the middle of the space above the plate, see turntable.MIDDLE
+FLOOR = altar.TALL  # so high above the floor is the top of the pedestal, where things are put
+NEAR = .6        # metres from the middle of the space above the plate, see turntable.MIDDLE
 BIG = 1.5        # and so far may the middle of a picture be that stands on it
 PLAYER = .6       # half the height of a media player at its usual size
 HEAVY = 60_000_000  # bytes: larger files, long videos, are listened to but not kept
@@ -32,9 +32,13 @@ NAME = "look_at_plate"
 HEARS = HERE / "sounds/models/ast-audioset/model.safetensors"  # without it there is no telling what a sound is; things and pictures need it not
 
 
-def build(vec, col, slot, add, painted, parent, pos):
-    """A copper plate. The functions are those of live.build()."""
+def build(w, vec, col, slot, add, painted, parent, pos):
+    """The pedestal of altar.py, or a copper plate if it cannot be had. The functions are those of live.build()."""
     slot("plate", "Plate", parent, pos)
+    try:
+        return altar.build(w, col, slot, add, painted, "plate")
+    except Exception as e:
+        trouble("пьедестал не вышел, вместо него тарелка:", e, 300)
     for m, c, glow in (("plate_m", "c8713c", .2), ("rim_m", "ff8a2a", .7)):
         add("plate", m, "PBS_Metallic", AlbedoColor=col(c), EmissiveColor=col(c, glow), Smoothness=.6)
     for sid, name, y, r, h, m in (("dish", "Dish", 0, .285, .016, "plate_m"), ("rim", "Rim", -.005, .305, .014, "rim_m")):
@@ -48,7 +52,7 @@ LINKS, UIX = 2, "FrooxEngine.UIX."
 
 def sign(slot, canvas, backing, text, col, rect, add):
     """In front of the plate, tilted like the sign beside a picture in a museum: what the file of the picture tells about itself. Hidden until there is something to say."""
-    slot("sign", "Sign", "plate", (0, .06, -.42), tip=50)
+    slot("sign", "Sign", "plate", (0, .05, -.66), tip=50)
     canvas("sign_c", "Facts", (0, 0, 0), 880, 300, -700, "sign")
     backing("sign_c", 880, 300)
     text("sign_t", "sign_c_bg", "", col("fff2e0"), 40, align="Left")
@@ -168,6 +172,7 @@ class Plate:
         self.table = None  # what takes a picture and turns it, see turntable.py
         self.shows = lambda who, text: True  # whether others may read what belongs to this message
         self.told = [], []  # the lines and links on the sign
+        self.altar = altar.Altar(w, ids)
         self.out, self.drawn = False, None  # out: whether the plate is there
         self.seen = {}  # {(whose memory, thing): what she knows of it}: each of her two selves sees for herself
 
@@ -178,7 +183,7 @@ class Plate:
             if self.table and not self.out:
                 self.table.give_back()
             self.sign()
-            self.w.call("update_slot", id=self.ids["plate"], active=self.out)
+            self.altar.show(self.out)
         self.draw()
         return self.out
 

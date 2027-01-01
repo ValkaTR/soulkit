@@ -153,7 +153,7 @@ assert run((live.MINI, KOT, ""), (live.MINI, KOT, "")) == [] and mic.pressed == 
 touches.clear(); assert run((live.TOUCH, MILA, "привет")) == [] and touches == ["Mila"] and w.msg == "привет"; run((live.TOUCH, MILA, ""), left=True); assert touches == ["Mila"]
 # what a switch does is told only while she is free: it must not take her answer out of the bubble
 told = []; L.pages = types.SimpleNamespace(current=lambda: None); L.bubble = lambda s, **k: told.append(s); L.hears = lambda: True; L.plate = types.SimpleNamespace(switch=lambda: True, table=None); L.ears = None
-L.answering = True; L.dish(KOT); assert not told; L.answering = False; L.dish(KOT); assert "медная" in told[0] or "тарелка" in told[0]
+L.answering = True; L.dish(KOT); assert not told; L.answering = False; L.dish(KOT); assert "тарелка" in told[0]
 L.quiet_at = time.time() + 9; L.dish(KOT); assert len(told) == 1  # somebody is still reading it
 
 print("TOGETHER OK")

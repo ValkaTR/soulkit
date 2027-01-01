@@ -2,6 +2,7 @@
 
 In short, for whoever has just updated and wonders why. The character reads this too: ask "what's new?". The newest stands first; details are in [CHANGELOG.md](CHANGELOG.md).
 
+- The plate has become a stone pedestal like those of the ancient Maya: larger, thicker and further to the left. It rises out of the ground storey by storey, pebbles fly, the carving lights up. Put a picture on it, and a ring of light runs out.
 - A fourth position of "Auto ears": *always*. The character hears everybody nearby and knows what was said in the last ten minutes, and it answers when somebody calls it by name, without a button. The button stays red meanwhile. Recordings are deleted at once, and the words are stored nowhere.
 - The character begins to answer much sooner: it no longer reads everything anew before every answer. On our computer that reading went from six seconds to half a second.
 - When the character speaks by itself, you see why before its words: "(looking around)", "(looking and listening to the world)", "(listening to the voices)" or "(thinking aloud)". This is not spoken aloud.

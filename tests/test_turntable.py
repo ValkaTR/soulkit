@@ -75,9 +75,9 @@ w.move(i, home); w.s[i].update(local); t.step(); assert t.on  # let go close by,
 out[0] = False; t.give_back(); assert not t.on and w.s[i]["parent"] == home and whole(i, was) and all(close(w.s[i][k], local[k]) for k in ("position", "scale"))
 assert not [s for s in w.s.values() if s["name"] == t.name()]
 
-# a wide one is as wide as the panel and no wider, and nothing reaches the panel above it, whose lower edge hangs .90 over the floor
+# a wide one is as wide as the panel and no wider
 new(); w.members = lambda c: {"Size": {"value": {"x": 3, "y": 1, "z": 0}}}; i = picture(beside()); let_go(i); t.step(); assert abs(3 * w.globe(i)["scale"]["x"] - T.WIDE * 1.2) < 1e-6
-assert plate.FLOOR + T.ABOVE + T.HIGH + plate.HOP < .9 and T.WIDE <= .0007 * 930
+assert T.WIDE <= plate.altar.PARTS["slab"][2]  # no wider than the stone it stands on
 
 # too far away, a small one, a toy, one that is worn, and a second one
 new(); i = picture(beside(3)); assert let_go(i) != T.GLOW; t.step(); assert not t.on
@@ -97,7 +97,7 @@ assert not t.on and w.s[i]["parent"] == hand and close(w.globe(i)["scale"], was[
 
 # she broke off: the next start gives it back, also if the world was loaded anew with other numbers, or its old place is gone
 for how in ("same", "numbers", "homeless"):
-    new(); home = w.add("Shelf", hall, v(1), about_y(5)); i = picture(beside()); w.move(i, home); was = w.globe(i); let_go(i, home); t.step(); assert t.on and w.globe(i)["scale"]["x"] < .5
+    new(); home = w.add("Shelf", hall, v(1), about_y(5)); i = picture(beside()); w.move(i, home); was = w.globe(i); let_go(i, home); t.step(); assert t.on and w.globe(i)["scale"]["x"] < .6
     if how == "numbers": w.s["ID900"], w.c["ID900"] = w.s.pop(i), w.c.pop(i); i = "ID900"
     if how == "homeless": w.call("destroy", id=home)
     t = T.Turntable(w, dish, "rim", lambda: True, watch=False); assert whole(i, was) and not [s for s in w.s.values() if s["name"] == t.name()] and w.s[i]["parent"] == (home if how == "same" else "Root"), how
