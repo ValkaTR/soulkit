@@ -2,6 +2,7 @@
 
 ## Not yet a version: on the way to 1.1
 
+- `physics.py`: every thing lies in a frame, an empty slot, and only the frame is moved: a picture that arrives after a hand has closed cannot shift what is in the hand. `newton/bridge.cpp`: rolling resistance, 0.3 m/s², for balls and tins that touch something; the library is built anew.
 - `spinner.py`, `pages.py`: words and spinner are one line of a monospaced text, joined by ProtoFlux; the window of the answer is empty meanwhile.
 - `pitch.py`: `aims`, the group of things still standing that is nearest; only they are counted.
 - `metrics.py`: `LARGE`, the board is 1.3 m wide and 2.7 m high beside a body; the place of the pedestal is 0.9 m further out.

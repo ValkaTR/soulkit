@@ -2,6 +2,7 @@
 
 Resonite has colliders but no solid bodies that fall, roll and push each other. Here Newton Dynamics 4 does that (Julio Jerez, zlib licence; newton/): a small world of its own beside the real one,
 where the ground is measured by rays and every thing has a twin. Forty-five times a second the twins are reckoned, and what has moved is moved in the world.
+What is moved is the frame of a thing, an empty slot, and never the thing itself: a hand takes the thing out of its frame, and a picture that comes too late moves nothing but the empty frame.
 A thing in somebody's hand follows the hand there, and pushes others; let go, it flies on as fast as the hand was. People push with their bodies.
 The library is built once, by newton/build.sh, when somebody first asks. All things are hers and not persistent: they are gone with «убери», when she sleeps, or when nobody has touched them for a long while."""
 import ctypes, hashlib, math, os, pathlib, random, re, subprocess, threading, time
@@ -213,8 +214,9 @@ def plan(kind):
 
 
 class Thing:
-    def __init__(self, slot, twin, stuff, shape, size, home):
-        self.slot, self.twin, self.stuff, self.shape, self.size, self.home = slot, twin, stuff, shape, size, home
+    def __init__(self, slot, frame, twin, stuff, shape, size, home):
+        """slot: the thing itself, which a hand can take; frame: the slot it lies in, which is moved."""
+        self.slot, self.frame, self.twin, self.stuff, self.shape, self.size, self.home = slot, frame, twin, stuff, shape, size, home
         self.p, self.q = home, None
         self.shown = None     # (place, turn) as last sent to the world
         self.carried = None   # the slot of her own paw, while she has it herself, see pitch.py
@@ -406,7 +408,8 @@ class Physics:
                 mesh, solid = {"box": (("BoxMesh", {"Size": xyz(*full)}), ("BoxCollider", {"Size": xyz(*full)})),
                                "tin": (("CylinderMesh", {"Radius": size[0], "Height": size[-1] * .96, "Sides": 24, "Caps": False}), ("CylinderCollider", {"Radius": size[0], "Height": size[-1]})),
                                "ball": (("SphereMesh", {"Radius": size[0], "Segments": 24, "Rings": 16}), ("SphereCollider", {"Radius": size[0]}))}[shape]
-                slots.append({"id": f"t{n}", "name": {"box": "Crate", "tin": "Tin", "ball": "Ball"}[shape], "parent": self.root, "position": pose[0], "rotation": pose[1], "components": [
+                slots.append({"id": f"f{n}", "name": "Frame", "parent": self.root, "position": pose[0], "rotation": pose[1], "components": []})
+                slots.append({"id": f"t{n}", "name": {"box": "Crate", "tin": "Tin", "ball": "Ball"}[shape], "parent": f"@f{n}", "components": [
                     {"id": f"s{n}", "type": mesh[0], "members": mesh[1]}, {"id": f"r{n}", "type": "MeshRenderer", "members": {"Mesh": f"@s{n}"}}, {"id": f"c{n}", "type": solid[0], "members": solid[1]}, {"id": f"g{n}", "type": "Grabbable", "members": {}}]})
                 if shape == "tin":
                     slots.append({"id": f"l{n}", "name": "Lids", "parent": f"@t{n}", "components": [{"id": f"ls{n}", "type": "CylinderMesh", "members": {"Radius": size[0] * .97, "Height": size[1], "Sides": 24}}, {"id": f"lr{n}", "type": "MeshRenderer", "members": {"Mesh": f"@ls{n}"}}]})
@@ -414,7 +417,7 @@ class Physics:
             ids = r["ids"]
             if r.get("memberErrors"):
                 for n in range(len(things)):
-                    self.w.call("destroy", id=ids[f"t{n}"], undoable=False)
+                    self.w.call("destroy", id=ids[f"f{n}"], undoable=False)
                 raise ValueError(str(r["memberErrors"])[:300])
             paint = [(ids[f"r{n}"], self.ids[f"m_{t[3]}"]) for n, t in enumerate(things)] + [(ids[f"lr{n}"], self.ids["m_lid"]) for n, t in enumerate(things) if t[0] == "tin"]
             self.w.call("run_batch", ops=[{"tool": "edit_list", "args": {"id": c, "member": "Materials", "values": [{"$ref": m}], "undoable": False}} for c, m in paint])
@@ -422,7 +425,7 @@ class Physics:
             for n, (shape, size, mass, stuff, at, turn) in enumerate(things):
                 p, q = looks[n]
                 twin = self.newton.put(shape, size, mass, p, q, *STUFF[stuff][:2])
-                t = self.things[twin] = Thing(ids[f"t{n}"], twin, stuff, shape, size, p)
+                t = self.things[twin] = Thing(ids[f"t{n}"], ids[f"f{n}"], twin, stuff, shape, size, p)
                 t.q, t.shown = q, (p, q)
                 group.append(twin)
             self.sets.append(group)
@@ -435,7 +438,7 @@ class Physics:
                 self.newton.take(twin)
                 if not t.held:
                     try:
-                        self.w.call("destroy", id=t.slot, undoable=False)
+                        self.w.call("destroy", id=t.frame, undoable=False)
                     except (KeyError, TypeError, ValueError, RuntimeError):
                         pass  # somebody has thrown it away already
 
@@ -484,10 +487,11 @@ class Physics:
 
     def hands(self, children):
         """Who of the things is no longer here but in somebody's hand, and who has been let go."""
-        here = {c["id"]: c for c in children}  # the root of her things stands at 0, so their places are those of the world
-        for t in self.things.values():
-            if t.held and not t.carried and t.slot in here:
-                self.freed(t, here[t.slot])
+        here = {c["id"] for frame in children for c in frame["children"]}
+        again = [t for t in self.things.values() if t.held and not t.carried and t.slot in here]
+        for t, pose in zip(again, self.batch([{"tool": "get_slot_transform", "args": {"id": t.slot}} for t in again])):
+            if pose:
+                self.freed(t, pose["global"])
         gone = [t for t in self.things.values() if t.slot not in here]
         if not gone:
             return
@@ -498,6 +502,7 @@ class Physics:
             if not s or not pose:  # thrown away, or put into an inventory
                 self.newton.take(t.twin)
                 self.things.pop(t.twin, None)
+                self.batch([{"tool": "destroy", "args": {"id": t.frame, "undoable": False}}])
                 for g in self.sets:
                     if t.twin in g:
                         g.remove(t.twin)
@@ -506,14 +511,7 @@ class Physics:
             if t.held != inside:
                 if t.carried == inside or self.kept(inside):
                     t.held, t.way = inside, []
-                    last, holder = t.shown, self.batch([{"tool": "get_slot_transform", "args": {"id": inside}}])[0]
-                    if last and holder and math.dist(s["position"].values(), last[0].values()) < .002 < math.dist(g["position"].values(), last[0].values()):  # the last picture came just as the hand closed: meant for the world, it stands for a place inside the hand
-                        o = holder["global"]
-                        size, r = o["scale"]["x"] or 1, back(o["rotation"])
-                        p = turned(r, {a: (last[0][a] - o["position"][a]) / size for a in "xyz"})
-                        self.batch([{"tool": "update_slot", "args": {"id": t.slot, "position": p, "rotation": times(r, last[1])}}])
                 else:  # let go somewhere else than here: back to the others
-                    self.batch([{"tool": "update_slot", "args": {"id": t.slot, "parentId": self.root, "position": g["position"], "rotation": g["rotation"]}}])
                     self.freed(t, g)
                     continue
             t.way = [x for x in t.way if now - x[0] < RECENT] + [(now, g["position"])]
@@ -565,7 +563,6 @@ class Physics:
             if t.twin not in self.things or not s or not pose or s["parent"] != slot:
                 return None
             p, q = pose["global"]["position"], pose["global"]["rotation"]
-            self.batch([{"tool": "update_slot", "args": {"id": t.slot, "parentId": self.root, "position": p, "rotation": q, "scale": xyz(1, 1, 1)}}])
             self.freed(t, {"position": p, "rotation": q}, aim(p))
             return p
 
@@ -574,6 +571,8 @@ class Physics:
         t.held, t.way = None, []
         t.p, t.q = pose["position"], pose["rotation"]
         t.shown = t.p, t.q
+        self.batch([{"tool": "update_slot", "args": {"id": t.frame, "position": t.p, "rotation": t.q}},  # both in the same moment: nothing is seen to jump
+                    {"tool": "update_slot", "args": {"id": t.slot, "parentId": t.frame, "position": xyz(0, 0, 0), "rotation": {**xyz(0, 0, 0), "w": 1}, "scale": xyz(1, 1, 1)}}])
         self.newton.move(t.twin, t.p, t.q)
         self.newton.speed(t.twin, v, [random.uniform(-1, 1) * min(4, math.hypot(*v.values())) for _ in range(3)])
         self.spread(t.p, v, again=True)
@@ -656,7 +655,7 @@ class Physics:
             old = t.shown
             if math.dist(old[0].values(), p.values()) > .0008 or 1 - abs(sum(old[1][k] * q[k] for k in "xyzw")) > 2e-6:
                 t.shown = p, q
-                ops.append({"tool": "update_slot", "args": {"id": t.slot, "position": p, "rotation": q}})
+                ops.append({"tool": "update_slot", "args": {"id": t.frame, "position": p, "rotation": q}})
         ops += self.clatter(self.newton.hits())
         out = self.batch([{"tool": "get_slot", "args": {"id": self.root, "depth": 1}}] + ops)
         if out[0] is None:

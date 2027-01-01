@@ -51,7 +51,7 @@ class World:
             if tool == "destroy":
                 for i in [i for i in self.s if i == a["id"] or self.s[i][0] == a["id"]]: del self.s[i]
                 return {}
-            kids = [{"id": i, "parent": x[0], "name": x[1], "position": x[2], "rotation": x[3] if len(x) > 3 else Q} for i, x in self.s.items() if x[0] == a["id"]]
+            kids = [{"id": i, "parent": x[0], "name": x[1], "position": x[2], "rotation": x[3] if len(x) > 3 else Q, "children": [{"id": k} for k, y in self.s.items() if y[0] == i]} for i, x in self.s.items() if x[0] == a["id"]]
             if tool == "ls": return {"children": kids}
             if tool == "get_slot": return {"id": a["id"], "parent": s[0], "name": s[1], "position": s[2], "children": kids if a["depth"] else []}
             if tool == "get_slot_transform": return {"global": {"position": self.at(a["id"]), "rotation": s[3] if len(s) > 3 else Q, "scale": V(1, 1, 1)}}
@@ -70,7 +70,7 @@ arm = P.Pitch(w, things, body, lambda: "user", random.Random(3)); tins = arm.tar
 n = arm.throw("cans", "right", lambda: V(0, 2.6, 0), say=lambda k, n=0: said.append((k, n)))
 assert n and n >= 3 and said[-1][0] in ("hit", "all") and said[-1][1] == n, (n, said)
 assert [x for x in w.log if x != "walk"] == ["DOWN", "CARRY", "BACK", "FORTH", "rest", "rest"] and w.log.index("walk") < w.log.index("DOWN") and "walk" in w.log[w.log.index("CARRY"):w.log.index("BACK")], w.log
-assert not any(t.carried or t.held for t in things.things.values()) and all(w.s[t.slot][0] == things.root for t in things.things.values())
+assert not any(t.carried or t.held for t in things.things.values()) and all(w.s[t.slot][0] == t.frame and w.s[t.frame][0] == things.root for t in things.things.values())
 # what lies on the floor is no target while a tin still stands, and nobody boasts of it
 stands = next((t for t in tins if t.p["y"] > 1.5), None)
 if not stands: things.clear(); things.set("cans", V(0, 2.6, 0), 0); time.sleep(.5); tins = arm.targets("cans"); stands = tins[-1]

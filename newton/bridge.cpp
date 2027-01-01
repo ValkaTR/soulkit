@@ -8,7 +8,7 @@
 #include <vector>
 
 namespace {
-struct Stuff { int id; float bounce, rub; };                    // what a body is made of
+struct Stuff { int id; float bounce, rub, radius = 0; };        // what a body is made of; radius: of what can roll
 struct Hit { int a, b; float speed; float at[3]; };
 
 class Note : public ndBodyNotify {
@@ -52,6 +52,8 @@ public:
     mutable std::vector<Hit> hits;
 };
 
+const float ROLL = .3f;  // metres a second, each second
+
 struct World {
     ndWorld w;
     Touch* touch;
@@ -69,10 +71,10 @@ struct World {
 ndMatrix place(const float* p, const float* q) { return ndCalculateMatrix(ndQuaternion(q[0], q[1], q[2], q[3]), ndVector(p[0], p[1], p[2], 1.f)); }
 ndVector vec(const float* v) { return ndVector(v[0], v[1], v[2], 0.f); }
 
-int put(World* W, const ndShapeInstance& shape, float mass, const float* p, const float* q, float bounce, float rub) {
+int put(World* W, const ndShapeInstance& shape, float mass, const float* p, const float* q, float bounce, float rub, float radius = 0) {
     auto* b = new ndBodyDynamic();
     const int id = W->next++;
-    b->SetNotifyCallback(ndSharedPtr<ndBodyNotify>(new Note(mass > 0 ? W->g : ndVector::m_zero, Stuff{id, bounce, rub})));
+    b->SetNotifyCallback(ndSharedPtr<ndBodyNotify>(new Note(mass > 0 ? W->g : ndVector::m_zero, Stuff{id, bounce, rub, radius})));
     b->SetMatrix(place(p, q));
     b->SetCollisionShape(shape);
     if (mass > 0) b->SetMassMatrix(mass, shape);
@@ -80,6 +82,23 @@ int put(World* W, const ndShapeInstance& shape, float mass, const float* p, cons
     W->bodies[id] = b;
     W->fresh = 2;
     return id;
+}
+// Newton knows no rolling resistance: a ball or a tin would creep over the floor for minutes. What can roll and touches something loses speed evenly, as it does in life
+void drag(World* W, float dt) {
+    for (auto& i : W->bodies) {
+        auto* b = i.second;
+        const float r = of(b).radius;
+        if (r <= 0 || r > .19f || b->GetInvMass() <= 0 || b->GetSleepState()) continue;  // people are no barrels
+        bool touches = false;
+        ndBodyKinematic::ndContactMap::Iterator c(b->GetContactMap());
+        for (c.Begin(); c && !touches; c++) touches = (*c)->IsActive();
+        if (!touches) continue;
+        const ndVector v(b->GetVelocity()), o(b->GetOmega());
+        const float less = ROLL * dt, fast = float(std::sqrt(v.m_x * v.m_x + v.m_z * v.m_z)), spin = float(std::sqrt(o.DotProduct(o & ndVector::m_triplexMask).GetScalar())) * r;
+        const float kv = fast > less ? 1 - less / fast : 0, ko = spin > less ? 1 - less / spin : 0;
+        b->SetVelocity(ndVector(v.m_x * kv, v.m_y, v.m_z * kv, 0.f));
+        b->SetOmega(o.Scale(ko));
+    }
 }
 ndBodyDynamic* find(World* W, int id) { auto i = W->bodies.find(id); return i == W->bodies.end() ? nullptr : i->second; }
 }
@@ -96,7 +115,7 @@ OUT void nw_gravity(World* W, float g) {
 OUT int nw_put(World* W, int kind, const float* size, float mass, const float* p, const float* q, float bounce, float rub) {
     ndShapeInstance s(ndSharedPtr<ndShape>(kind == 2 ? static_cast<ndShape*>(new ndShapeSphere(size[0])) : kind == 1 ? static_cast<ndShape*>(new ndShapeCylinder(size[0], size[0], size[1])) : new ndShapeBox(size[0], size[1], size[2])));
     if (kind == 1) s.SetLocalMatrix(ndRollMatrix(90.f * ndDegreeToRad));
-    return put(W, s, mass, p, q, bounce, rub);
+    return put(W, s, mass, p, q, bounce, rub, kind ? size[0] : 0.f);
 }
 // the ground as a map of heights, row after row along z; p: its corner
 OUT int nw_ground(World* W, int nx, int nz, float cell, const float* heights, const float* p) {
@@ -133,6 +152,7 @@ OUT void nw_wake(World* W) { for (auto& b : W->bodies) if (b.second->GetInvMass(
 OUT void nw_step(World* W, float dt) {
     W->w.Update(dt);
     W->w.Sync();
+    drag(W, dt);
     if (W->fresh > 0 && --W->fresh >= 0)
         for (auto& b : W->bodies) if (b.second->GetInvMass() > 0) { b.second->SetMatrix(b.second->GetMatrix()); b.second->SetSleepState(false); }
 }
@@ -157,4 +177,4 @@ OUT int nw_hits(World* W, float* out, int most) {
     h.clear();
     return n;
 }
-OUT int nw_version() { return 400 * 100 + 1; }  // of this file: one more when a function changes
+OUT int nw_version() { return 400 * 100 + 2; }  // of this file: one more when a function changes

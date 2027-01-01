@@ -2,6 +2,7 @@
 
 In short, for whoever has just updated and wonders why. The character reads this too: ask "what's new?". The newest stands first; details are in [CHANGELOG.md](CHANGELOG.md).
 
+- Cans, balls and crates stay where the hand took them and no longer jump aside; and what rolls comes to rest instead of creeping over the floor. At the first wish for cans the physics engine is built anew, about a minute.
 - The spinner stands right behind "Thinking... 2 s", in letters of equal width, and nothing jumps.
 - The character aims at the cans that still stand, not at those on the floor, and owns up to a miss.
 - The board with the metrics is twice as large now and stands right beside the message panel; the pedestal has moved further out to make room.

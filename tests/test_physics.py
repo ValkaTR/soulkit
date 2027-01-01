@@ -6,6 +6,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 import physics as P
 
 V = P.xyz
+Q = {**V(0, 0, 0), "w": 1}
 for t, k in {"Душа, поставь банки!": "cans", "дай мне пару баночек": "cans", "построй пирамиду": "pyramid", "сделай пирамиду из ящиков": "pyramid", "расставь домино": "dominoes", "дай мяч": "balls", "Заспавни банки.": "cans", "Привет, мне нужны банки.": "cans", "можно мне домино?": "dominoes", "spawn some cans": "cans", "I need a ball": "balls", "мне не нужны банки": None, "телепортируйся на спавн к ящикам": None, "принеси мячики": "balls", "убери банки": "away", "убери пирамиду, пожалуйста": "away",
              "put up some cans": "cans", "build a pyramid": "pyramid", "set up dominoes": "dominoes", "give me a ball": "balls", "clear the boxes": "away", "убери физику": "away",
              "как построить пирамиду?": None, "не надо банки": None, "я люблю банки": None, "расскажи про пирамиду Хеопса": None, "сделай пирамиду Маслоу": None, "поставь музыку": None, "убери панель": None, "открой банку пива": None, "в банке дали кредит": None, "": None, "why are there cans": None, "дай " + "мяч " * 40: None}.items():
@@ -33,6 +34,12 @@ assert P.Physics.thrown([(0, V(0, 0, 0)), (.1, V(0, .2, .5))]) == V(0, 2, 5) and
 class World:
     """A floor at height 1, an abyss beyond x = 20, and one person."""
     def __init__(self): self.s, self.sounds, self.n, self.rays, self.people, self.lock = {"Root": {"parent": None, "name": "Root"}, "hand": {"parent": "user", "name": "Holder"}, "user": {"parent": "Root", "name": "User Kot (1)"}}, 0, 0, 0, [], threading.Lock()
+    def at(self, i):
+        """(place, turn) in the world."""
+        s = self.s[i]; p, q = s.get("position", V(0, 0, 0)), s.get("rotation", Q)
+        if s["parent"] is None: return p, q
+        o, t = self.at(s["parent"]); p = P.turned(t, p); return {k: o[k] + p[k] for k in "xyz"}, P.times(t, q)
+    def kids(self, i, deep): return [{**x, "id": k, "children": self.kids(k, deep - 1) if deep else []} for k, x in self.s.items() if x["parent"] == i]
     def call(self, tool, **a):
         if tool == "run_batch": return {"results": [{"result": self.one(o["tool"], **o["args"])} for o in a["ops"]]}
         r = self.one(tool, **a)
@@ -62,8 +69,8 @@ class World:
                 while more := {i for i, x in self.s.items() if x["parent"] in gone} - gone: gone |= more
                 for i in gone: del self.s[i]
                 return {}
-            if tool == "get_slot": return {**s, "id": a["id"], "children": [{**x, "id": i} for i, x in self.s.items() if x["parent"] == a["id"]] if a["depth"] else []}
-            if tool == "get_slot_transform": return {"global": {"position": s.get("position", V(0, 0, 0)), "rotation": s.get("rotation", {**V(0, 0, 0), "w": 1}), "scale": V(1, 1, 1)}}
+            if tool == "get_slot": return {**s, "id": a["id"], "children": self.kids(a["id"], 1) if a["depth"] else []}
+            if tool == "get_slot_transform": p, q = self.at(a["id"]); return {"global": {"position": p, "rotation": q, "scale": V(1, 1, 1)}}
             if tool == "update_slot": s.update({k: a[k] for k in ("position", "rotation") if k in a}, **({"parent": a["parentId"]} if "parentId" in a else {})); return {}
             raise AssertionError(tool)
 
@@ -108,18 +115,19 @@ assert all(t.p["x"] > .5 and abs(t.p["y"] - 1.11) < .01 for t in ph.things.value
 w.one("update_slot", id=b.slot, parentId="hand", position=V(5, 3, 5)); until(lambda: b.held)
 for k in range(12): w.one("update_slot", id=b.slot, position=V(5, 3, 5 + .05 * k)); time.sleep(.02)
 where = w.s[b.slot]["position"]["z"]; assert w.s[b.slot]["position"]["y"] == 3
-w.one("update_slot", id=b.slot, parentId=ph.root); until(lambda: not b.held); until(lambda: abs(w.s[b.slot]["position"]["y"] - 1.055) < .07); assert w.s[b.slot]["position"]["z"] > where + .5
-# a picture that comes just as a hand closes, a place of the world written into the hand: put right, the thing stays where the hand took it
-w.s["hand"]["position"] = V(1, 2, 3); last = dict(b.shown[0]); w.one("update_slot", id=b.slot, parentId="hand", position=last); w.one("get_slot", id="hand", depth=0)
-glob = w.one; w.one = lambda tool, **a: {"global": {"position": V(*(x + y for x, y in zip(w.s["hand"]["position"].values(), w.s[b.slot]["position"].values()))), "rotation": {**V(0, 0, 0), "w": 1}, "scale": V(1, 1, 1)}} if tool == "get_slot_transform" and a["id"] == b.slot and w.s[b.slot]["parent"] == "hand" else glob(tool, **a)
-until(lambda: b.held); last = b.shown[0]; until(lambda: math.dist(w.s[b.slot]["position"].values(), (last["x"] - 1, last["y"] - 2, last["z"] - 3)) < 1e-6); w.one = glob
+w.one("update_slot", id=b.slot, parentId=b.frame); w.s[b.slot].update(position=V(0, 0, 0)); w.s[b.frame].update(position=V(5, 3, where), rotation=Q); until(lambda: not b.held); until(lambda: abs(w.at(b.slot)[0]["y"] - 1.055) < .07); assert w.at(b.slot)[0]["z"] > where + .5
+# a hand closes on it in the middle of its flight: pictures that are still on their way move its empty frame, and it stays just so in the hand
+w.s["hand"]["position"] = V(1, 2, 3)
+with ph.gate: ph.newton.move(b.twin, V(2, 8, 2), Q); ph.newton.speed(b.twin, V(1, 0, 0))
+until(lambda: 2 < b.p["y"] < 7); mine = V(.1, .2, .3); w.one("update_slot", id=b.slot, parentId="hand", position=mine, rotation=Q)
+w.one("update_slot", id=b.frame, position=V(7, 7, 7)); until(lambda: b.held); time.sleep(.1); assert w.s[b.slot]["position"] == mine and abs(b.p["y"] - 2.2) < 1e-9
 # let go into the root of the world instead: it comes back to the others
-w.one("update_slot", id=b.slot, parentId="hand"); until(lambda: b.held); w.one("update_slot", id=b.slot, parentId="Root"); until(lambda: w.s[b.slot]["parent"] == ph.root and not b.held)
+w.one("update_slot", id=b.slot, parentId="hand"); until(lambda: b.held); w.one("update_slot", id=b.slot, parentId="Root"); until(lambda: w.s[b.slot]["parent"] == b.frame and not b.held); assert w.s[b.slot]["position"] == V(0, 0, 0)
 # the brake: in the middle of its fall it stands still, a hand can still move it, and then it falls on
 assert "нет" in P.Physics(w, "Soul").halts("stop", "ru")
 with ph.gate: ph.newton.move(b.twin, V(0, 9, 0), {**V(0, 0, 0), "w": 1}); ph.newton.speed(b.twin, V(0, 0, 0))
 until(lambda: 3 < b.p["y"] < 8.9); assert "замерли" in ph.halts("stop", "ru") and "и так" in ph.halts("stop", "ru"); high = b.p["y"]; time.sleep(.3); assert b.p["y"] == high > 2
-w.one("update_slot", id=b.slot, parentId="hand"); until(lambda: b.held); w.one("update_slot", id=b.slot, position=V(0, 5, 0)); time.sleep(.3); w.one("update_slot", id=b.slot, parentId=ph.root, position=V(0, 5, 0)); until(lambda: not b.held); time.sleep(.3); assert w.s[b.slot]["position"]["y"] == 5
+w.one("update_slot", id=b.slot, parentId="hand"); until(lambda: b.held); w.one("update_slot", id=b.slot, position=V(0, 5, 0)); until(lambda: b.p["y"] == 7); w.one("update_slot", id=b.slot, parentId="Root", position=V(0, 5, 0)); until(lambda: not b.held); time.sleep(.3); assert w.at(b.slot)[0]["y"] == 5
 assert "снова" in ph.halts("go", "ru") and "и так" in ph.halts("go", "ru"); until(lambda: b.p["y"] < 3)
 # thrown over the edge of the world it returns to its place
 with ph.gate: ph.newton.move(b.twin, V(30, 2, 0), {**V(0, 0, 0), "w": 1})
@@ -128,7 +136,7 @@ until(lambda: b.p["y"] < -5, 8); until(lambda: math.dist(b.p.values(), b.home.va
 w.people = [{"id": "U-kot", "present": True, "headPosition": V(1, 2.6, 0), "scale": 1}]; until(lambda: ph.people); w.people = []; until(lambda: not ph.people)
 assert w.sounds  # knocks are heard
 # put into an inventory: forgotten; the rest goes with «убери»
-w.one("destroy", id=b.slot); until(lambda: len(ph.things) == 2)
+w.one("destroy", id=b.slot); until(lambda: len(ph.things) == 2); until(lambda: b.frame not in w.s)
 n = ph.newton; assert "убрала" in ph.told("убери мячи", eye, 0, "ru") and n.closed and not any(s["name"].startswith("Soul: ") for s in w.s.values())
 # the oldest sets make room
 for k in range(5): ph.set("pyramid", eye, 0)
@@ -151,6 +159,8 @@ if lib.exists():
     ball = next(t for t in ph.things.values() if t.shape == "ball")
     with ph.gate: ph.newton.move(ball.twin, V(3, 6, 0), {**V(0, 0, 0), "w": 1}); ph.newton.speed(ball.twin, V(0, 0, 0))
     time.sleep(.2); ph.halts("stop", "ru"); high = ball.p["y"]; time.sleep(.5); assert ball.p["y"] == high > 2; ph.halts("go", "ru"); until(lambda: ball.p["y"] < 2)  # the brake
+    with ph.gate: ph.newton.move(ball.twin, V(-3, 1.09, -4), Q); ph.newton.speed(ball.twin, V(-1, 0, 0))
+    time.sleep(.5); assert ball.p["x"] < -3.2; until(lambda: ph.newton.read()[ball.twin][3]); assert ball.p["x"] > -5  # it rolls, and comes to rest by itself
     ph.clear(); ph.set("dominoes", eye, 0); d = list(ph.things.values()); time.sleep(.3)
     with ph.gate: ph.newton.push(d[0].twin, {**d[0].p, "y": d[0].p["y"] + .13}, V(.16, 0, 0))
     until(lambda: all(t.p["y"] < 1.14 for t in d), 8)  # one pushes the next, to the last
