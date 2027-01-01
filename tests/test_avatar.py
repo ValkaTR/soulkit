@@ -270,13 +270,17 @@ for found, want in (([{"name": "Hips"}], True), ([], False)):
     caretaker.ask = lambda tool, **a: {"users": [{"isLocal": True, "rootSlot": {"$ref": "R"}}]} if tool == "users" else {"matches": found}
     assert caretaker.dressed("W") is want
 caretaker.ask = lambda tool, **a: None; assert caretaker.dressed("W") is False; caretaker.ask = old
-import keeper
+import keeper, service as avatar_service
 did, tmp = [], pathlib.Path(tempfile.mkdtemp()); keeper.order = lambda home, how: did.append(how)
 H = lambda real: (lambda h: h.selves["ru"].__dict__.update(home=tmp) or h)(house(real))
 h = H(True)
 for t in ("/тело вкл", "/body off", "/тело заново", "/тело", "/перезагрузка", "/reboot да"): h.typed(t)
 h.door(); assert did == ["on", "off", "restart", "reboot", "on"] and h.events.empty(), did
 h = H(False); h.door(); assert len(did) == 5
+ended, real_off = [], avatar_service.off; avatar_service.off = lambda cfg, who: ended.append(who) or "done"
+for t in ("/shutdown", " /Выключить ", "shutdown", "/shutdown that game"): h.give = lambda e: None; h.queued = lambda: 0; h.typed(t)
+assert ended == [tmp.name] * 2, ended  # only the command alone
+avatar_service.off = real_off
 assert "нет строки" in avatar.resonite({})
 caretaker.ask = lambda tool, **a: {"focusedWorld": "Local", "worlds": [{"name": "Local", "isAuthority": True}]} if tool == "session_info" else {"users": [{"isLocal": True, "headPosition": P(0, 1, 0)}]}
 assert caretaker.world() == "Local" and caretaker.world(own=True) is None  # his Home still loads

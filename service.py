@@ -2,7 +2,7 @@
 
   ./start.sh                      wakes the character as a service, if it sleeps, and opens its console. Ctrl+C there closes only the window. Without systemd the character wakes in this window
   ./stop.sh                       the character writes the diary and is switched off; so does «[выключить искина]» under F4 in the console
-  ./service_on.sh, service_off.sh whether it wakes with the computer; neither starts nor stops anything
+  ./service_autostart_on.sh, service_autostart_off.sh: whether it wakes with the computer; neither starts nor stops anything
   ./start.sh service              how it stands
   ./start.sh service install      sets it up, and from then on the character wakes with the computer
   ./start.sh service remove       takes it away again; the character, the memory and the settings stay
@@ -16,6 +16,7 @@ import json, os, pathlib, re, signal, subprocess, sys, time
 HERE = pathlib.Path(__file__).resolve().parent
 UNITS = pathlib.Path(os.environ.get("XDG_CONFIG_HOME") or pathlib.Path.home() / ".config") / "systemd/user"
 SWITCH = "/служба", "/сервис", "/service"
+END = "/shutdown", "/выключить", "/выключись"  # typed in the console: the same as ./stop.sh
 NONE = 100  # exit code of enter(): no service here, wake in this window
 WORDS = {"": "status", "состояние": "status", "status": "status", "установить": "install", "установи": "install", "install": "install", "убрать": "remove", "убери": "remove", "удалить": "remove", "удали": "remove", "remove": "remove", "uninstall": "remove",
          "запустить": "start", "запусти": "start", "start": "start", "остановить": "stop", "останови": "stop", "stop": "stop", "перезапустить": "restart", "перезапусти": "restart", "заново": "restart", "restart": "restart",
@@ -290,7 +291,7 @@ def update():
 
 
 def switch(on):
-    """./service_on.sh, ./service_off.sh: whether the character wakes with the computer. Set up first, if there is no service yet; nobody is woken or put to sleep."""
+    """./service_autostart_on.sh, ./service_autostart_off.sh: whether the character wakes with the computer. Set up first, if there is no service yet; nobody is woken or put to sleep."""
     s, _ = mine()
     s.move()
     if not s.there():

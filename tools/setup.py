@@ -385,7 +385,7 @@ def main():
     own = choose(t("How shall the character come into Resonite?", "Как персонаж придёт в Resonite?"), {
         "host": t("as a creature in your world, under your account (easy)", "зверьком в твоём мире, под твоим аккаунтом (просто)"),
         "own": t("as a user with an account of their own, best on a second computer", "пользователем со своим аккаунтом, лучше на втором компьютере")}, "own" if body() == "user" else "host", "host", yes)
-    back = shutil.which("systemctl") and agrees(t("Shall the character wake with the computer? You can change it later: ./service_on.sh, ./service_off.sh", "Персонажу просыпаться вместе с компьютером? Поменять можно потом: ./service_on.sh, ./service_off.sh"), own == "own" or served(), yes)
+    back = shutil.which("systemctl") and agrees(t("Shall the character wake with the computer? You can change it later: ./service_autostart_on.sh, ./service_autostart_off.sh", "Персонажу просыпаться вместе с компьютером? Поменять можно потом: ./service_autostart_on.sh, ./service_autostart_off.sh"), own == "own" or served(), yes)
     want = own == "host" and resonite and agrees(t("Put the mods the character needs into Resonite (ResoniteModLoader and McpLink)?", "Поставить в Resonite нужные персонажу моды (ResoniteModLoader и McpLink)?"), True, yes)
 
     system(mind, yes)

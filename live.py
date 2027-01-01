@@ -4533,6 +4533,8 @@ class House:
             return keeper.order(self.selves["ru"].home, "reboot")
         if first.casefold() in avatar.AUTOSTART:
             return print("автозапуск:", keeper.autostart(self.selves["ru"].cfg, {"вкл": True, "on": True, "выкл": False, "off": False}.get(rest.strip().casefold())), flush=True)
+        if words.strip().casefold() in service.END:
+            return print("выключаюсь:", service.off(self.selves["ru"].cfg, pathlib.Path(self.selves["ru"].home).name), flush=True)
         if first.casefold() in service.SWITCH:
             return print("служба:", service.typed(self.selves["ru"].cfg, pathlib.Path(self.selves["ru"].home).name, rest), flush=True)
         if first.casefold() in metrics.SWITCH:
