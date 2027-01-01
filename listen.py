@@ -5,6 +5,7 @@ Nothing is recorded before the button is pressed. The button itself shows whom s
 """
 import json, os, pathlib, re, select, subprocess, tempfile, threading, time
 import character, features, models, recordings, tone
+import hues
 from trouble import trouble
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -156,7 +157,7 @@ class Listener:
     def paint(self, buttons):
         self.w.call("run_batch", ops=[o for label, tint, text, colour in buttons for o in (
             {"tool": "update_component", "args": {"id": label, "members": {"Content": text}}},
-            {"tool": "update_component", "args": {"id": tint, "members": {"Tint": {"baseColor": {**{c: int(colour[i:i + 2], 16) / 255 for c, i in (("r", 0), ("g", 2), ("b", 4))}, "a": 1}, "profile": "sRGB"}}}})])
+            {"tool": "update_component", "args": {"id": tint, "members": {"Tint": hues.made(colour)}}})])
 
     def rest_small(self, colour):
         """The small button while nobody uses it."""

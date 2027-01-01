@@ -40,6 +40,8 @@
 /characters/*/stories.json
 /characters/*/grim.json
 /characters/*/font.json
+/characters/*/paint.json
+/paint.json
 /characters/*/holo.json
 unsaved_*
 *.tmp

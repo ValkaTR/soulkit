@@ -10,7 +10,7 @@ import math, pathlib, struct, subprocess, time, zlib
 
 import numpy as np
 
-import relief
+import hues, relief
 
 UIX, CORE, NODE = "FrooxEngine.UIX.", "FrooxEngine.FrooxEngine.ProtoFlux.CoreNodes.", "FrooxEngine.ProtoFlux.Runtimes.Execution.Nodes."
 RELAY = NODE + "ContinuouslyChangingValueRelay"  # a stored value tells nobody that it has changed; through this it is looked at in every frame
@@ -120,7 +120,7 @@ def parts(title, seconds, url, picture, icons, name, tag, at, turn, scale, room=
     """(the plan for bulk_build, [(component, member, component, its member)]: wires between single fields, which it cannot lay)"""
     bars = ALL if room else BARS
     vec = lambda *a: dict(zip("xyzw", a))
-    col = lambda hex_, a=1.: {"baseColor": {**{k: int(hex_[i:i + 2], 16) / 255 for k, i in zip("rgb", (0, 2, 4))}, "a": a}, "profile": "sRGB"}
+    col = hues.made
     part = lambda i, kind, **m: {"id": i, "type": kind, "members": m}
     slots, wires = [], []
 
@@ -189,17 +189,15 @@ def parts(title, seconds, url, picture, icons, name, tag, at, turn, scale, room=
             at_ = y1 - (y1 - y0) * d / deep
             area(f"db{d}", "Tick", x0 - 8, at_ - 1, x0, at_ + 1, fill(f"db{d}", frame))
             mark(f"db{d}_", x0 - 13, at_, f"−{d}" if d else "0", align="Right")
-        mark("db", 60, y0 - 22, "A, dB", 16, colour=unit_, align="Right")
+        mark("db", 68, y0 - 22, "A, dB", 16, colour=unit_, align="Right")
         mark("data", 920, 608, f"Fs {RATE // 1000} kHz | FFT {WINDOWS[0]}…{WINDOWS[-1]} | {bars} bands | 0 dB = FS", 16, unit_, "Right")
     else:
         for f in (100, 1000, 10000):
             mark(f"hz{f}", 700 * along(f) + 5, 172 - 15, hertz(f), align="Left", parent="live", of=(700, 172))
         for d in (20, 40):
             mark(f"db{d}_", 5, 172 * (1 - d / deep) + 10, f"−{d} dB", 14, "8a94c0", "Left", "live", (700, 172))
-    warm, cold = (255, 168, 64), (72, 196, 255)
     for b in range(bars):
-        t = b / (bars - 1)
-        rect(f"bar{b}", "Bar", "live", b / bars, 0, (b + 1) / bars, .004, fill(f"bar{b}", "".join(f"{round(p + (q - p) * t):02x}" for p, q in zip(warm, cold))))
+        rect(f"bar{b}", "Bar", "live", b / bars, 0, (b + 1) / bars, .004, fill(f"bar{b}", f"@bar:{b / (bars - 1):.4f}"))
     a0, a1 = (76, 236) if room else (400, 572)
     area("scope", "Oscilloscope", *((x0, a0, x1, a1) if room else (740, a0, 976, a1)), fill("scope", "03050f" if room else "050818"), *([part("scope_k", UIX + "Mask", ShowMaskGraphic=True)] if room else []), part("scope_g", UIX + "GraphicChunkRoot"))
     ms, many = round(SPAN * 1000), 10 if room else 4
@@ -224,7 +222,7 @@ def parts(title, seconds, url, picture, icons, name, tag, at, turn, scale, room=
             area(f"amp{n}", "Tick", x0 - 8, at_ - 1, x0, at_ + 1, fill(f"amp{n}", frame))
             mark(f"amp{n}_", x0 - 13, at_, "" if n else "0", align="Right")  # the numbers change with the zoom
         mark("amp", 62, a0 - 46, "A, unit (auto)", colour=unit_, align="Left")
-        slots[-1]["components"][0]["members"].update(AnchorMin=vec(.011, (a0 - 64) / SIZE[1]), AnchorMax=vec(.3, (a0 - 28) / SIZE[1]))
+        slots[-1]["components"][0]["members"].update(AnchorMin=vec(.022, (a0 - 64) / SIZE[1]), AnchorMax=vec(.3, (a0 - 28) / SIZE[1]))
         mark("ms", (x0 + x1) / 2, a0 - 46, "t, ms", colour=unit_)
         area("pace", "How fine, for each alone", 835, 6, 955, 40, fill("pace", BLUE), part("pace_b", UIX + "Button"))
         rect("pace_s", "Text", "pace", .04, .06, .96, .94, part("pace_t", UIX + "Text", Content=PACES[0][0], Color=col("fff2e0"), Size=20., HorizontalAlign="Center", VerticalAlign="Middle", **({"Font": "@mono"} if icons.get("mono") else {})))
@@ -360,6 +358,7 @@ def build(w, title, seconds, url, picture, icons, name, tag, at, turn, scale=(1,
     plan, wires = parts(title, seconds, url, picture, icons, name, tag, at, turn, scale, room)
     kit = relief.Kit(w)
     kit.dress(plan["slots"], {"back_i": relief.PANEL, **({"pace_i": relief.RAISED} if room else {}), **dict.fromkeys(("slide_i",) if room else ("live_i", "scope_i", "slide_i"), relief.SUNK), **dict.fromkeys(("loop_on_i", "knob_i"), relief.PLAIN), **{k + "_off_i": relief.RAISED for k in STATES}})
+    kit.detail(plan["slots"], ("back",), .55 if room else .8)  # behind the numbers of an instrument it stays faint
     q = next(c for s in plan["slots"] for c in s["components"] if c["id"] == "board_q")
     q["type"], q["members"] = kit.board(WIDE + .024, HIGH + .024, .016, .034, .006)
     first, *more = pieces(plan["slots"])
@@ -395,10 +394,12 @@ def build(w, title, seconds, url, picture, icons, name, tag, at, turn, scale=(1,
                {"tool": "edit_list", "args": {"id": ids["board_r"], "member": "Materials", "values": [{"$ref": ids["board_m"]}], "undoable": False}},
                *([{"tool": "edit_list", "args": {"id": ids[c], "member": "Inputs", "values": [{"$ref": ids[x.format(k)]} for k in range(len(PACES if c in ("gap", "dots", "word") else LADDER))], "undoable": False}} for c, x in (("half", "e{}"), ("gap", "gap{}"), ("dots", "dots{}"), ("word", "word{}"), *((f"which{n}", f"w{n}_{{}}") for n in (-2, -1, 1, 2)))] if room else [{"tool": "edit_list", "args": {"id": ids["eye_c"], "member": "SelectiveRender", "values": [{"$ref": ids["moving"]}], "undoable": False}}])])
         batch([{"tool": "reflect_set", "args": {"target": ids["wave_w"], "path": f"Mesh.{path}", "value": v}} for path, v in (  # a thing within a component
-            ("Source.Target", {"$ref": ids["player"]}), ("Width.Value", 2.5), ("Points.Value", DOTS), ("HistoryLength.Value", SPAN), ("Color.Value", {"baseColor": {"r": .35, "g": .85, "b": 1, "a": 1}, "profile": "sRGB"}))])
+            ("Source.Target", {"$ref": ids["player"]}), ("Width.Value", 2.5), ("Points.Value", DOTS), ("HistoryLength.Value", SPAN), ("Color.Value", hues.made("@wave")))])
         if room:
             at_ = w.call("reflect_get", target=ids["wave_w"], path="Mesh.Points")["value"]["$ref"]
             batch([put(proxy(w.call("get_slot", id=ids["pace_dots"], depth=0)), Drive={"$ref": at_})])
+        hues.remember(plan["slots"], ids)
+        hues.WAVES[ids["top"]] = ids["wave_w"]
     except Exception:
         if "top" in ids:
             w.call("destroy", id=ids["top"], undoable=False)

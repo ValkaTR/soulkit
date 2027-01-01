@@ -9,6 +9,7 @@ A picture she sees as it is: the mod copies the file, flatten.py makes it fit fo
 Nothing is played in the world. The sounds stay in sounds/ of her folder while "keep_recordings" in config.json is true; «Забудь меня» deletes what that person gave her."""
 import base64, datetime, json, math, os, pathlib, re, shutil, subprocess, tempfile, threading, time
 import character, facts, listen, recordings, squeak, turntable
+import hues
 from trouble import trouble
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -60,7 +61,7 @@ def sign(slot, canvas, backing, text, col, rect, add):
 
 
 def tint(h, g=1):
-    return {"baseColor": {**{c: int(h[i:i + 2], 16) / 255 * g for c, i in (("r", 0), ("g", 2), ("b", 4))}, "a": 1}, "profile": "sRGB"}
+    return hues.made(h, 1, g)
 
 
 def clean(name):

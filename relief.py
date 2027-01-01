@@ -7,6 +7,7 @@ import math, pathlib, struct, tempfile, zlib
 
 import numpy as np
 
+import hues
 from trouble import trouble
 
 SIGNS = pathlib.Path(__file__).with_name("signs")
@@ -111,6 +112,15 @@ class Kit:
         except Exception as e:
             trouble("панель без круглых краёв:", e, 300)
             return "BoxMesh", {"Size": {"x": wide, "y": high, "z": deep}}
+
+    def detail(self, slots, panels, faint=1.):
+        """Texture, line and bolts of the present look on these backgrounds, see hues.py."""
+        try:
+            urls = {k: self.w.call("import_file", world=None, path=str(SIGNS / f"{n}.png"))["url"] for k, n in (("texture", hues.texture()), ("frame", hues.frame()))}
+        except Exception as e:  # without it they are only plainer
+            return trouble("панели без фактуры:", e, 300)
+        hues.detail(slots, panels, faint)
+        slots[0]["components"] += hues.sources(urls)
 
     def dress(self, slots, looks, scale=1):
         """Into the plan of a build: every button stands out. looks: {the id of another Image: how it looks}; scale: how large the corners are."""

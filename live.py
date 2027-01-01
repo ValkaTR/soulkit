@@ -7,7 +7,7 @@ Without Resonite (with the McpLink mod), or with --console, she lives in the ter
 She can only chat: nothing said to her is ever run as a command.
 """
 import argparse, contextlib, datetime, json, math, os, pathlib, queue, random, re, signal, subprocess, sys, threading, time, traceback, types, urllib.error, urllib.request
-import afk, notebook, typeface, album, around, avatar, bedside, blank, board, body, calculator, care, caretaker, character, chat, circle, compass, console, contact, crowd, epic, errand, eyes, facts, flash, font, forget, formula, friends, gaze, gear, grim, growth, hands, hologram, homeworld, keeper, letters, level, lids, listen, master, messenger, metrics, mind, mini, models, mouth, musicbox, names, orders, outfit, pages, panels, places, rights, roam, service, papers, people, plate, plot, power, relief, reminders, renew, settings, showing, slips, soundlab, steps, sulk, teacher, teleport, things, together, tongue, trail, translator, turntable, wakes, wiki, junk, presence
+import afk, hues, notebook, paint, typeface, album, around, avatar, bedside, blank, board, body, calculator, care, caretaker, character, chat, circle, compass, console, contact, crowd, epic, errand, eyes, facts, flash, font, forget, formula, friends, gaze, gear, grim, growth, hands, hologram, homeworld, keeper, letters, level, lids, listen, master, messenger, metrics, mind, mini, models, mouth, musicbox, names, orders, outfit, pages, panels, places, rights, roam, service, papers, people, plate, plot, power, relief, reminders, renew, settings, showing, slips, soundlab, steps, sulk, teacher, teleport, things, together, tongue, trail, translator, turntable, wakes, wiki, junk, presence
 from trouble import trouble
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -452,7 +452,8 @@ def build(w, real=True, ears=False, dish=False, lang=None, chatty=True, sees=Tru
 
     slots, kit = [], relief.Kit(w)
     vec = lambda a: dict(zip("xyzw", a))
-    col = lambda h, g=1.0, a=1.0: {"baseColor": {**{c: int(h[i:i + 2], 16) / 255 * g for c, i in (("r", 0), ("g", 2), ("b", 4))}, "a": a}, "profile": "sRGB"}
+    col = lambda h, g=1.0, a=1.0: hues.made(h, a, g)  # in the look she has chosen
+    fur = lambda h, g=1.0: {"baseColor": {**{c: int(h[i:i + 2], 16) / 255 * g for c, i in (("r", 0), ("g", 2), ("b", 4))}, "a": 1.0}, "profile": "sRGB"}  # her body keeps its own colours
 
     def slot(sid, name, parent=None, pos=(0, 0, 0), scale=(1, 1, 1), turn=0, tip=0):
         """turn: around the vertical, in degrees; or tip: leaning back"""
@@ -485,7 +486,7 @@ def build(w, real=True, ears=False, dish=False, lang=None, chatty=True, sees=Tru
         slot("mats", "Materials", "root")
         for m, c, glow in (("blue", "2a3580", .25), ("cream", "f0dcb8", .15), ("copper", "c8713c", .25), ("violet", "6a4fa0", .3),
                            ("amber", "ffab2e", .8), ("ember", "ff8a2a", .9), ("flame1", "d2481c", .8), ("flame2", "ff9428", .9), ("flame3", "ffe08a", 1)):
-            add("mats", m, "PBS_Metallic", AlbedoColor=col(c), EmissiveColor=col(c, glow), Smoothness=.4)
+            add("mats", m, "PBS_Metallic", AlbedoColor=fur(c), EmissiveColor=fur(c, glow), Smoothness=.4)
         add("mats", "dark", "PBS_Metallic", AlbedoColor=col("0d1024"), Smoothness=.95)
         add("mats", "ball", "IcoSphereMesh", Radius=1.0, Subdivisions=3)
 
@@ -686,6 +687,7 @@ def build(w, real=True, ears=False, dish=False, lang=None, chatty=True, sees=Tru
         mini.build(vec, col, slot, add, painted, "little")
     names = [c["id"] for s in slots for c in s["components"]]
     kit.dress(slots, {**{i: relief.PLAIN for i in names if i.endswith(("_fi", "_vi"))}, **{f"{i}_im": relief.PANEL for i in ("bub", "pan", "metrics_c", "sign_c")}, **dict.fromkeys(("asked_i", "f_im"), relief.PANEL), **dict.fromkeys(("words_i", "pane_i", "entry_i"), relief.PLAIN), **{f"{i}_ri": relief.RIM for i in ("asked", "hole", "field")}})
+    kit.detail(slots, ("bub_bg", "pan_bg", "metrics_c_bg", "sign_c_bg"))
     for s in slots:
         if s["id"] in ("pan", "bub"):  # somebody may leave them in the world, and there they must not be saved with it
             s["persistent"] = False
@@ -693,6 +695,7 @@ def build(w, real=True, ears=False, dish=False, lang=None, chatty=True, sees=Tru
     ids = r["ids"]
     if r.get("memberErrors"):
         raise Gone(f"the body could not be built: {r['memberErrors']}")
+    hues.remember(slots, ids)
     done = w.call("run_batch", ops=[{"tool": "edit_list", "args": {"id": ids[c], "member": "Materials", "values": [{"$ref": ids[m]}], "undoable": False}}
                                     for c, m in painted])
     if "error" in json.dumps(done).lower():
@@ -883,6 +886,8 @@ class Life:
         self.both = together.Together(lambda: self.ears, lambda *a: self.send(*a))
         self.chat = chat.Chat(isk.cfg.get("chat", "авто") if isk.can("chat") else chat.MODES[-1], lambda: self.setting("chat_minutes", chat.MINUTES), isk.same)
         real = avatar.Avatar(w) if getattr(w, "host", None) is not None else None
+        home = pathlib.Path(self.selves.get("ru", isk).home)  # one look for both her selves
+        hues.load(home)
         (self.ids, self.body), self.mouth, self.quiet_at, self.asleep = build(w, ears=self.can_hear(), dish=self.can_taste(), lang=self.lang if len(self.selves) > 1 else None, chatty=isk.can("chat"), sees="vision" in isk.senses() or isk.mind != "ollama", user=real, gauges=(("Сон", (SLEEP,)), ("Движок", (ENGINE, ENGINE_OFF)), ("Версия", (ENGINE_NEW, ENGINE_BRANCH, ENGINE_AUTO)), *((("Resonite", (RESTART, RESTART_OFF, *((UPDATE,) if isk.cfg["resonite"].get("update") else ()))), ("Система", (REBOOT, REBOOT_OFF))) if real and isk.cfg.get("resonite") else ())) if isk.has("metrics") else ()), None, 0, False  # quiet_at: without a voice, when her hands stop
         w.home = self.ids["root"], NAME
         avatar.tie(w, self.ids["root"], None if real else getattr(self.body, "id", None))
@@ -951,6 +956,7 @@ class Life:
         for mine in self.minds():
             mine.growth = self.growth
             mine.typeface = typeface.Typeface(self.font, lambda: self.font.wear(self.w, self.ids))
+            mine.paint = paint.Paint(home, lambda: (hues.paint(self.w), self.redraw()))
             mine.live, mine.others, mine.nearby, mine.builder, mine.apart = True, self.others_known, self.nearby, self.order if self.hands else None, self.apart
             mine.notebook.folder = min((x.home for x in self.minds()), key=lambda h: (not h.name.endswith("_ru"), h.name)) / "notebook"  # one for both her selves
             mine.show_picture = lambda e, under: self.gallery.show_with(e, under)
@@ -1211,6 +1217,8 @@ class Life:
                 return notebook.note()
             case "fonts":
                 return typeface.note() if self.isk.typeface else ""
+            case "colours":
+                return paint.note() if self.isk.paint else ""
             case "reminders":
                 return reminders.note()
             case "calculator":
@@ -1258,7 +1266,7 @@ class Life:
         if len(self.selves) > 1:
             out += character.me.gender(character.me.retell("Ты говоришь по-русски. В этом же теле живёт другая Душа, английская: она отвечает тем, кто пишет или говорит по-английски. Тело, голос и панель у вас общие, а дневник, воспоминания и карточки людей у каждой свои: что рассказали ей, ты не знаешь. "
                     "Если человек уверен, что уже говорил тебе что-то, а у тебя этого нет, возможно, он говорил это ей: так и скажи. Вас переключает язык сообщения или кнопка RU/EN на панели.\n"))
-        out += ((homeworld.read(self.lang)[0] if self.isk.cfg.get("world_notes", True) else "") + "\n").lstrip() + told("reminders") + told("notebook") + told("fonts") + told("calculator") + (wiki.note(self.isk.web.ready() and self.isk.has("web")) if self.isk.wiki.on() else "") + (self.isk.web.note() if self.isk.can("web") and self.isk.web.ready() else "") + (board.note() if self.hands else "") + told("plots") + told("formulas") + told("teacher")
+        out += ((homeworld.read(self.lang)[0] if self.isk.cfg.get("world_notes", True) else "") + "\n").lstrip() + told("reminders") + told("notebook") + told("fonts") + told("colours") + told("calculator") + (wiki.note(self.isk.web.ready() and self.isk.has("web")) if self.isk.wiki.on() else "") + (self.isk.web.note() if self.isk.can("web") and self.isk.web.ready() else "") + (board.note() if self.hands else "") + told("plots") + told("formulas") + told("teacher")
         out += self.tools_note(dice="честный жребий", remember="поиск в своей памяти", watch="секундомер с обратным отсчётом", letters="сообщения, которые ты передаёшь другим людям")
         if self.growth and self.isk.has("size"):
             out += growth.note(self.growth.now)

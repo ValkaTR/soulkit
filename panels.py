@@ -11,7 +11,7 @@ GLIDES = 1.6  # seconds that it takes home
 LONGEST = 2000  # letters of a message that she reads; what is more is cut off
 COUNT = f"Букв: 0 из {LONGEST}"  # below the message; the first 0 becomes the number
 CORE, NODE = "FrooxEngine.FrooxEngine.ProtoFlux.CoreNodes.", "FrooxEngine.ProtoFlux.Runtimes.Execution.Nodes."
-CALM, OVER = (.6, .66, .85), (1, .35, .3)  # the number, and too many
+CALM, OVER = (.72, .74, .8), (1, .35, .3)  # the number, and too many
 
 
 KEPT = {}  # slot of a panel -> what belongs to it at home

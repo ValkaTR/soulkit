@@ -2,6 +2,7 @@
 
 In short, for whoever has just updated and wonders why. The character reads this too: ask "what's new?". The newest stands first; details are in [CHANGELOG.md](CHANGELOG.md).
 
+- The character recolours all its panels: "make your interface green", "I want steel panels", "put it back". Eight looks; the panels have textures and a coloured line now, and the steel ones have bolts.
 - A button HIGH / MEDIUM / LOW on the analyser: whoever has a weak computer makes the picture lighter for themselves alone, the others see it as before.
 - Both panels, the answer and the message, can now be taken, carried off and enlarged one by one. About a minute and a half after nobody needs a panel any more, it glides back by itself.
 - The field for your message is large now: a long text scrolls, and below it you see how many of the 2000 letters are used.

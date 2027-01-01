@@ -7,7 +7,7 @@
 In the chat: /mind ollama, /mind claude, /bye (writes a diary entry).
 """
 import argparse, contextlib, datetime, itertools, json, os, pathlib, re, sys, threading, time, types, urllib.error, urllib.request
-import models, notebook, typeface, afk, album, beliefs, board, calculator, care, chance, character, chat, chronicle, circle, claims, console, dictionary, facts, features, forget, formula, friends, gaze, growth, guards, guide, gulp, ham, healing, letters, limits, looks, manly, master, memes, mistakes, newname, owner, people, photo, places, plot, remember, reminders, roam, rows, state, stories, sulk, teacher, things, tone, wakes, watch, web, wiki, wisdom, renew, slips, soundlab, steps
+import models, notebook, paint, typeface, afk, album, beliefs, board, calculator, care, chance, character, chat, chronicle, circle, claims, console, dictionary, facts, features, forget, formula, friends, gaze, growth, guards, guide, gulp, ham, healing, letters, limits, looks, manly, master, memes, mistakes, newname, owner, people, photo, places, plot, remember, reminders, roam, rows, state, stories, sulk, teacher, things, tone, wakes, watch, web, wiki, wisdom, renew, slips, soundlab, steps
 from trouble import trouble
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -221,7 +221,7 @@ class Unmarked:
         return out
 
 
-TOOLS = {calculator.NAME: "calculator", chance.NAME: "dice", rows.NAME: "dice", remember.NAME: "remember", watch.NAME: "watch", letters.NAME: "letters", growth.NAME: "size", typeface.NAME: "fonts", wiki.NAME: "wikipedia", web.NAME: "web", plot.NAME: "plots", formula.NAME: "formulas", things.NAME: "inventory", friends.NAME: "friends", guide.NAME: "manual", stories.NAME: "stories", soundlab.NAME: "sounds", notebook.NAME: "notebook"}  # which skill a tool belongs to
+TOOLS = {calculator.NAME: "calculator", chance.NAME: "dice", rows.NAME: "dice", remember.NAME: "remember", watch.NAME: "watch", letters.NAME: "letters", growth.NAME: "size", typeface.NAME: "fonts", paint.NAME: "colours", wiki.NAME: "wikipedia", web.NAME: "web", plot.NAME: "plots", formula.NAME: "formulas", things.NAME: "inventory", friends.NAME: "friends", guide.NAME: "manual", stories.NAME: "stories", soundlab.NAME: "sounds", notebook.NAME: "notebook"}  # which skill a tool belongs to
 
 
 class Soul:
@@ -267,6 +267,7 @@ class Soul:
         self.guide, self.guiding = guide.Talk(), False  # whether somebody wants to know how SoulKITx is set up, or is being led through it
         self.things, self.keeping = None, False  # her inventory, see things.py, lent by live.py; keeping: whether the talk is about it
         self.typeface, self.lettering = None, False  # changes the letters of her panel, see typeface.py; whether the talk is about them
+        self.paint, self.painting = None, False  # the same for the colours of her panels, see paint.py
         self.growth = None  # changes how big she is, see growth.py
         self.apart = None  # apart(who): whether nobody else at all, not even the host, is within earshot
         self.dish = None  # (a tool, what it does): once more what lies on her plate, lent by live.py for one answer
@@ -341,6 +342,8 @@ class Soul:
                 self.noting = True
             case "fonts":
                 self.lettering = bool(self.live and self.typeface)
+            case "colours":
+                self.painting = bool(self.live and self.paint)
             case "sounds":
                 self.sounding = bool(self.easel)
             case "stories":
@@ -549,6 +552,7 @@ class Soul:
         out += [soundlab.tool()] if self.sounding else []
         out += [notebook.tool()] if self.noting else []
         out += [typeface.tool()] if self.lettering else []
+        out += [paint.tool()] if self.painting else []
         out += [guide.tool()] if self.guiding else []
         out += [friends.tool()] if self.befriend and self.friendly else []
         out += [friends.home_tool()] if self.invite and self.hosting else []
@@ -606,6 +610,8 @@ class Soul:
                     return self.lab.use(given, secret, self.picture_of, who, self.spoken)
                 case typeface.NAME:
                     return self.typeface.use(given)
+                case paint.NAME:
+                    return self.paint.use(given)
                 case notebook.NAME:
                     return self.notebook.use(given, who, secret, alone)
                 case board.NAME:
@@ -876,6 +882,7 @@ class Soul:
         self.curving = bool(self.drafting and reckons and (formula.course(plain) or formula.course(before)))  # formulas and a plot belong together then
         self.sounding = bool(self.can("sounds") and self.easel and not story and not care_ and not grave and (soundlab.wanted(plain) or self.lab.fresh() or any(soundlab.wanted(t["answer"]) for t in self.talk[-1:] if not t["private"])))
         self.lettering = bool(self.live and self.typeface and self.can("fonts") and not story and not care_ and not grave and (typeface.wanted(plain) or any(typeface.wanted(t["message"].partition("] ")[2]) for t in self.talk[-1:] if not t["private"])))
+        self.painting = bool(self.live and self.paint and self.can("colours") and not story and not care_ and not grave and (paint.wanted(plain) or any(paint.wanted(t["message"].partition("] ")[2]) for t in self.talk[-1:] if not t["private"])))
         self.noting = bool(self.can("notebook") and not story and not care_ and not grave and (notebook.wanted(plain) or any(notebook.wanted(t["message"].partition("] ")[2]) and self.same(t["who"], who) for t in self.talk[-2:])))
         pictures = self.mind == "ollama" and self.can("album")
         self.guiding = bool(self.can("manual") and not story and not care_ and not grave and self.guide.on(self.people.key(who) or who and who.name, plain, time.time()))
@@ -945,6 +952,7 @@ class Soul:
         card += (soundlab.ASKED if soundlab.wanted(plain) else "") + ("\n" + self.lab.note(plain)).rstrip("\n") + "\n" if self.sounding and not secret else ""
         card += "\n" + self.notebook.card(who, plain, alone) if self.noting else ""
         card += "\n" + self.typeface.card() if self.lettering and typeface.wanted(plain) else ""
+        card += "\n" + self.paint.card() if self.painting and paint.wanted(plain) else ""
         # in a game, an exam or a task the program judges, and her reasons would give the answer away
         judged = grave or story or self.school.solving(self.people.key(who)) or self.radio.exam.on(self.people.key(who), time.time())
         claim = 0 if judged or not self.can("claims") else claims.stage(plain, [t for t in self.talk if t["who"] is not None and self.same(t["who"], who)], sure=bool(doubted))

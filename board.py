@@ -5,6 +5,7 @@ Also here: what Soul knows about Claude, and the tool by which she passes a wish
 import re, threading, time
 
 import character, relief
+import hues
 from trouble import trouble
 
 YES, NO, EDIT, STOP, UNDO, KEEP, SAVE = 20, 21, 22, 23, 24, 25, 26
@@ -169,7 +170,7 @@ class Board:
 
     def build(self, side, own):
         vec = lambda *a: dict(zip("xyzw", a))
-        col = lambda h, a=1.0, g=1.0: {"baseColor": {**{c: int(h[i:i + 2], 16) / 255 * g for c, i in (("r", 0), ("g", 2), ("b", 4))}, "a": a}, "profile": "sRGB"}
+        col = lambda h, a=1.0, g=1.0: hues.made(h, a, g)
         x = "FrooxEngine.UIX."
         slots = [{"id": "top", "name": "Claude Board", "position": vec(*((-1.38, 1.27, -.42) if own else (.8, 0, -.1))), "rotation": vec(0, *((-.4226, 0, .9063) if own else (0, 0, 1))), "scale": vec(*(.0007,) * 3), "active": False,
                   "components": [{"id": "c", "type": x + "Canvas", "members": {"Size": vec(820, 940), "StartingOffset": -480}}]}]
@@ -189,10 +190,13 @@ class Board:
             rect(f"k{k}", "bg", x0, .025, x1, .145, tint, True, LABELS[k])
             slots[-1]["active"] = False
             text(f"k{k}_t", f"k{k}", 42, "ffffff", "Center", "Middle", LABELS[k])
-        relief.Kit(self.w).dress(slots, {"bg_i": relief.PANEL, "body_i": relief.SUNK})
+        kit = relief.Kit(self.w)
+        kit.dress(slots, {"bg_i": relief.PANEL, "body_i": relief.SUNK})
+        kit.detail(slots, ("bg",))
         r = self.w.call("bulk_build", undoable=False, parentId=side, spec={"slots": slots})
         if r.get("memberErrors"):
             raise RuntimeError(f"board: {r['memberErrors']}")
+        hues.remember(slots, r["ids"])
         return r["ids"]
 
     def pressable(self):
