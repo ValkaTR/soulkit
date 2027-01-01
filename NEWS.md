@@ -2,6 +2,7 @@
 
 In short, for whoever has just updated and wonders why. The character reads this too: ask "what's new?". The newest stands first; details are in [CHANGELOG.md](CHANGELOG.md).
 
+- A fourth position of "Auto ears": *always*. The character hears everybody nearby and knows what was said in the last ten minutes, and it answers when somebody calls it by name, without a button. The button stays red meanwhile. Recordings are deleted at once, and the words are stored nowhere.
 - The character begins to answer much sooner: it no longer reads everything anew before every answer. On our computer that reading went from six seconds to half a second.
 - When the character speaks by itself, you see why before its words: "(looking around)", "(looking and listening to the world)", "(listening to the voices)" or "(thinking aloud)". This is not spoken aloud.
 - The panel with the message field is as tall as the one with the answer now, and the plate has moved further to the left. All labels and buttons wear the font of the answer: "change the font" changes them together.

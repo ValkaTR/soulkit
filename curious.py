@@ -4,13 +4,14 @@
 speaks just then. She listens only for a quarter of a minute before she would look around anyway (gaze.py, "glance_minutes"), never all the time; in between nothing is heard or recorded. Nothing of it is
 kept: the sounds are deleted as soon as she has understood them, and the words of others stand neither in her memory nor in the log, only what she said herself.
 The button is red while a voice is being recorded. Only the host switches it on, anybody may switch it off; then it stays off for some hours, also if she wakes anew meanwhile.
-When the host falls asleep or is away, «Всё» becomes «Мир» by itself. Voices must be switched on by hand every time: when she wakes, or comes into another world, she hears things only."""
+«Постоянно» is the fourth position: she hears all the time and thinks seldom, see Always. The button stays red for as long as it lasts.
+When the host falls asleep or is away, both become «Мир» by themselves. Voices must be switched on by hand every time: when she wakes, or comes into another world, she hears things only."""
 import json, os, pathlib, tempfile, threading, time
 import around, plate
 from trouble import trouble
 
 FILE, RESPECT = "curious.json", 6 * 3600  # seconds for which the «off» of a guest counts more than the wish of the host
-OFF, WORLD, ALL = "off", "world", "all"
+OFF, WORLD, ALL, ALWAYS = "off", "world", "all", "always"
 LOUD, HUSH, LONGEST, CLIPS = .02, 1.2, 12, 4  # from this level somebody speaks; seconds of silence that end a recording; its seconds at most; voices in one listening
 FORGOTTEN = 20  # minutes: when the host has not moved for so long, or sleeps, «всё» becomes «мир» by itself
 FRESH = 45  # seconds: what she heard longer ago is no news
@@ -22,7 +23,7 @@ def load(home):
         d = json.loads((pathlib.Path(home) / FILE).read_text())
         if time.time() - float(d.get("off") or 0) < RESPECT:
             return {"eyes": False, "ears": OFF}
-        return {"eyes": d.get("eyes") is True, "ears": WORLD if d.get("ears") in (WORLD, ALL) else OFF}
+        return {"eyes": d.get("eyes") is True, "ears": WORLD if d.get("ears") in (WORLD, ALL, ALWAYS) else OFF}
     except (OSError, ValueError, TypeError, AttributeError):
         return {"eyes": False, "ears": OFF}
 
@@ -42,7 +43,7 @@ def save(home, host, **new):
 
 
 class Overhear:
-    thread = None
+    thread, longest = None, LONGEST
 
     def __init__(self, w, at, leave, hear, people, busy, sign):
         """at, leave: as in around.py. hear(wav): the words in it. people(): {id: (name, whether they sit at this computer)}, whose voices she may hear.
@@ -128,13 +129,14 @@ class Overhear:
 
     def speaker(self):
         """(id, name, whether they sit here) of the loudest who speaks now, or None."""
-        known = self.people()
-        level, id = max(((v, k) for k, v in self.w.call("voice_levels")["levels"].items() if k in known), default=(0, None))
+        loud = {k: v for k, v in self.w.call("voice_levels")["levels"].items() if v >= LOUD}
+        known = self.people() if loud else {}
+        level, id = max(((v, k) for k, v in loud.items() if k in known), default=(0, None))
         return (id, *known[id]) if level >= LOUD else None
 
     def voice(self, wav, id, name, here):
         """One person, until they are silent. Returns the file, or None."""
-        kept, s = False, self.w.call("voice_start", user="local" if here else id, maxSeconds=LONGEST)
+        kept, s = False, self.w.call("voice_start", user="local" if here else id, maxSeconds=self.longest)
         try:
             self.sign(True)
             while s["listening"] and s["quietFor"] < HUSH and not self.ends():
@@ -149,3 +151,100 @@ class Overhear:
             if not kept:
                 self.w.call("voice_stop", world=None, discard=True)
             self.sign(False)
+
+
+KEPT, LETTERS = 600, 7000  # what Always remembers: seconds, and letters, which are some 2500 tokens of her mind, or ten minutes of people who never stop talking
+BREATH, ALONE = 8, 2  # seconds in which more may follow a mere call; a call of so many words at most is a mere one
+
+
+class Always(Overhear):
+    """She hears everybody all the time. Sound becomes words on this computer, sentence by sentence, and is deleted at once; the words of the last ten minutes stay in the memory of the program, never in a file, and then they are gone too.
+    Her mind is not asked for any of it, unless somebody calls her by name. It reads the words when it answers somebody anyway, see card(), or looks around, see fresh()."""
+    longest = 30  # seconds of one voice without a pause
+
+    def __init__(self, w, hear, people, taken, sign, called, tell, show=lambda name, words: None):
+        """taken(): the microphone or her own voice is needed just now. called(words): whether her name is in them. tell(id, name, here, words): somebody has spoken to her. show(): for the eyes of the host."""
+        super().__init__(w, None, list, hear, people, taken, sign)
+        self.called, self.tell, self.show = called, tell, show
+        self.wanted, self.lines, self.seen, self.waits, self.last, self.lock = False, [], 0, None, 0, threading.Lock()
+
+    def begin(self):
+        with self.lock:
+            self.wanted = True
+            if not self.on():
+                self.thread = threading.Thread(target=self.run, daemon=True)
+                self.thread.start()
+
+    def end(self):
+        """Switched off: nothing of it stays."""
+        self.wanted, self.waits = False, None
+        self.stop()
+        with self.lock:
+            self.lines = []
+
+    def run(self):
+        while self.wanted:
+            try:
+                with tempfile.TemporaryDirectory(prefix="soulkit_always_") as d:
+                    self.turn(pathlib.Path(d))
+            except Exception as e:
+                if getattr(self.w, "lost", None):
+                    return
+                trouble("слушать постоянно не вышло:", e, 300)
+                time.sleep(5)
+
+    def turn(self, folder):
+        """One sentence of somebody, or a moment of silence."""
+        self.called_out()
+        if self.busy():
+            return time.sleep(.3)
+        one = self.speaker()
+        if not one:
+            return time.sleep(.25)
+        self.over = False
+        self.free.clear()
+        try:
+            clip = self.voice(folder / "voice.wav", *one)
+        finally:
+            self.free.set()
+        self.last = time.time()
+        if clip and self.wanted and (words := " ".join((self.hear(str(clip)) or "").split())[:1000].replace("«", "").replace("»", "")):
+            self.add(*one, words)
+
+    def add(self, id, name, here, words):
+        mine = self.waits and self.waits[0] == id and time.time() - self.waits[4] < BREATH + self.longest
+        call = self.called(words)
+        self.show(name, words)
+        if mine or call:
+            if mine:
+                words, self.waits = f"{self.waits[3]} {words}", None
+            elif len(words.split()) <= ALONE:
+                self.waits = id, name, here, words, time.time()
+                return
+            return self.tell(id, name, here, words)
+        with self.lock:
+            if self.wanted:
+                self.lines.append((time.time(), name, words))
+                self.trim()
+
+    def called_out(self):
+        """Somebody has only said her name, and nothing more has come."""
+        if self.waits and time.time() - self.waits[4] > BREATH:
+            (*one, _), self.waits = self.waits, None
+            self.tell(*one)
+
+    def trim(self):
+        self.lines = [x for x in self.lines if time.time() - x[0] < KEPT]
+        while sum(len(n) + len(t) + 20 for _, n, t in self.lines) > LETTERS:
+            self.lines.pop(0)
+
+    def heard(self):
+        """[(when, name, words)] of the last minutes."""
+        with self.lock:
+            self.trim()
+            return list(self.lines)
+
+    def fresh(self):
+        """[(name, words)] since she was asked last, for a remark of her own."""
+        new, self.seen = [x for x in self.heard() if x[0] > self.seen], time.time()
+        return [(n, t) for _, n, t in new]

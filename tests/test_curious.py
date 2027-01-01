@@ -63,7 +63,7 @@ L.around = types.SimpleNamespace(at="nose", leave=list, hear=lambda wav: "при
 L.busy, L.near, L.sociable, L.company, L.turn_to = lambda: busy[0], lambda: V, lambda: True, lambda who: "", lambda who: None
 L.snap, L.tell, L.explain, L.setting = lambda *a: "picture", lambda t, **k: told.append(t), lambda t, *a: bubbles.append(t), lambda k, usual: usual
 L.voices = lambda: people; L.absences = types.SimpleNamespace(host="U-V", state=lambda id: None)
-L.open_senses(); assert not L.gazing and L.hearing == "off" and L.ears.first == L.spy.stop == L.around.first
+L.open_senses(); assert not L.gazing and L.hearing == "off" and L.ears.first == L.hush == L.around.first
 L.hear_switch(KOT); assert L.hearing == "off" and "только" in told.pop()
 L.hear_switch(V); assert L.hearing == "world" and "не к людям" in bubbles[-1]; L.hear_switch(V); assert L.hearing == "all" and "кнопка красная" in bubbles[-1]; L.look_switch(V); assert L.gazing
 M = live.Life.__new__(live.Life); M.__dict__.update({k: v for k, v in L.__dict__.items() if k not in ("gazing", "hearing", "spy", "glanced")}); M.open_senses(); assert M.gazing and M.hearing == "world" and not bubbles[3:]  # the next time
@@ -87,6 +87,39 @@ assert I.glance("cGlj", "", x) == "Ух ты!" and seen[-1][1]["images"] == ["cG
 assert I.glance(None, "", x) == "Ля-ля!" and "images" not in seen[-1][1] and "Вот что ты видишь" not in seen[-1][1]["content"]; assert I.glance("cGlj", "") == "" and "огляделась своими глазами" in seen[-1][1]["content"] and "уши" not in seen[-1][1]["content"]
 assert [t["message"] for t in I.talk] == ["[Ты сама огляделась вокруг и прислушалась]", "[Ты сама прислушалась к миру]"] and not any("пещеру" in f.read_text() for f in home.rglob("*") if f.is_file())  # the words of others are kept nowhere
 print("CURIOUS OK")
+# --- all the time: words are kept for ten minutes, and her mind is asked only when somebody calls her
+w = Fake(); said, told_, off, seen_ = {"U-Kot": "какая красивая ёлка", "local": "да"}, [], [False], []
+A = curious.Always(w, lambda wav: said[pathlib.Path(wav).read_text()], lambda: people, lambda: off[0], lambda on: None, lambda words: "Душа" in words, lambda *a: told_.append(a), lambda *a: seen_.append(a))
+def until(what, n=5):
+    t = time.time()
+    while not what() and time.time() - t < n: time.sleep(.02)
+    assert what()
+w.levels = {"U-Kot": .5, "U-Other": .9}; A.begin(); A.begin(); until(A.heard); assert [x[1:] for x in A.heard()] == [("Kot", "какая красивая ёлка")] and not told_ and seen_ == [("Kot", "какая красивая ёлка")]
+assert all(not pathlib.Path(a["path"]).exists() for t, a in w.calls if t == "voice_stop" and "path" in a)  # the sound is gone
+assert A.fresh() == [("Kot", "какая красивая ёлка")] and A.fresh() == [] and A.heard()  # once for a remark, but still there for an answer
+said["local"] = "Душа, который час?"; w.levels = {"U-V": .5}; until(lambda: told_); assert told_ == [("U-V", "ValkaTR", True, "Душа, который час?")] and len(A.heard()) == 1
+# only her name: what the same person says next belongs to it; and if nothing comes, the call alone
+told_.clear(); said["U-Kot"] = "Душа!"; w.levels = {"U-Kot": .5}; until(lambda: A.waits); assert not told_; said["local"] = "ну и ну"; w.levels = {"U-V": .5}; until(lambda: len(A.heard()) == 2)
+said["U-Kot"] = "спой нам"; w.levels = {"U-Kot": .5}; until(lambda: told_); assert told_ == [("U-Kot", "Kot", False, "Душа! спой нам")] and not A.waits
+told_.clear(); curious.BREATH, was = .3, curious.BREATH; said["U-Kot"] = "Душа"; w.levels = {"U-Kot": .5}; until(lambda: told_); assert told_ == [("U-Kot", "Kot", False, "Душа")]; curious.BREATH = was
+# a button needs the microphone: free at once, and afterwards she goes on
+w.quiet, w.levels = 0, {"U-Kot": .5}; until(lambda: w.mic); off[0] = True; t = time.time(); A.stop(); assert time.time() - t < 1 and not w.mic; time.sleep(.5); assert not w.mic; off[0], w.quiet = False, 9; until(lambda: w.mic or not w.levels)
+# forgotten after ten minutes, and never more than fits
+A.lines = [(time.time() - 601, "Kot", "старое"), (time.time(), "Kot", "новое")]; assert [x[2] for x in A.heard()] == ["новое"]; A.lines = [(time.time(), "Kot", "ы" * 1000)] * 20; assert len(A.heard()) == 6
+A.end(); A.thread.join(3); assert not A.on() and not A.heard()
+# the button: after «всё» comes «постоянно», red; she answers a call, and what she has heard goes into her answer
+L.body.user = False; L.spy, L.hearing, L.remarked, L.mouth, L.interpreter, L.chat = None, "off", 0, None, types.SimpleNamespace(on=lambda: False), live.chat.Chat(); w.levels = {}; L.w = w; (home / "curious.json").unlink(missing_ok=True); L.open_senses(); painted = []; L.switched = lambda k, words, colour: painted.append((words, colour))
+for _ in range(4): L.hear_switch(V)
+assert L.hearing == "off" and painted[2] == ("Автослух\nпостоянно", live.listen.LISTENS) and not L.always.wanted and "по имени" in bubbles[-2] and curious.load(home)["ears"] == "off"
+for _ in range(3): L.hear_switch(V)
+assert L.always.wanted and curious.load(home)["ears"] == "world"; L.always.lines = [(time.time() - 120, "Kot", "пойдём к ёлке")]; assert "[2 мин назад] Kot: «пойдём к ёлке»" in L.overhears()
+L.spoken_to("U-Kot", "Kot", False, "Душа, привет"); e = L.events.get(); assert e[1].name == "Kot" and not e[1].host and e[2] == "said" and e[3]["text"] == "Душа, привет" and not e[3]["quiet"]
+# a remark of her own: not into the middle of a talk
+L.absences = types.SimpleNamespace(host="U-V", state=lambda id: None); n = len(asked); L.gazing = False; w.things = 0; L.glanced = 0; L.always.last = time.time(); L.peek(); L.spy.thread.join(5); L.peek(); assert len(asked) == n; L.always.last = 0; L.peek(); assert len(asked) == n + 1 and asked[-1][1]["said"] == [("Kot", "пойдём к ёлке")]
+L.absences = types.SimpleNamespace(host="U-V", state=lambda id: (live.afk.ASLEEP, 1)); L.ears_rest(); assert L.hearing == "world" and not L.always.wanted and not L.always.heard()  # the host sleeps
+L.hear_switch(KOT); L.events = queue.Queue()
+print("ALWAYS OK")
+
 # --- what a remark is based on stands before it, and is not spoken
 import gaze, pages
 sent = []; P = pages.Pages(types.SimpleNamespace(call=lambda tool, **a: sent.append(a["ops"][0]["args"]["members"]["Content"])), *"tnbfc"); P.add("Снег кружится!", how=gaze.senses("picture", "похоже на музыку", []))

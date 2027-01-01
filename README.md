@@ -26,7 +26,7 @@ The first characters made with this program, filmed in Resonite:
 
 ## What Шорох can do
 
-- **Talk** in Russian and English, typed or spoken. The microphone is heard only while somebody holds the conversation open with a button; there is no automatic listening. It also notices *how* you say it: it compares your voice with your usual one and guesses at irony.
+- **Talk** in Russian and English, typed or spoken. It listens at the press of a button. It hears everybody around only if the host has switched that on, and then the button glows red. It also notices *how* you say it: it compares your voice with your usual one and guesses at irony.
 - **Remember**: a diary that condenses into months and years, a card for each person, words, memes and places people taught. «Забудь меня» / "forget me" wipes what is kept about you.
 - **See**: a camera you can pick up, photos you give, an album with a shelf of favourites.
 - **Play**: Dungeons & Dragons (the 2024 rules, SRD 5.2.1, levels 1 to 5) and Cyberpunk RED (the edition of 2020; unofficial, with our own numbers until you put in those of your book), both with honest dice; role play, silly grudges, boops. [More about the games](games/README.md).
@@ -81,7 +81,7 @@ There are no commands to learn. Talk as you would to somebody, in your own words
 | *Wipe the hidden data from this photo* | Hangs up a clean copy without any of that |
 | *Show me the photo with the cat* | Remembers the picture, takes it out of the album and hangs it in the world in a frame, for everybody to see. *Take them down* clears it away |
 | Press **Hear the world** | Hears the things around for 15 seconds, never the people |
-| Switch on **Auto eyes** and **Auto ears** | When nobody talks to the character, it looks around and listens by itself now and then, and may say a few words about what it sees and hears together. «Auto ears» has three positions: *off*, *world* (things and music) and *all* (voices nearby too; the button is red while a voice is being recorded). Only the host switches them on, anybody can switch them off. No recordings are kept |
+| Switch on **Auto eyes** and **Auto ears** | When nobody talks to the character, it looks around and listens by itself now and then, and may say a few words about what it sees and hears together. «Auto ears» has four positions: *off*, *world* (things and music), *all* (now and then voices nearby too; the button is red while a voice is being recorded) and *always*: the character hears everybody all the time, the button stays red, and you can simply say "Shoroh, ..." without any button. The words stay on your computer and are forgotten after ten minutes. Tell your guests about it. Only the host switches them on, anybody can switch them off. No recordings are kept |
 
 ### In the world
 

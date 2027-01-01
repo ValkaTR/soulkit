@@ -2,6 +2,7 @@
 
 ## Not yet a version: on the way to 1.1
 
+- `curious.py`: `Always`: everybody's speech becomes words on the host's computer, sentence by sentence; ten minutes or 7000 letters are kept in memory only and go into the card of an answer or into a remark. A sentence with the name of the character is taken as said to it. It gives way at once to every button that needs the microphone, and does not listen while the character speaks.
 - `mind.py`: `placed`: what is the same from answer to answer stands first, then the talk, and the card of this moment (mood, time, whom she talks to) right before the last words. Ollama can go on from what it has read before: 0.6 s instead of 6.3 s for 14 000 tokens on an RTX 5090. Old exchanges that no longer fit are left out in chunks.
 - `gaze.py`: `senses`: what a remark of the character's own is based on, shown before it in the bubble and on the console
 - `live.py`: the message panel is 1.5 m high, level with the answer; plate, metrics and the board of Claude stand beyond it. All labels share one `FontChain`.
