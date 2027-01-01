@@ -78,6 +78,9 @@ assert k.write("телепортируйся ко мне") == [RU["busy here"]] 
 for yes in ("да", "всё равно телепортируйся"): k.write("телепортируйся ко мне"); assert k.write(yes) == [RU["bye first"]] and k.did == [("join", None)] and byes.pop() == [], yes
 k.write("teleport to me"); assert k.sent == [EN["busy here"]] and k.write("teleport anyway") == [EN["bye first"]]
 k.seen = False; assert k.write("телепортируйся ко мне") == [RU["ask me"]], "he does not say goodbye for nothing"
+for there, n in ((["U-Kamen", MILA], 1), (["U-Kamen"], 0)):  # nobody has talked with him, but somebody stands there: first the words, then the way
+    k = Lives(); k.seen, k.there, byes = True, there, []; k.goodbye = lambda friend=False: byes.append((friend, list(k.did))); k.write("телепортируйся ко мне"); assert k.did == [("join", None)] and byes == [(False, [])] * n, (there, byes)
+    k = Lives(); k.there, byes = there, []; k.goodbye = lambda friend=False: byes.append((friend, list(k.did))); k.friend("", "SessionInvite"); assert k.did == [("visit", MILA)] and byes == [(True, [])] * n, (there, byes)
 k.seen, k.talks = True, False; assert k.write("телепортируйся ко мне") == [RU["idle"]] and k.did == [("join", None)]; assert k.write("teleport to me") == [EN["idle"]]
 home = pathlib.Path(tempfile.mkdtemp()); k = keeper.Keeper(home, {"resonite": {"command": "x"}}, lambda *a: None); there = [{"isLocal": True, "rootSlot": {}}, {"id": MILA, "present": True, "rootSlot": {"$ref": "x"}}]
 k.ask = lambda tool, **a: {"focusedWorld": "W"} if tool == "session_info" else {"users": there}

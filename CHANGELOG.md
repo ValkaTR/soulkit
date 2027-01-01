@@ -2,6 +2,10 @@
 
 ## Not yet a version: on the way to 1.1
 
+- `physics.py`: `brake`, `halts`: no steps are reckoned while it is on; hands are still followed, and what is let go keeps its speed until it goes on.
+- `panels.py`: the board of the metrics has a grip of its own, as both panels have.
+- `contact.py`, `keeper.py`: the goodbye comes before `contact_join` whenever anybody else is present, not only after a talk; `Life.leave(moved=True)` no longer speaks into the world that was left.
+- `physics.py`: more words for a wish; `named` tells the mind when nothing was set up, so that it does not claim it.
 - `pitch.py`: her own throws. The parabola is reckoned from paw to target, with a small error that grows with the distance. Real users hold the hand through `user_hold`, other bodies wave.
 - `keeper.py`: a host who is in the list of a world but not present in it no longer counts as company.
 - `physics.py`, `newton/`: tins, crates, dominoes and balls with weight. Newton Dynamics 4 (Julio Jerez, zlib licence, one fixed state, fetched and built by `newton/build.sh` into `~/.local/share/soulkit/newton`) runs beside the world through `bridge.cpp`; the ground is measured by rays in squares of 6 m. Hands, throws, people who walk into things, knocks with sound. `"physics": 0` in `config.json` turns it off.

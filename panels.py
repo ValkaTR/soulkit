@@ -1,4 +1,4 @@
-"""Her two panels, the answer and the message, can be taken in the hand and made larger one by one, each without the other and without her. Let go, a panel stays in the world where it is, also when she goes elsewhere; when nobody has needed it for a while it glides home to her, straight through whatever is in the way. At home it follows her, see level.py.
+"""Her panels, the answer, the message and the metrics, can be taken in the hand and made larger one by one, each without the other and without her. Let go, a panel stays in the world where it is, also when she goes elsewhere; when nobody has needed it for a while it glides home to her, straight through whatever is in the way. At home it follows her, see level.py.
 
 As in level.py everybody's Resonite reckons it, with a few ProtoFlux nodes: it also works while the program is busy. The clock of a panel begins anew when it is let go, when its words change, and when somebody or her voice scrolls it, so nobody loses it in the middle of writing or reading.
 The same nodes count the letters of the message, and keep the end of a long one in sight while it is written."""
@@ -14,17 +14,18 @@ CORE, NODE = "FrooxEngine.FrooxEngine.ProtoFlux.CoreNodes.", "FrooxEngine.ProtoF
 CALM, OVER = (.72, .74, .8), (1, .35, .3)  # the number, and too many
 
 
+ALL = "pan", "bub", "metrics"
 KEPT = {}  # slot of a panel -> what belongs to it at home
 
 
 def names(her):
-    """What the two are called in the world: whoever takes them leaves them beside her and not in her, so after a crash they have to be found."""
-    return f"{her}: answer", f"{her}: message"
+    """What they are called in the world: whoever takes them leaves them beside her and not in her, so after a crash they have to be found."""
+    return f"{her}: answer", f"{her}: message", f"{her}: metrics"
 
 
-def home(w, ids):
-    """Both at once, before she goes."""
-    for k in ("pan", "bub"):
+def home(w, ids, those=ALL):
+    """At once, before she goes."""
+    for k in those:
         if kept := KEPT.get(ids.get(k)):
             if w.call("get_slot", id=ids[k], depth=0)["parent"] != kept["parent"]:
                 w.call("update_slot", id=ids[k], parentId=kept["parent"], position=w.members(ids["home_" + k])["Value"]["value"], rotation=kept["rotation"], scale=kept["scale"])
@@ -74,7 +75,9 @@ def plan(w, ids, field):
     p.add("glides", "ValueInput<float>", GLIDES)
     p.add("yes", "ValueInput<bool>", True)
     p.add("no", "ValueInput<bool>", False)
-    for k, words, scrolls in (("pan", ("msg",), "typed_v"), ("bub", ("bubble", "asked_t"), "sheet_v")):
+    for k, words, scrolls in (("pan", ("msg",), "typed_v"), ("bub", ("bubble", "asked_t"), "sheet_v"), ("metrics", (), None)):
+        if k not in ids:
+            continue
         t = w.call("get_slot_transform", id=ids[k])["local"]
         home, last, out = fresh(k, "float3"), fresh(k, "float"), fresh(k, "bool")
         w.set(home, Value=t["position"])
@@ -89,8 +92,9 @@ def plan(w, ids, field):
         for n, c in enumerate(words):
             p.field(f"{k}_w{n}", "string", field(c, "Content"), "ObjectValueSource")
             starts.append(p.add(f"{k}_new{n}", NODE + "Actions.FireOnObjectValueChange<string>", Value=f"{k}_w{n}", OnlyForUser="host"))
-        p.field(k + "_at", "float2", field(scrolls, "NormalizedPosition"))
-        starts.append(p.add(k + "_moved", NODE + "Actions.FireOnValueChange<float2>", Value=k + "_at", OnlyForUser="host"))
+        if scrolls:
+            p.field(k + "_at", "float2", field(scrolls, "NormalizedPosition"))
+            starts.append(p.add(k + "_moved", NODE + "Actions.FireOnValueChange<float2>", Value=k + "_at", OnlyForUser="host"))
         p.add(k + "_note", NODE + "ValueWrite<FrooxEngineContext,float>", Value="now", Variable=k + "_last")
         p.add(k + "_goes", NODE + "ValueWrite<FrooxEngineContext,bool>", Value="yes", Variable=k + "_out")
         for s in starts[1:]:

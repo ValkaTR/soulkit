@@ -6,10 +6,16 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 import physics as P
 
 V = P.xyz
-for t, k in {"Душа, поставь банки!": "cans", "дай мне пару баночек": "cans", "построй пирамиду": "pyramid", "сделай пирамиду из ящиков": "pyramid", "расставь домино": "dominoes", "дай мяч": "balls", "принеси мячики": "balls", "убери банки": "away", "убери пирамиду, пожалуйста": "away",
+for t, k in {"Душа, поставь банки!": "cans", "дай мне пару баночек": "cans", "построй пирамиду": "pyramid", "сделай пирамиду из ящиков": "pyramid", "расставь домино": "dominoes", "дай мяч": "balls", "Заспавни банки.": "cans", "Привет, мне нужны банки.": "cans", "можно мне домино?": "dominoes", "spawn some cans": "cans", "I need a ball": "balls", "мне не нужны банки": None, "телепортируйся на спавн к ящикам": None, "принеси мячики": "balls", "убери банки": "away", "убери пирамиду, пожалуйста": "away",
              "put up some cans": "cans", "build a pyramid": "pyramid", "set up dominoes": "dominoes", "give me a ball": "balls", "clear the boxes": "away", "убери физику": "away",
              "как построить пирамиду?": None, "не надо банки": None, "я люблю банки": None, "расскажи про пирамиду Хеопса": None, "сделай пирамиду Маслоу": None, "поставь музыку": None, "убери панель": None, "открой банку пива": None, "в банке дали кредит": None, "": None, "why are there cans": None, "дай " + "мяч " * 40: None}.items():
     assert P.wanted(t) == k, (t, P.wanted(t))
+
+assert P.named("банки где?") and not P.named("не надо банки") and not P.named("привет"), "then she is told that nothing was done"
+for t, k in {"выключи физику": "stop", "останови физику!": "stop", "запаузи физику": "stop", "поставь физику на паузу": "stop", "харэ физику, братан": "stop", "Слышь, тормозни физику": "stop", "стопэ физика": "stop", "вырубай физику нахрен": "stop", "физику глуши, э": "stop", "заморозь банки": "stop", "stop the physics": "stop", "turn the physics off": "stop", "pause physics": "stop",
+             "включи физику": "go", "сними физику с паузы": "go", "вруби физику обратно": "go", "погнали, физика!": "go", "заводи физику": "go", "разморозь банки": "go", "turn on the physics": "go", "resume physics": "go",
+             "убери физику": None, "хватит учить физику": None, "продолжай урок по физике": None, "не останавливай физику": None, "почему физика остановилась?": None, "как выключить физику": None, "выключи музыку": None, "стоп": None, "я люблю физику": None, "поставь банки": None, "сбей банки": None, "": None}.items():
+    assert P.brake(t) == k, (t, P.brake(t))
 
 # the sets: nothing stands inside of something else, and nothing hangs in the air
 def half(t): return {"box": lambda s: [x / 2 for x in s], "tin": lambda s: [s[0], s[1] / 2, s[0]], "ball": lambda s: [s[0]] * 3}[t[0]](t[1])
@@ -70,6 +76,7 @@ class Plain:
     def ground(self, n, heights, corner): self.n += 1; self.grounds += 1; self.heights = heights; return self.n
     def take(self, i): self.b.pop(i, None)
     def move(self, i, p, q): self.b[i][:2] = [dict(p), dict(q)]
+    def wake(self): pass
     def speed(self, i, v, spin=(0, 0, 0)): self.b[i][2] = dict(v)
     def push(self, i, at, much): self.b[i][2] = {k: much[k] / self.b[i][3] for k in "xyz"}
     def step(self, dt):
@@ -108,6 +115,12 @@ glob = w.one; w.one = lambda tool, **a: {"global": {"position": V(*(x + y for x,
 until(lambda: b.held); last = b.shown[0]; until(lambda: math.dist(w.s[b.slot]["position"].values(), (last["x"] - 1, last["y"] - 2, last["z"] - 3)) < 1e-6); w.one = glob
 # let go into the root of the world instead: it comes back to the others
 w.one("update_slot", id=b.slot, parentId="hand"); until(lambda: b.held); w.one("update_slot", id=b.slot, parentId="Root"); until(lambda: w.s[b.slot]["parent"] == ph.root and not b.held)
+# the brake: in the middle of its fall it stands still, a hand can still move it, and then it falls on
+assert "нет" in P.Physics(w, "Soul").halts("stop", "ru")
+with ph.gate: ph.newton.move(b.twin, V(0, 9, 0), {**V(0, 0, 0), "w": 1}); ph.newton.speed(b.twin, V(0, 0, 0))
+until(lambda: 3 < b.p["y"] < 8.9); assert "замерли" in ph.halts("stop", "ru") and "и так" in ph.halts("stop", "ru"); high = b.p["y"]; time.sleep(.3); assert b.p["y"] == high > 2
+w.one("update_slot", id=b.slot, parentId="hand"); until(lambda: b.held); w.one("update_slot", id=b.slot, position=V(0, 5, 0)); time.sleep(.3); w.one("update_slot", id=b.slot, parentId=ph.root, position=V(0, 5, 0)); until(lambda: not b.held); time.sleep(.3); assert w.s[b.slot]["position"]["y"] == 5
+assert "снова" in ph.halts("go", "ru") and "и так" in ph.halts("go", "ru"); until(lambda: b.p["y"] < 3)
 # thrown over the edge of the world it returns to its place
 with ph.gate: ph.newton.move(b.twin, V(30, 2, 0), {**V(0, 0, 0), "w": 1})
 until(lambda: b.p["y"] < -5, 8); until(lambda: math.dist(b.p.values(), b.home.values()) < 1)
@@ -135,6 +148,9 @@ if lib.exists():
     w = World(); ph = P.Physics(w, "Soul"); ph.set("cans", eye, 0); tins = [t for t in ph.things.values() if t.shape == "tin"]
     time.sleep(1); tops = sorted(t.p["y"] for t in tins); assert abs(tops[-1] - (1 + .75 + 3.5 * .17)) < .02 and abs(tops[0] - 1.835) < .02, tops  # they stand
     top = max(tins, key=lambda t: t.p["y"]); was = dict(top.p); assert ph.shot(V(0, was["y"], 0), V(0, 0, 1)); time.sleep(.8); assert math.dist(top.p.values(), was.values()) > 1, top.p; assert sum(t.p["y"] > 1.8 for t in tins) >= 6
+    ball = next(t for t in ph.things.values() if t.shape == "ball")
+    with ph.gate: ph.newton.move(ball.twin, V(3, 6, 0), {**V(0, 0, 0), "w": 1}); ph.newton.speed(ball.twin, V(0, 0, 0))
+    time.sleep(.2); ph.halts("stop", "ru"); high = ball.p["y"]; time.sleep(.5); assert ball.p["y"] == high > 2; ph.halts("go", "ru"); until(lambda: ball.p["y"] < 2)  # the brake
     ph.clear(); ph.set("dominoes", eye, 0); d = list(ph.things.values()); time.sleep(.3)
     with ph.gate: ph.newton.push(d[0].twin, {**d[0].p, "y": d[0].p["y"] + .13}, V(.16, 0, 0))
     until(lambda: all(t.p["y"] < 1.14 for t in d), 8)  # one pushes the next, to the last

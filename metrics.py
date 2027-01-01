@@ -3,7 +3,7 @@ Between questions she feels it like a body: Vitals looks every half minute, feel
 It only reads what the system tells everybody, with the names of processor, card and system; the name of the computer and its address are never shown."""
 import collections, os, pathlib, platform, re, shutil, subprocess, threading, time
 
-import character, models, renew
+import character, models, panels, renew
 
 BUTTON = "Метрики"
 SWITCH = "/метрики", "/metrics"  # typed in the console
@@ -194,13 +194,14 @@ def note(text, cfg):
     return "Компьютер, на котором ты работаешь, прямо сейчас: " + "; ".join(f"{n.lower() if n != 'Resonite' else n}: {v}{' (это слишком много)' if bad else ''}" for n, v, _, bad in r.read()) + ".\n"
 
 
-def build(slot, canvas, backing, text, col, rect, add, own, buttons):
+def build(slot, canvas, backing, text, col, rect, add, own, buttons, name=""):
     """The board, hidden at first. The functions are those of live.build(). own: whether she has a body that it stands beside. buttons: [(title, [(id, words)])], one row each below the numbers; they have to be held, and fill up meanwhile."""
     low = 74 + 108 * len(buttons) if buttons else 0
     high = 80 + 62 * ROWS + low
-    slot("metrics", "Metrics", "side" if own else "face", (-1.97, 1.35, -.86) if own else (-.95, .1, -.06), turn=-50 if own else 0)
+    slot("metrics", panels.names(name)[2], "side" if own else "face", (-1.97, 1.35, -.86) if own else (-.95, .1, -.06), turn=-50 if own else 0)
     bg = canvas("metrics_c", "Metrics", (0, 0, 0), 900, high, -600, "metrics")
     backing("metrics_c", 900, high)
+    add("metrics", "metrics_grab", "Grabbable", Scalable=True, ReparentOnRelease=False)  # by itself, without her, see panels.py
     for i in range(ROWS):
         y1 = 1 - (40 + 62 * i) / high
         y0 = y1 - 56 / high
@@ -245,6 +246,8 @@ class View:
                     self.paint()
                     threading.Thread(target=self.run, daemon=True).start()
                 self.w.call("update_slot", id=self.ids["metrics"], active=on)
+                if not on:
+                    panels.home(self.w, self.ids, ("metrics",))
             return self.shown
 
     def run(self):

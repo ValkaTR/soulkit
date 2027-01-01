@@ -686,7 +686,7 @@ def build(w, real=True, ears=False, dish=False, lang=None, chatty=True, sees=Tru
         plate.build(w, vec, col, slot, add, painted, slot("plate_at", "Plate place", "side" if own else "face", (-2.7, plate.FLOOR, -1.3) if own else (0, -.97, -.06), (1 if own else .4,) * 3, -45 if own else 0), (0, 0, 0), NAME)
         plate.sign(slot, canvas, backing, text, col, rect, add)
     if gauges:
-        metrics.build(slot, canvas, backing, text, col, rect, add, own, [(title, [(v, LABELS[v]) for v in those]) for title, those in gauges])
+        metrics.build(slot, canvas, backing, text, col, rect, add, own, [(title, [(v, LABELS[v]) for v in those]) for title, those in gauges], NAME)
     if own:
         slot("little", "Front small", base, scale=slots[[s["id"] for s in slots].index("side")]["scale"].values(), turn=180)
         mini.build(vec, col, slot, add, painted, "little")
@@ -694,7 +694,7 @@ def build(w, real=True, ears=False, dish=False, lang=None, chatty=True, sees=Tru
     kit.dress(slots, {**{i: relief.PLAIN for i in names if i.endswith(("_fi", "_vi"))}, **{f"{i}_im": relief.PANEL for i in ("bub", "pan", "metrics_c", "sign_c")}, **dict.fromkeys(("asked_i", "f_im"), relief.PANEL), **dict.fromkeys(("words_i", "pane_i", "entry_i"), relief.PLAIN), **{f"{i}_ri": relief.RIM for i in ("asked", "hole", "field")}})
     kit.detail(slots, ("bub_bg", "pan_bg", "metrics_c_bg", "sign_c_bg"))
     for s in slots:
-        if s["id"] in ("pan", "bub"):  # somebody may leave them in the world, and there they must not be saved with it
+        if s["id"] in panels.ALL:  # somebody may leave them in the world, and there they must not be saved with it
             s["persistent"] = False
     r = w.call("bulk_build", spec={"slots": slots}, undoable=False)
     ids = r["ids"]
@@ -1017,6 +1017,8 @@ class Life:
             seen = {"side": see in (mini.ALL, mini.SMALL), "tag": True, "bub": see == mini.ALL, "pan": see == mini.ALL, "mini": see == mini.SMALL}
         else:  # the simple body hangs in the same slot as its panel
             seen = {**dict.fromkeys(("bub", "pan"), see == mini.ALL), "plate_at": see != mini.NONE, "tag": True}
+        if self.metrics:  # it may stand in the world by itself
+            seen["metrics"] = self.metrics.shown and see != mini.NONE
         self.w.call("run_batch", ops=[{"tool": "update_slot", "args": {"id": self.ids[k], "active": v}} for k, v in seen.items() if k in self.ids])
 
     def name_to(self, lens):
@@ -2001,8 +2003,8 @@ class Life:
     def ail(self, what, much):
         self.tell(metrics.complaint(what, much), polite=True)
 
-    def gotta_go(self):
-        self.tell("Мне пора телепортироваться, меня зовёт хост. Увидимся!", polite=False)
+    def gotta_go(self, friend=False):
+        self.tell("Мне пора телепортироваться, меня позвали в гости. Увидимся!" if friend else "Мне пора телепортироваться, меня зовёт хост. Увидимся!", polite=False)
 
     def explain(self, t, what="", who=None):
         """What a button on her panel does, or did. It never takes away an answer that she is still saying or somebody may still be reading: the button shows its state by itself.
@@ -2209,7 +2211,7 @@ class Life:
         if f"k{AROUND}_t" not in self.ids:
             return False
         self.around = around.Around(self.w, {"msg": self.ids["msg"], "t": self.ids[f"k{AROUND}_t"], "i": self.ids[f"k{AROUND}_i"]}, self.body.slots["Booper"] if self.body else self.ids["face"],
-                                    lambda: [self.ids["root"], self.ids["pan"], self.ids["bub"], *([self.stand] if self.real else []), *([self.eyes.ids["cam"]] if self.eyes else []), *(self.gallery.ids() if self.gallery else [])], self.isk.home, lambda who, got: self.send(who, "given", got), lambda t: self.bubble(t, polite=True), hear)
+                                    lambda: [self.ids["root"], *(self.ids[k] for k in panels.ALL if k in self.ids), *([self.stand] if self.real else []), *([self.eyes.ids["cam"]] if self.eyes else []), *(self.gallery.ids() if self.gallery else [])], self.isk.home, lambda who, got: self.send(who, "given", got), lambda t: self.bubble(t, polite=True), hear)
         return self.around.can
 
     def listen_around(self, who, text):
@@ -3713,8 +3715,12 @@ class Life:
     def toys(self, text, who):
         """Tins, a pyramid, dominoes or balls for somebody who asks for them, or a throw of her own at them. Returns what she should know of it."""
         kind, at = physics.wanted(text), pitch.asked(text)
-        if not (kind or at) or not self.physics or not self.setting("physics", True) or self.isk.stories.inside(self.isk.people.key(who), text):
+        if self.physics and (brake := physics.brake(text)) and not (kind or at):  # also in the middle of a story
+            return character.me.gender(self.physics.halts(brake, self.lang))
+        if not (kind or at or physics.named(text)) or not self.physics or not self.setting("physics", True) or self.isk.stories.inside(self.isk.people.key(who), text):
             return ""
+        if not (kind or at):
+            return character.me.gender(physics.SAY["en" if self.lang == "en" else "ru"]["bare"])
         try:
             u = next((u for u in self.w.call("users")["users"] if (u["isLocal"] if who.host else who.uid and u["id"] == who.uid)), None)
             if at and self.body and u and u.get("headPosition") and physics.library().exists():
@@ -3744,6 +3750,8 @@ class Life:
                     if not arm.ball(at):
                         self.physics.set("balls", eye, looks)
                         time.sleep(.5)
+                    if self.physics.frozen:
+                        self.physics.halts("go", lang)
                     arm.throw(at, side, head, lambda: self.asleep or self.touring != turn or self.halted, say)
                 except Exception as e:
                     trouble("бросок:", e, 300)
@@ -4595,11 +4603,11 @@ class Life:
             if hasattr(before, k):
                 setattr(self, k, getattr(before, k))
 
-    def leave(self, gone=False):
-        """Out of the world, and awake in the console. gone: the world was lost, so there is nobody to say goodbye to."""
+    def leave(self, gone=False, moved=False):
+        """Out of the world, and awake in the console. gone: the world was lost, so there is nobody to say goodbye to. moved: a user of Resonite stands in the next world already; there the words would only be cut off, and the goodbye was said before, see Keeper.goodbye()."""
         self.put_away()
         try:
-            if not gone:
+            if not gone and not moved:
                 self.unpause()
                 self.tell("Мне пора, выхожу из мира. До встречи!", polite=True)
                 if self.mouth:
@@ -4821,7 +4829,7 @@ class Desk(Life):
     def run(self):
         self.go_on()
 
-    def leave(self, gone=False):
+    def leave(self, gone=False, moved=False):
         self.asleep = True
 
     def sleep(self, stay=False):
@@ -5086,14 +5094,15 @@ class House:
         """Who may bring him into a foreign world: the host, and the friend whose invitation he follows."""
         return [x for x in (self.selves["ru"].cfg.get("host_id"), keeper.state(getattr(self.selves["ru"], "home", ".")).get("friend")) if x]
 
-    def farewell(self, life):
+    def farewell(self, life, friend=False):
         """He is called away and tells those around him, see Keeper.goodbye()."""
         end = time.time() + 8
         while life.busy() and time.time() < end:
             time.sleep(.2)
-        life.gotta_go()
+        life.gotta_go(friend)
         if life.mouth and not life.mouth.dead:
             life.mouth.finish(12, patient=False)
+            time.sleep(.6)  # the last syllable is still on its way to the others
         else:
             time.sleep(3)
         (pathlib.Path(self.selves["ru"].home) / friends.SAID).touch()
@@ -5109,7 +5118,7 @@ class House:
                 return
             file.unlink()
             if wish.get("bye"):
-                return self.farewell(life)
+                return self.farewell(life, bool(wish.get("friend")))
             if wish.get("tell"):
                 life.become(wish.get("lang") or life.lang)
                 return life.tell(wish["tell"], polite=True)
@@ -5260,8 +5269,9 @@ class House:
             self.closed()
             self.lang = life.lang
             if self.outside:
+                moved = self.moving
                 self.ready, self.stayed, self.tried, self.moving = None, not gone and not self.moving, 0, False
-                life.leave(gone)
+                life.leave(gone, moved)
                 was = life.w.name, gone
                 if gone and not self.keys:
                     self.desk(was)

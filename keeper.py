@@ -346,14 +346,18 @@ class Keeper(threading.Thread):
                 return False
         except OSError:
             return False
+        return self.company()
+
+    def company(self):
+        """Whether anybody else stands in the world he is in."""
         world = (self.ask("session_info") or {}).get("focusedWorld")
         return bool(world) and any(not u.get("isLocal") and u.get("present", True) and u.get("rootSlot") for u in (self.ask("users", world=world) or {}).get("users", ()))
 
-    def goodbye(self):
-        """His mind tells those around him that he has to go. Waits until he has said it."""
+    def goodbye(self, friend=False):
+        """His mind tells those around him that he has to go, to the host or to a friend. Waits until he has said it."""
         said, world = self.home / friends.SAID, (self.ask("session_info") or {}).get("focusedWorld")
         said.unlink(missing_ok=True)
-        if self.lend({"world": world, "bye": True}):
+        if self.lend({"world": world, "bye": True, "friend": friend}):
             for _ in range(5 * BYE):
                 if said.exists():
                     break

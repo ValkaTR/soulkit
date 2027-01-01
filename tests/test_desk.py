@@ -54,7 +54,7 @@ def lives(self):
         steps.append(e[3])
 real = live.Life.__init__, live.Life.run, live.Life.leave
 live.Life.__init__, live.Life.run, live.World = arrive, lives, lambda: None
-live.Life.leave = lambda self, gone=False: (steps.append("gone" if gone else "out"), time.sleep(.3), setattr(self, "asleep", True))
+live.Life.leave = lambda self, gone=False, moved=False: (steps.append("gone" if gone else "out"), time.sleep(.3), setattr(self, "asleep", True))
 live.Desk.run = lambda self: self.go_on()
 live.caretaker.world = lambda: worlds[0]; console.able_to_type = lambda: True; sleep, live.time = time.sleep, types.SimpleNamespace(**{**vars(time), "sleep": lambda s: time.sleep(min(s, .05))})
 def until(f):

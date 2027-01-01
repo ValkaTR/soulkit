@@ -8,7 +8,7 @@ assert P.count("Букв: 0 из 2000") == "'Букв: '0' из 2000'" and P.cou
 
 
 class World:
-    def __init__(self): self.n, self.calls, self.up = 0, [], {"pan": "side", "bub": "side"}
+    def __init__(self): self.n, self.calls, self.up = 0, [], {"pan": "side", "bub": "side", "metrics": "side"}
 
     def call(self, tool, **a):
         self.calls.append((tool, a))
@@ -30,7 +30,12 @@ assert ("pan_w0", "Source", "IValue<string>", "msg.Content") in p.links and [s f
 w.calls.clear(); P.home(w, ids); assert not any(t in ("update_slot", "set") for t, _ in w.calls)
 w.up["bub"] = "Root"; P.home(w, ids); moved = [a for t, a in w.calls if t == "update_slot"]
 assert len(moved) == 1 and moved[0]["id"] == "bub" and moved[0]["parentId"] == "side" and moved[0]["position"] == {"x": 9} and moved[0]["scale"] == {"x": .5} and any(t == "set" and a.get("Value") is False for t, a in w.calls)
-P.home(w, {}); a, b = P.names("Soul"); assert a != b and "Soul" in a and "Soul" in b
+P.home(w, {}); those = P.names("Soul"); assert len(set(those)) == len(P.ALL) == 3 and all("Soul" in x for x in those)
+
+# the board with the numbers has a handle of its own, too, and nothing that scrolls
+w.up["bub"] = "side"; ids |= {"metrics": "metrics", "metrics_grab": "metrics_grab"}; p = P.plan(w, ids, lambda c, m: f"{c}.{m}"); have = [n["id"] for n in p.nodes]
+assert len(have) == len(set(have)) and all(j["node"] in have and j["to"] in have for j in p.joins) and ("metrics_grip", "Source", "FrooxEngine.IGrabbable", "metrics_grab") in p.links and "metrics_at" not in have
+w.up["metrics"] = "Root"; w.calls.clear(); P.home(w, ids, ("metrics",)); assert [a["id"] for t, a in w.calls if t == "update_slot"] == ["metrics"]
 
 # the zoom of the analyser: each number at its axis fits its step, and the bars touch each other
 plan, wires = player.parts("x", 0, None, None, {}, "x", "room", (0, 0, 0), (0, 0, 0, 1), (1, 1, 1), room=True)

@@ -2,6 +2,10 @@
 
 In short, for whoever has just updated and wonders why. The character reads this too: ask "what's new?". The newest stands first; details are in [CHANGELOG.md](CHANGELOG.md).
 
+- A brake for the physics: "stop the physics", "pause the physics", and everything stands still, even in the air. "Turn on the physics", and it flies on.
+- The board with the metrics can be taken in the hand by itself, and no longer pulls the character along. Close it, and it goes back to its place.
+- Called to another world, a character with an account of its own first finishes its goodbye and only then leaves.
+- Cans, the pyramid, dominoes and balls also come for "spawn" and "I need", and a character that did not get the wish says so.
 - The character throws the ball itself! "Knock down the cans", "throw the ball at the pyramid", "topple the dominoes", "throw me the ball": it walks up, takes the ball in its paw, steps back, swings and throws, and then counts what fell. Now and then it misses, like everybody.
 - A character with an account of its own no longer stays behind in a foreign world that the host has left without closing it: it goes home, and if the host is there already, within ten seconds.
 - Real physics for things! "Set up some cans", "build a pyramid", "set up dominoes", "give me a ball": take them, throw them, walk into them; they fall, roll and clatter, and the gravity of the moon works on them too. "Clear the cans" takes it all away. Newton Dynamics 4 does the sums; the first time the engine is built by itself, in about a minute (git, cmake and a C++ compiler are needed).

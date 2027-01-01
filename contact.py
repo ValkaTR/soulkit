@@ -236,6 +236,8 @@ class Chat:
     def visit(self, x):
         """Into the world of a friend who has invited him."""
         k = self.keeper
+        if not k.asleep and k.company():
+            k.goodbye(True)
         r = k.ask("contact_join", user=x["user"], **({"message": x["message"]} if x.get("message") else {}))
         if r and r.get("joined"):
             k.keep(friend=x["user"], back=0)
@@ -513,6 +515,8 @@ class Chat:
         if busy:
             self.tell("bye first")
             self.keeper.goodbye()
+        elif not self.keeper.asleep and self.keeper.company() and (which or not self.modern or (self.keeper.ask("contact_join", user=self.host, dry=True) or {}).get("can")):
+            self.keeper.goodbye()  # nobody has talked with him lately, but there is somebody to say it to
         r = self.keeper.ask("contact_join", user=self.host, **which)
         there = bool(r and r.get("joined"))
         self.keeper.coming = self.keeper.clock() if there else 0

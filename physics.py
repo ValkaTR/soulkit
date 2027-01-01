@@ -28,10 +28,17 @@ KINDS = {"box": 0, "tin": 1, "ball": 2}
 
 THINGS = (("dominoes", r"\bдомин\w*|\bdominoe?s?\b"), ("pyramid", r"\bпирамид\w*|\bящик\w*|\bкороб\w*|\bpyramid\w*|\bcrates?\b|\bboxes\b"),
           ("cans", r"\bбан(?:ки|ок|ку|кам|ками|оч\w+)\b|\bжестян\w*|\b(?:tin )?cans?\b|\btins?\b"), ("balls", r"\bмяч\w*|\bballs?\b"))
-GIVE = re.compile(r"\b(?:поставь\w*|расставь\w*|построй\w*|сделай\w*|дай(?:те)?|принеси\w*|верни\w*|давай(?:те)?|хочу|создай\w*|собери\w*|put|set|build|make|give|bring|stack|i want|let['’]?s have)\b", re.I)
-AWAY = re.compile(r"\b(?:убери\w*|уберите|удали\w*|очисти\w*|спрячь\w*|clear|remove|take away|put away|clean up|tidy)\b", re.I)
-NO = re.compile(r"\bне (?:надо|нужно|ставь|строй|делай|хочу|убирай)\b|\b(?:don['’]?t|do not)\b|^\W*(?:\w+, )?(?:почему|зачем|как|what|why|how)\b", re.I)
+GIVE = re.compile(r"\b(?:поставь\w*|расставь\w*|построй\w*|сделай\w*|дай(?:те)?|принеси\w*|верни\w*|давай(?:те)?|хочу|создай\w*|собери\w*|(?:за)?спавн(?:и|ь|ите|ьте|ить|им|ишь)|призови\w*|вызови\w*|наколдуй\w*|нуж(?:ен|на|ны|но)|можно|ставь\w*|поставить|поставишь|построить|построим|построишь|дашь|put|set|spawn|summon|conjure|need|build|make|give|bring|stack|i want|let['’]?s have)\b", re.I)
+AWAY = re.compile(r"\b(?:убери\w*|убрать|уберёшь|удали\w*|очисти\w*|спрячь\w*|clear|remove|take away|put away|clean up|tidy)\b", re.I)
+NO = re.compile(r"\bне (?:надо|нуж(?:ен|на|ны|но)|ставь|строй|делай|хочу|убирай)\b|\b(?:don['’]?t|do not)\b|^\W*(?:\w+, )?(?:почему|зачем|как|what|why|how)\b", re.I)
 REAL = re.compile(r"\b(?:египет\w*|хеопс\w*|маслоу|финансов\w*|консерв\w*|варень\w*|пив[ао]|egypt\w*|maslow|giza|beer)\b", re.I)  # a talk, no wish
+# the brake: everything stands still in the air until it may go on. As people really say it, in the yard too
+STUFFY = r"\bфизик(?:а|у|ой|е|и)\b|\bphysics\b"
+STOP = re.compile(r"\b(?:стоп\w*|стой|останов\w*|выключ\w*|отключ\w*|выруб\w*|запауз\w*|пауз\w*|замороз\w*|замри|тормоз\w*|притормоз\w*|тормозн\w*|хар[эе]|хорош|хватит|кончай\w*|завязывай\w*|заканчивай\w*|глуши\w*|заглуши\w*|туши|гаси|осади|угомони\w*|успокой\w*|погоди|обожди|ша|амба|шабаш|stop|halt|pause|freeze|hold|kill|(?:turn|switch|shut)\b.{0,20}\boff|disable)\b", re.I)
+GO = re.compile(r"\b(?:с паузы|включ\w*|вруб\w*|запусти\w*|запускай\w*|продолж\w*|возобнов\w*|размороз\w*|отомри|отпусти\w*|отпускай|заводи\w*|заведи|газуй|погнал\w*|поехал\w*|трогай|верни\w*|resume|continue|unpause|unfreeze|go on|start|enable|(?:turn|switch)\b.{0,20}\bon)\b", re.I)
+STILL = re.compile(r"\b(?:останов\w*|запауз\w*|замороз\w*|stop|pause|freeze)\b", re.I)  # also to be said of the tins themselves
+LOOSE = re.compile(r"\b(?:размороз\w*|unfreeze|unpause)\b", re.I)
+SCHOOL = re.compile(r"\b(?:урок\w*|уч[иау]\w*|задач\w*|экзамен\w*|школ\w*|курс\w*|лекци\w*|тем[аеуы]|предмет\w*|lessons?|learn\w*|teach\w*|homework|exam|school|class)\b", re.I)
 
 TOLD = {"ru": {"cans": "перед собеседником ящик, на нём горкой десять консервных банок с мышиной мордочкой, рядом три мяча, чтобы их сбивать", "pyramid": "перед собеседником пирамида из тридцати деревянных ящиков и тяжёлый шар, чтобы её разнести",
                "dominoes": "перед собеседником дорожка из костей домино, стоит толкнуть первую", "balls": "перед собеседником три мяча"},
@@ -40,11 +47,21 @@ TOLD = {"ru": {"cans": "перед собеседником ящик, на нё�
 SAY = {"ru": {"made": "Программа только что всё поставила: {}. У вещей настоящая физика: их можно брать рукой, бросать, толкать собой, они падают, катятся и гремят. Скажи об этом одной короткой весёлой фразой.\n",
               "later": "Просят вещи с физикой. Программа впервые собирает для них физический движок, это займёт пару минут, потом сама всё поставит. Скажи об этом одной короткой фразой.\n",
               "failed": "Просят вещи с физикой, но здесь это не вышло: {}. Честно скажи об этом одной фразой.\n",
+              "stopped": "Программа только что остановила физику: все вещи замерли там, где были, даже в воздухе. Их можно брать и ставить, они повиснут. Слова «включи физику» пустят всё дальше. Скажи об этом одной короткой фразой.\n",
+              "goes": "Программа только что снова пустила физику: всё, что замерло, падает и катится дальше. Скажи об этом одной короткой фразой.\n",
+              "still": "Физика и так остановлена, вещи стоят замерев. Скажи об этом одной короткой фразой.\n", "goes on": "Физика и так работает. Скажи об этом одной короткой фразой.\n",
+              "none": "Говорят о физике вещей, но вещей с физикой сейчас здесь нет, останавливать или пускать нечего. Скажи об этом одной короткой фразой.\n",
+              "bare": "Речь о вещах с физикой, но программа сейчас ничего не поставила и не убрала. Если это просьба, не говори, что всё готово: честно скажи, что просьба осталась непонятой, и подскажи слова «поставь банки», «построй пирамиду», «расставь домино», «дай мяч». Если это просто разговор, не упоминай об этом.\n",
               "gone": "Программа только что убрала все твои вещи с физикой. Скажи об этом одной короткой фразой.\n",
               "tools": "на компьютере нет нужных для сборки программ git, cmake и компилятора C++", "place": "нет места или нельзя строить в этом мире", "build": "движок не собрался, подробности в журнале"},
        "en": {"made": "The program has just set it all up: {}. The things have real physics: take them, throw them, walk into them, they fall, roll and clatter. Say so in one short merry sentence.\n",
               "later": "They ask for things with physics. The program is building the physics engine for that for the first time, which takes a few minutes, and will then set it all up by itself. Say so in one short sentence.\n",
               "failed": "They ask for things with physics, but it did not work here: {}. Say so honestly in one sentence.\n",
+              "stopped": "The program has just stopped the physics: all things stand still where they were, even in the air. One can take them and put them somewhere, they will hang there. The words \"turn on the physics\" let everything go on. Say so in one short sentence.\n",
+              "goes": "The program has just let the physics go on: whatever stood still falls and rolls again. Say so in one short sentence.\n",
+              "still": "The physics is stopped already, the things stand still. Say so in one short sentence.\n", "goes on": "The physics is running already. Say so in one short sentence.\n",
+              "none": "They speak of the physics of things, but there are no such things here now, nothing to stop or to let go. Say so in one short sentence.\n",
+              "bare": "They mention things with physics, but the program has set up nothing and cleared nothing just now. If it is a wish, do not say that it is done: say honestly that you did not get it, and give them the words \"set up some cans\", \"build a pyramid\", \"set up dominoes\", \"give me a ball\". If it is only talk, do not mention this.\n",
               "gone": "The program has just cleared away all your things with physics. Say so in one short sentence.\n",
               "tools": "the computer lacks the programs to build it, git, cmake and a C++ compiler", "place": "there is no room, or building is not allowed in this world", "build": "the engine could not be built, the log says more"}}
 
@@ -58,6 +75,24 @@ def wanted(text):
     if AWAY.search(t):
         return "away" if kind or re.search(r"\b(?:физик\w*|physics)\b", t, re.I) else None
     return kind if kind and GIVE.search(t) else None
+
+
+def brake(text):
+    """"stop" or "go", when these words are for the brake of the physics, or None."""
+    t = text or ""
+    if not t or len(t) > 120 or SCHOOL.search(t) or re.search(r"\bне\b|\b(?:don['’]?t|do not)\b|^\W*(?:\w+, )?(?:почему|зачем|как|что|what|why|how)\b", t, re.I):
+        return None
+    if re.search(STUFFY, t, re.I):
+        return "go" if GO.search(t) else "stop" if STOP.search(t) else None
+    if any(re.search(r, t, re.I) for _, r in THINGS):
+        return "go" if LOOSE.search(t) else "stop" if STILL.search(t) else None
+    return None
+
+
+def named(text):
+    """Whether these words speak of such things at all: then she is told that nothing has been done, or she would claim it."""
+    t = text or ""
+    return 0 < len(t) <= 120 and not NO.search(t) and not REAL.search(t) and any(re.search(r, t, re.I) for _, r in THINGS)
 
 
 def xyz(x, y, z):
@@ -196,6 +231,7 @@ class Physics:
         self.people = {}                  # user -> (twin, where, when)
         self.heavy, self.touched, self.turn_of, self.quiet = None, 0, 0, {}
         self.measuring = set()
+        self.frozen = False               # the brake is on, see brake()
 
     # -- asking
 
@@ -220,6 +256,20 @@ class Physics:
         except Exception as e:
             trouble("физика:", e, 60)
             return say["failed"].format(say[str(e)] if isinstance(e, Missing) else say["place"])
+
+    def halts(self, what, lang):
+        """The brake: "stop" or "go". Returns what she should know of it."""
+        say = SAY["en" if lang == "en" else "ru"]
+        with self.gate:
+            if not self.newton:
+                return say["none"]
+            was, self.frozen = self.frozen, what == "stop"
+            self.touched = time.monotonic()
+            if was and not self.frozen:
+                self.newton.wake()
+        if was != self.frozen:
+            print("физика:", "стоп" if self.frozen else "дальше", flush=True)
+        return say["stopped" if self.frozen and not was else "still" if was and self.frozen else "goes" if was else "goes on"]
 
     def first(self, kind, eye, look):
         try:
@@ -333,6 +383,7 @@ class Physics:
             if self.closed:
                 raise Missing("place")
             self.begin()
+            self.frozen = False  # whoever wants new things wants them to fall
             while self.sets and len(self.things) + len(things) > MOST:
                 self.drop(self.sets.pop(0))
             spots = [(x, eye["y"] + .2, z) for x, z in (ahead(t[4][0], t[4][2]) for t in things)]
@@ -396,7 +447,7 @@ class Physics:
             held = [t.slot for t in self.things.values() if t.held]
             self.newton.close()
             root, self.newton, self.root = self.root, None, None
-            self.things, self.sets, self.tiles, self.people = {}, [], {}, {}
+            self.things, self.sets, self.tiles, self.people, self.frozen = {}, [], {}, {}, False
             for i in (root, *held):
                 try:
                     self.w.call("destroy", id=i, undoable=False)
@@ -576,6 +627,12 @@ class Physics:
 
     def look(self, dt):
         """One picture. Returns whether anything is moving."""
+        if self.frozen:  # only the hands are followed: what is let go hangs there, and flies on when the brake is off
+            out = self.batch([{"tool": "get_slot", "args": {"id": self.root, "depth": 1}}])
+            if out[0] is None:
+                raise KeyError("her things are gone")
+            self.hands(out[0]["children"])
+            return any(t.held for t in self.things.values())
         g = self.strength()
         if g != self.heavy:
             self.heavy = g
@@ -616,11 +673,11 @@ class Physics:
                 with self.gate:
                     if self.newton is not mine:
                         return
-                    if now - met > .05:
+                    if now - met > .05 and not self.frozen:
                         met = now
                         self.crowd()
                     busy = self.look(dt)
-                    if not self.things or now - self.touched > LONELY:
+                    if not self.things or now - self.touched > LONELY and not self.frozen:
                         self.clear()
                         return
             except Exception as e:
