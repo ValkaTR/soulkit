@@ -81,3 +81,8 @@ D.feed(b"\r"); assert [r.value for r in D.rows].count(True) == 1; n = next(i for
 D.feed(b"\r"); D.at = next(i for i, r in enumerate(D.rows) if r.path[1] == "sleep"); D.feed(b"\r"); assert rights.load(home) == {}; D.feed(b"\x1b[3~"); D.feed(b"\x1b", True); D.feed(b"\x1b", True); assert not D.trail
 print("RIGHTS OK", flush=True)
 os._exit(0)
+
+# her eyes and ears, as people say it
+P_ = {"U-1": ("MrKot", {"MrKot", "Мистер Котта"}), "U-2": ("Mila", {"Mila", "Мила"})}
+for text, who in (("Я разрешаю мистер Котта включать автослух.", "U-1"), ("разреши Мистеру Котте включать авто слух и автоглаза", "U-1"), ("разреши Котте автослух", "U-1"), ("allow Mila to switch on your auto ears", "U-2")):
+    a = rights.asked(text); assert a and a[0] == "give" and a[2] == {"senses"} and not a[3] and [k for k, _ in rights.find(a[1][0], P_)] == [who], (text, a)

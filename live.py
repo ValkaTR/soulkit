@@ -1738,7 +1738,7 @@ class Life:
 
     def trusts(self, who, what):
         """Whether the host has allowed this person to order that."""
-        return rights.may(self.flesh.home, self.isk.people.key(who), what)
+        return rights.may(self.hearth(), self.isk.people.key(who), what)
 
     def refuses(self, who):
         has = rights.of(self.flesh.home, self.isk.people.key(who))
@@ -2673,10 +2673,11 @@ class Life:
         """The button «Автоглаза»: on only by the host, off by anybody."""
         if not self.eyes:  # said at every press: a button that does nothing and is silent looks broken
             return None if self.busy() else self.bubble("Глаз у меня пока нет.", polite=True)
-        if not self.gazing and not who.host:
+        trusted = who.host or self.trusts(who, "senses")
+        if not self.gazing and not trusted:
             return None if self.busy() else self.tell(character.me.gender(f"Включить мои глаза может только {character.HOST}. А выключить может каждый."), polite=True)
         self.look_self(not self.gazing)
-        self.keep_wish(who, eyes=self.gazing)
+        self.keep_wish(who, trusted and self.gazing, eyes=self.gazing)
         self.explain("Теперь я могу сама смотреть вокруг, и глаза у меня красные. Снимков я не храню. Выключить может каждый этой же кнопкой." if self.gazing else "Больше сама не смотрю. Вижу только то, что мне показывают.", "gaze" if self.gazing else "", who)
 
     def look_self(self, on):
@@ -2694,10 +2695,10 @@ class Life:
         except (Gone, KeyError) as e:
             trouble("кнопка:", e)
 
-    def keep_wish(self, who, **what):
-        """Remembers for the next time what was switched on or off."""
+    def keep_wish(self, who, may=False, **what):
+        """Remembers for the next time what was switched on or off. may: one whom the host has allowed it, see rights.py, has switched it on."""
         try:
-            curious.save(self.hearth(), who.host, **what)
+            curious.save(self.hearth(), who.host or may, **what)
         except OSError as e:
             trouble("глаза и уши не запомнились:", e)
 
@@ -2773,10 +2774,11 @@ class Life:
         """The button «Автослух»: off, the world, the world and voices. On only by the host, off by anybody."""
         if not self.spy or not self.around.can:
             return self.explain("Сама слушать мир я пока не умею.", "no ears", who)
-        if self.hearing == curious.OFF and not who.host:
+        trusted = who.host or self.trusts(who, "senses")
+        if self.hearing == curious.OFF and not trusted:
             return None if self.busy() else self.tell(character.me.gender(f"Включить мои уши может только {character.HOST}. А выключить может каждый."), polite=True)
         voices = self.ears and not self.ears.closed and not self.real  # with an account of their own they are a guest in the worlds of others
-        self.hearing = curious.OFF if not who.host else {curious.OFF: curious.WORLD, curious.WORLD: curious.ALL if voices else curious.OFF, curious.ALL: curious.ALWAYS}.get(self.hearing, curious.OFF)
+        self.hearing = curious.OFF if not trusted else {curious.OFF: curious.WORLD, curious.WORLD: curious.ALL if voices else curious.OFF, curious.ALL: curious.ALWAYS}.get(self.hearing, curious.OFF)
         self.glanced = time.time()
         if self.hearing == curious.OFF:
             self.spy.stop()
@@ -2784,7 +2786,7 @@ class Life:
         elif self.hearing == curious.ALWAYS:
             self.always.begin()
         self.hear_shown()
-        self.keep_wish(who, ears=self.hearing)
+        self.keep_wish(who, trusted and self.hearing != curious.OFF, ears=self.hearing)
         self.explain({curious.OFF: "Больше сама не прислушиваюсь.", curious.WORLD: "Теперь я иногда сама прислушиваюсь к миру: к вещам и музыке, но не к людям. Выключить может каждый этой же кнопкой.",
                       curious.ALL: "Теперь я иногда прислушиваюсь ко всему: и к миру, и к голосам рядом. Пока я слышу чей-то голос, кнопка красная. Записей я не храню. Выключить может каждый этой же кнопкой.",
                       curious.ALWAYS: "Теперь я слышу всех рядом постоянно, и кнопка всё время красная. Позови меня по имени, и я отвечу без всяких кнопок. Записи я сразу стираю, а слова помню минут десять. Выключить может каждый этой же кнопкой."}[self.hearing], f"ears {self.hearing}", who)

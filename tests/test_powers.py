@@ -111,6 +111,7 @@ assert not L.busy(); live.time = time
 
 # --- looking by herself
 v = gaze.toward({"x": 0, "y": 0, "z": 0}, {"x": 0, "y": 1.7, "z": 2}, "right"); assert abs(v["x"] - 2) < 1e-6 and abs(v["z"]) < 1e-6 and v["y"] == 1 and gaze.toward({"x": 0, "y": 0, "z": 0}, {"x": 0, "y": 1.7, "z": 2}, "person") == {"x": 0, "y": 1.7, "z": 2}
+L.flesh = types.SimpleNamespace(home=I.home)
 L.look_switch(V); assert "Глаз у меня пока нет" in bubbles[-1][1] and not L.gazing; L.eyes = types.SimpleNamespace(ids={"cam": "cam"}, on=False, folder=None)
 L.look_switch(KOT); assert not L.gazing and f"только {character.HOST}" in told[-1] and "look_around" not in names() and "Ошибка: такого инструмента нет." == I.use_tool("look_around", {"where": "left"})
 L.look_switch(V); assert L.gazing and "look_around" in names() and "глаза у меня красные" in bubbles[-1][1] and "вкл" in json.dumps(L.w.drawn[-1], ensure_ascii=False)

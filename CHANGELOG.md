@@ -2,6 +2,7 @@
 
 ## Not yet a version: on the way to 1.1
 
+- `rights.py`: the right `senses`, for the two switches of her own eyes and ears; a name is also found by one word of it.
 - `limits.py`: `SORRY` knows many more words; an apology never starts a break (`hurt()`, `guards.unpunished()`); later ones on a day count after `COOL`; `pleaded()`: the host speaks up, and the character forgives in its own words.
 - `beatmaker.py`: whole tracks by numpy alone, seven styles; the kind `track` of `make_sound`. With a small mind that only claims to have made one, `live.composed()` makes it.
 - `player.build()` asked every player for a part that only the analyser has, so none was built and the small shell took its place, which goes with its sound.

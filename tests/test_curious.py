@@ -56,7 +56,7 @@ O.go(False); time.sleep(.3); busy[0] = True; O.thread.join(3); assert not O.on()
 L = live.Life.__new__(live.Life); told, bubbles, asked = [], [], []
 V, KOT = live.Who("ValkaTR", None, True), live.Who("Kot", "U-Kot")
 lim = types.SimpleNamespace(left=lambda who: 0); L.isk = types.SimpleNamespace(home=home, mind="ollama", limits=lim, stories=types.SimpleNamespace(now=lambda: None), glance=lambda picture, company, heard=None: asked.append((picture, heard)) or "Под эту музыку снег кружится!")
-import queue
+L.isk.people = types.SimpleNamespace(key=lambda who: "host" if who.host else who.uid); import queue
 L.w, L.flesh, L.selves, L.body, L.asleep, L.events, L.last = w, types.SimpleNamespace(home=home), {"ru": L.isk}, types.SimpleNamespace(user=False), False, queue.Queue(), 0
 L.ids = {f"k{k}_{x}": f"{k}{x}" for k in (live.GAZE, live.HEARS) for x in "ti"}; L.ears = types.SimpleNamespace(closed=False, who=None, first=None); L.eyes = types.SimpleNamespace(ids={"cam": "cam"})
 L.around = types.SimpleNamespace(at="nose", leave=list, hear=lambda wav: "привет", can=True, who=None, first=None)
@@ -76,6 +76,10 @@ L.remarked = 0; L.look_self(False); L.glanced = 0; L.peek(); L.spy.thread.join(5
 w.things, w.levels = 0, {}; L.glanced = 0; L.peek(); L.spy.thread.join(5); L.peek(); assert len(asked) == n  # silence, and no eyes: nothing to think about
 gone = [("still", 5)]; L.absences = types.SimpleNamespace(host="U-V", state=lambda id: gone[0]); L.ears_rest(); assert L.hearing == "all"; gone[0] = ("asleep", 8); L.peek(); assert L.hearing == "world"  # the host has gone to sleep and forgot the voices
 L.hear_switch(KOT); assert L.hearing == "off" and "не прислушиваюсь" in bubbles[-1] and curious.load(home) == {"eyes": False, "ears": "off"}
+import rights
+rights.put(home, "U-Kot", "Kot", {"senses"}, True)  # the host has allowed it
+L.hear_switch(KOT); L.hear_switch(KOT); assert L.hearing == "all" and curious.load(home)["ears"] == "world"; L.hear_switch(live.Who("Mila", "U-Mila")); assert L.hearing == "off"  # and still anybody may switch it off
+L.hear_switch(KOT); assert L.hearing == "world"; L.look_self(False); L.look_switch(KOT); assert L.gazing and curious.load(home)["eyes"]; rights.put(home, "U-Kot", "Kot", {"senses"}, False); L.hear_switch(KOT); assert L.hearing == "off"; told.clear(); L.hear_switch(KOT); assert L.hearing == "off" and "только" in told.pop()
 L.body.user = True; L.hear_switch(V); assert L.hearing == "world"; L.hear_switch(V); assert L.hearing == "off"  # as a guest of others: never their voices
 
 # --- what her mind reads

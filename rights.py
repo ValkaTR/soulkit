@@ -14,6 +14,7 @@ ALL = {"engine new": ("обновлять мой движок", "update my engin
        "sleep": ("усыплять и будить меня", "put me to sleep and wake me", "Усыплять и будить", False),
        "respawn": ("возвращать меня на спавн", "respawn me", "Возвращать на спавн", False),
        "settings": ("менять настройки обновлений", "change how I update", "Менять настройки обновлений", False),
+       "senses": ("включать мне автослух и автоглаза", "switch on my auto ears and auto eyes", "Включать автослух и автоглаза", False),
        "update": ("обновлять Resonite", "update Resonite", "Обновлять Resonite", True),
        "restart": ("перезапускать Resonite", "restart Resonite", "Перезапускать Resonite", True),
        "off": ("закрывать Resonite", "close Resonite", "Закрывать Resonite", True),
@@ -28,6 +29,7 @@ VERBS = {k: re.compile(x) for k, x in {
     "on": r"включ\w+|запус[кт]\w+|turnon|start|launch",
     "sleep": r"усып\w+|уклад\w+|уложить|спать|будить|разбу\w+|sleep|wake|waking|bed",
     "respawn": r"респавн\w*|respawn\w*",
+    "senses": r"авто-?слух\w*|авто-?глаз\w*|слух\w*|уш(?:и|ей|ам|ами|ах)|глаз\w*|auto-?(?:hear|ears?|eyes?|listen)\w*|ears?|eyes?|hearing",
     "settings": r"настр\w+|настраивать|ветк\w+|автообновлени\w+|автоапдейт\w*|settings?|branch\w*|autoupdates?"}.items()}
 THINGS = {k: re.compile(x) for k, x in {
     "engine": r"движ(?:ок|ка|ку|ком)|soulkit[sx]?|соу?л-?ки[тд]\w?|софт|engine|тебя|себя|you|yourself",
@@ -36,7 +38,7 @@ THINGS = {k: re.compile(x) for k, x in {
     "all": r"вс[её]|anything|everything|all"}.items()}
 FILLER = re.compile(r"прав[оа]|разрешени\w+|доступ\w?|самому|самой|сам[аои]?|тоже|также|ещ[её]|пожалуйста|плиз|тво[йяюеё]\w*|весь|целиком|полностью|иногда|обновлени\w+|что угодно|(?:из)?менять|chang(?:e|ing)|"
                     r"to|the|a|an|your|my|right|permission|also|too|please|put|do|for|of|whole|updates?|from|it|as well|well|again|you", re.I)
-TOGETHER = [(re.compile(a), b) for a, b in ((r"\bshut(?:ting)?\b(.{0,24}?)\bdown\b", r"shutdown\1"), (r"\b(?:turn|switch|power)(?:ing)?\b(.{0,24}?)\boff\b", r"turnoff\1"), (r"\b(?:turn|switch|power)(?:ing)?\b(.{0,24}?)\bon\b", r"turnon\1"), (r"\bauto[- ]updat(?:e|es|ing)\b", "autoupdates"), (r"\bавто[- ]обновл", "автообновл"),
+TOGETHER = [(re.compile(a), b) for a, b in ((r"\bshut(?:ting)?\b(.{0,24}?)\bdown\b", r"shutdown\1"), (r"\b(?:turn|switch|power)(?:ing)?\b(.{0,24}?)\boff\b", r"turnoff\1"), (r"\b(?:turn|switch|power)(?:ing)?\b(.{0,24}?)\bon\b", r"turnon\1"), (r"\b(авто|auto)[- ](слух|глаз|ear|eye|hear|listen)", r"\1\2"), (r"\bauto[- ]updat(?:e|es|ing)\b", "autoupdates"), (r"\bавто[- ]обновл", "автообновл"),
                                               (r"\bнастройк\w* (?:авто)?обновлени\w*", "настройки"), (r"\bupdate settings\b", "settings"))]
 GIVE = re.compile(r"^(?:разреш(?:и|ите|аю|им)|позволь(?:те)?|позволяю|дай(?:те)?(?= .*\b(?:прав|разреш|доступ))|даю(?= .*\b(?:прав|разреш|доступ))|allow|permit|let(?!'?s\b)|give(?= .*\b(?:right|permission))|i (?:allow|permit|let))\s+", re.I)
 TAKE = re.compile(r"^(?:(?:больше )?не (?:разреш(?:ай|айте|аю)|позволяй(?:те)?|позволяю)|запре(?:ти|тите|щаю)|забери(?: у)?|отбери(?: у)?|отними(?: у)?|лиши|forbid|(?:do not|don'?t|never|no longer|stop) (?:allow|let|permit)(?:ting|ing)?|take away from|i forbid)\s+", re.I)
@@ -62,7 +64,7 @@ def kind(word, table):
 
 
 def right(verb, thing):
-    if verb in ("sleep", "respawn", "settings"):
+    if verb in ("sleep", "respawn", "settings", "senses"):
         return verb
     if verb == "on":
         return "restart" if thing == "resonite" else None
@@ -235,7 +237,8 @@ def known(home, near=()):
 def find(name, people):
     """Whom they mean, by sound and in any case: [(account, username)]. The whole name first, so that Kot is not Kota."""
     return ([(k, n) for k, (n, names) in people.items() if letters.plain(name) and any(letters.plain(x) == letters.plain(name) for x in names)]
-            or [(k, n) for k, (n, names) in people.items() if any(letters.alike(x, name) for x in names)])
+            or [(k, n) for k, (n, names) in people.items() if any(letters.alike(x, name) for x in names)]
+            or [(k, n) for k, (n, names) in people.items() if any(len(w) > 3 and letters.alike(w, name) for x in names for w in x.split())])  # «Котте», of «Мистер Котта»
 
 
 # --- what is said
