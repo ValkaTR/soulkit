@@ -2,6 +2,7 @@
 
 ## Not yet a version: on the way to 1.1
 
+- `fading.py`: things of `physics.py` go by themselves by rules in `due()`: casings 12 s after they come to rest, what was knocked over 45 s, a set of which nothing stands 25 s, twice as long at somebody's feet; «убери» fades as well. One transparent material for each kind, 1.6 s.
 - `pistol.py`, `pistol_model.py`: a pistol in the wrist slot of a real user, its meshes and sounds made by the program (`tools/pistol_art.py`). The barrel is turned to the target whatever the hand does; `physics.meets` finds what the bullet meets; casings and the empty magazine are things with weight.
 - `shots.py`: a thing with a new child has been shot, for guns leave their holes in the slot of what they hit; a `CharacterForceField` that comes to life is an explosion. Balloons with lift and drag. No change in the mod.
 - `physics.py`: every thing lies in a frame, an empty slot, and only the frame is moved: a picture that arrives after a hand has closed cannot shift what is in the hand. `newton/bridge.cpp`: rolling resistance, 0.3 m/s², for balls and tins that touch something; the library is built anew.

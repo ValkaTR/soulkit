@@ -38,9 +38,25 @@ for t, o, far in ((body("box", (1, 1, 1)), V(0, 0, 0), 4.5), (body("box", (1, 1,
                   (body("ball", (.1,)), V(0, .09, 0), 4.96), (body("ball", (.1,)), V(0, .12, 0), None), (body("ball", (.1,)), V(0, 0, 9), None), (body("box", (1, 1, 1)), V(0, 0, 9), None)):
     d = P.meets(t, o, ahead); assert (d is None) == (far is None) and (d is None or abs(d - far) < .05), (t.shape, o, d)
 
+# what goes when: nothing that stands, is held, moves, or hangs on a balloon
+import fading as D
+def lot(kind, down=(), calm=0, **more):
+    g = []
+    for i, (shape, size, mass, stuff, at, _) in enumerate(P.plan(kind)):
+        t = P.Thing("s", "f", i, stuff, shape, size, V(*at), mass); t.p = {**t.p, "x": t.p["x"] + (1 if i in down else 0)}; t.calm = calm; vars(t).update(more); g.append(t)
+    return g
+tins, far = range(1, 11), [V(50, 0, 0)]
+assert D.due([lot("cans")], [], far, 800) == [], "what stands, stays"
+g = lot("cans", (1, 2)); assert D.due([g], [], far, 40) == [] and D.due([g], [], far, 50) == [g[1], g[2]]
+assert D.due([g], [], [V(1, 1, 0)], 50) == [] and D.due([g], [], [V(1, 1, 0)], 95) == [g[1], g[2]], "at somebody's feet it lies longer"
+g = lot("cans", tins); assert D.due([g], [], far, 20) == [] and D.due([g], [], far, 30) == g, "nothing stands any more: all of it goes, with crate and balls"
+g[3].calm = 20; assert D.due([g], [], far, 30) == []; g[3].calm = 0; g[12].held = "hand"; assert D.due([g], [], far, 800) == []; g[12].held = None; g[3].balloons = ["b"]; assert D.due([g], [], far, 800) == []
+g = lot("balls"); assert D.due([g], [], far, 100) == [] and D.due([g], [], far, 200) == g
+case = P.Thing("s", "f", 1, "brass", "tin", (.0085, .034), V(0, 0, 0), .02); case.calm = 0; assert D.due([], [case], far, 10) == [] and D.due([], [case], far, 13) == [case]; case.fading = True; assert D.due([], [case], far, 99) == []
+
 class World:
     """A floor at height 1, an abyss beyond x = 20, and one person."""
-    def __init__(self): self.s, self.sounds, self.n, self.rays, self.people, self.lock = {"Root": {"parent": None, "name": "Root"}, "hand": {"parent": "user", "name": "Holder"}, "user": {"parent": "Root", "name": "User Kot (1)"}}, 0, 0, 0, [], threading.Lock()
+    def __init__(self): self.shades = []; self.s, self.sounds, self.n, self.rays, self.people, self.lock = {"Root": {"parent": None, "name": "Root"}, "hand": {"parent": "user", "name": "Holder"}, "user": {"parent": "Root", "name": "User Kot (1)"}}, 0, 0, 0, [], threading.Lock()
     def at(self, i):
         """(place, turn) in the world."""
         s = self.s[i]; p, q = s.get("position", V(0, 0, 0)), s.get("rotation", Q)
@@ -74,6 +90,7 @@ class World:
                     for c in s.get("components", ()): self.n += 1; ids[c["id"]] = f"ID{self.n}"
                 return {"ids": ids}
             if tool in ("edit_list", "set_member"): return {}
+            if tool == "update_component": self.shades += [a["members"]["AlbedoColor"][3]] if "AlbedoColor" in a["members"] else []; return {}
             if tool == "call_method": self.sounds += 1; return {}
             s = self.s.get(a["id"])
             if s is None: return None
@@ -106,7 +123,7 @@ class Plain:
                 for k in "xyz": b[0][k] += b[2][k] * dt
                 if b[0]["y"] < 1 + b[4][-1] / 2 and b[0]["x"] < 20: b[0]["y"], b[2] = 1 + b[4][-1] / 2, V(0, 0, 0)
     def read(self): return {i: (dict(b[0]), dict(b[1]), math.hypot(*b[2].values()), b[2] == V(0, 0, 0)) for i, b in self.b.items() if b[3]}
-    def hits(self): return [(next(iter(self.b)), 0, 3, V(0, 0, 0))]
+    def hits(self): return [(next(iter(self.b)), 0, 3, V(0, 0, 0))] if self.b else []
     def close(self): self.closed = True
 
 
@@ -150,10 +167,10 @@ w.people = [{"id": "U-kot", "present": True, "headPosition": V(1, 2.6, 0), "scal
 assert w.sounds  # knocks are heard
 # put into an inventory: forgotten; the rest goes with «убери»
 w.one("destroy", id=b.slot); until(lambda: len(ph.things) == 2); until(lambda: b.frame not in w.s)
-n = ph.newton; assert "убрала" in ph.told("убери мячи", eye, 0, "ru") and n.closed and not any(s["name"].startswith("Soul: ") for s in w.s.values())
+n = ph.newton; assert "убрала" in ph.told("убери мячи", eye, 0, "ru"); assert not n.closed; until(lambda: n.closed); assert w.shades[0] > .9 and w.shades[-1] < .1 and w.shades == sorted(w.shades, reverse=True) and not any(s["name"].startswith("Soul: ") for s in w.s.values())
 # the oldest sets make room
 for k in range(5): ph.set("pyramid", eye, 0)
-assert len(ph.things) <= P.MOST and sum(s["name"] in ("Crate", "Ball") for s in w.s.values()) == len(ph.things)
+assert sum(not t.fading for t in ph.things.values()) <= P.MOST; until(lambda: not any(t.fading for t in ph.things.values())); assert sum(s["name"] in ("Crate", "Ball") for s in w.s.values()) == len(ph.things)
 assert ph.shot(V(0, 1.15, 0), V(0, 0, 1)) and not ph.shot(V(0, 1.15, 0), V(0, 1, 0)); ph.close()
 try: ph.set("balls", eye, 0); raise SystemExit("closed")
 except P.Missing: pass
@@ -174,6 +191,13 @@ if lib.exists():
     time.sleep(.2); ph.halts("stop", "ru"); high = ball.p["y"]; time.sleep(.5); assert ball.p["y"] == high > 2; ph.halts("go", "ru"); until(lambda: ball.p["y"] < 2)  # the brake
     with ph.gate: ph.newton.move(ball.twin, V(-3, 1.09, -4), Q); ph.newton.speed(ball.twin, V(-1, 0, 0))
     time.sleep(.5); assert ball.p["x"] < -3.2; until(lambda: ph.newton.read()[ball.twin][3]); assert ball.p["x"] > -5  # it rolls, and comes to rest by itself
+    # knocked over and forgotten: they fade one by one, and when none stands the rest goes too
+    ph.clear(); ph.set("cans", eye, 0); D.FALLEN, D.SPENT = 1, 1; time.sleep(1.6); assert len(ph.things) == 14; tins = [t for t in ph.things.values() if t.shape == "tin"]; top = max(tins, key=lambda t: t.p["y"])
+    with ph.gate: ph.newton.move(top.twin, V(2, 1.1, 0), Q)
+    until(lambda: len(ph.things) == 13); n = ph.newton
+    with ph.gate:
+        for k, t in enumerate(t for t in tins if t is not top): ph.newton.move(t.twin, V(3, 1.1, .4 * k - 2), Q)
+    until(lambda: not n.w, 9); D.FALLEN, D.SPENT = 45, 25
     # a gun of somebody else leaves a hole in a tin: the tin flies off, away from whoever shot; a hole that goes away, and a friend who comes, do nothing
     ph.clear(); ph.set("cans", eye, 0); time.sleep(.7); who = []; ph.shot_by = lambda user, t: who.append((user, t)); tins = [t for t in ph.things.values() if t.shape == "tin"]
     w.people = [{"id": "U-kot", "present": True, "headPosition": V(0, 2.6, 0), "headRotation": Q, "scale": 1, "rootSlot": {"$ref": "user"}}, {"id": "U-pes", "present": True, "headPosition": V(0, 2.6, -1), "headRotation": {**V(0, 1, 0), "w": 0}, "scale": 1}]

@@ -265,7 +265,7 @@ class Pistol(pitch.Pitch):
             with self.things.gate:
                 t = self.cases.pop(0)
                 if t and self.things.newton and t.twin in self.things.things and not t.held:
-                    self.things.drop([t.twin])
+                    self.things.fading.go([t])
 
     def spill(self, thing, p, q, v, spin):
         """A new thing with weight that comes out of the pistol."""

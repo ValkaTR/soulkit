@@ -78,7 +78,7 @@ class Pitch:
             self.w.call("user_hold", side=side, **(pose or {"stop": True}))
 
     def targets(self, at):
-        return [t for t in self.things.things.values() if SHAPE[at](t) and not t.held]
+        return [t for t in self.things.things.values() if SHAPE[at](t) and not t.held and not t.fading]
 
     def aims(self, at):
         """What is worth a throw: tins that still stand up there, dominoes that have not fallen, close together. What lies about on the floor counts only when nothing else is left, and then the nearest."""
@@ -93,7 +93,7 @@ class Pitch:
     def ball(self, at):
         """The ball she takes: the nearest that nobody has, for a pyramid rather the iron one."""
         me = self.feet()["position"]
-        return min((t for t in self.things.things.values() if t.shape == "ball" and not t.held), key=lambda t: flat(t.p, me) + (0 if (t.stuff == "iron") == (at == "pyramid") else 50), default=None)
+        return min((t for t in self.things.things.values() if t.shape == "ball" and not t.held and not t.fading), key=lambda t: flat(t.p, me) + (0 if (t.stuff == "iron") == (at == "pyramid") else 50), default=None)
 
     def walk(self, to, stop):
         """Returns whether she is there, or near enough."""

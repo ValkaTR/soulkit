@@ -4,10 +4,10 @@ Resonite has colliders but no solid bodies that fall, roll and push each other. 
 where the ground is measured by rays and every thing has a twin. Forty-five times a second the twins are reckoned, and what has moved is moved in the world.
 What is moved is the frame of a thing, an empty slot, and never the thing itself: a hand takes the thing out of its frame, and a picture that comes too late moves nothing but the empty frame.
 A thing in somebody's hand follows the hand there, and pushes others; let go, it flies on as fast as the hand was. People push with their bodies.
-The library is built once, by newton/build.sh, when somebody first asks. All things are hers and not persistent: they are gone with «убери», when she sleeps, or when nobody has touched them for a long while."""
+The library is built once, by newton/build.sh, when somebody first asks. All things are hers and not persistent: they are gone with «убери», when she sleeps, or by themselves when they are done with, see fading.py."""
 import ctypes, hashlib, math, os, pathlib, random, re, subprocess, threading, time
 
-import shots
+import fading, shots
 from trouble import trouble
 from turntable import back, times, turned
 
@@ -214,6 +214,13 @@ def plan(kind):
     return out
 
 
+class Group(list):
+    """The twins of one set."""
+    def __init__(self, twins, kind):
+        super().__init__(twins)
+        self.kind = kind
+
+
 class Thing:
     def __init__(self, slot, frame, twin, stuff, shape, size, home, mass=1.):
         """slot: the thing itself, which a hand can take; frame: the slot it lies in, which is moved."""
@@ -222,6 +229,7 @@ class Thing:
         self.marks, self.balloons = None, []  # how many children it has, see shots.py; the slots of the balloons it hangs on
         self.shown = None     # (place, turn) as last sent to the world
         self.carried = None   # the slot of her own paw, while she has it herself, see pitch.py
+        self.skins, self.grip, self.fading, self.calm, self.lay = [], None, False, time.monotonic(), home  # [(its MeshRenderer, which skin)], its Grabbable; it is going; since when it rests, and where
         self.held, self.way = None, []  # the slot it is in when somebody has it; [(when, where)]
 
 
@@ -256,6 +264,7 @@ class Physics:
         self.heavy, self.touched, self.turn_of, self.quiet = None, 0, 0, {}
         self.measuring = set()
         self.frozen = False               # the brake is on, see brake()
+        self.fading, self.heads = fading.Fading(self), []  # how things go; where people are
         self.shots, self.shot_by = None, lambda user, t: None  # guns of other people, see shots.py; called when somebody has hit t
 
     # -- asking
@@ -267,7 +276,7 @@ class Physics:
             return ""
         say = SAY["en" if lang == "en" else "ru"]
         if kind == "away":
-            return say["gone"] if self.clear() else ""
+            return say["gone"] if self.tidy() else ""
         if eye is None:
             return say["failed"].format(say["place"])
         try:
@@ -370,14 +379,17 @@ class Physics:
 
     # -- things
 
+    def skin(self, kind):
+        """How a material looks, as members of PBS_Metallic."""
+        (*_, c, metal, smooth) = STUFF.get(kind) or ((.72, .74, .78), .8, .6)
+        return {"AlbedoColor": [*c, 1], "Metallic": metal, "Smoothness": smooth, **({"AlbedoTexture": {"$ref": self.ids["label"]}} if kind == "tin" and self.ids else {})}
+
     def begin(self):
         if self.newton:
             return
         send = lambda *f: self.w.call("import_file", world=None, path=str(HERE.joinpath(*f)))["url"]
         parts = [{"id": "label", "type": "StaticTexture2D", "members": {"URL": send("signs", "tin.png")}}]
-        for name, (_, _, _, c, metal, smooth) in STUFF.items():
-            parts.append({"id": f"m_{name}".replace(" ", "_"), "type": "PBS_Metallic", "members": {"AlbedoColor": [*c, 1], "Metallic": metal, "Smoothness": smooth, **({"AlbedoTexture": "@label"} if name == "tin" else {})}})
-        parts.append({"id": "m_lid", "type": "PBS_Metallic", "members": {"AlbedoColor": [.72, .74, .78, 1], "Metallic": .8, "Smoothness": .6}})
+        parts += [{"id": f"m_{k}".replace(" ", "_"), "type": "PBS_Metallic", "members": {**self.skin(k), **({"AlbedoTexture": "@label"} if k == "tin" else {})}} for k in (*STUFF, "lid")]
         for s in ("tin", "wood", "ball"):
             parts.append({"id": f"clip_{s}", "type": "StaticAudioClip", "members": {"URL": send("sounds", f"knock_{s}.wav")}})
         slots = [{"id": "root", "name": f"{self.name}: things", "persistent": False, "components": []}, {"id": "stuff", "name": "Stuff", "parent": "@root", "components": parts}]
@@ -410,8 +422,9 @@ class Physics:
                 raise Missing("place")
             self.begin()
             self.frozen = False  # whoever wants new things wants them to fall
-            while self.sets and len(self.things) + len(things) > MOST:
-                self.drop(self.sets.pop(0))
+            self.fading.old(kind)
+            while self.sets and sum(not t.fading for t in self.things.values()) + len(things) > MOST:
+                self.fading.go([self.things[i] for i in self.sets.pop(0) if i in self.things])
             spots = [(x, eye["y"] + .2, z) for x, z in (ahead(t[4][0], t[4][2]) for t in things)]
             under = self.rays([(eye["x"], eye["y"], eye["z"])] + spots)
             known = [h for h in under[1:] if h is not None and (under[0] is None or abs(h - under[0]) < 1.2)]
@@ -427,7 +440,7 @@ class Physics:
                 x, z = ahead(at[0], at[2])
                 half = (a + math.radians(turn)) / 2
                 poses.append((xyz(x, floor + at[1] + .002, z), {**xyz(0, math.sin(half), 0), "w": math.cos(half)}))
-            self.sets.append([t.twin for t in self.place([t[:4] for t in things], poses)])
+            self.sets.append(Group([t.twin for t in self.place([t[:4] for t in things], poses)], kind))
         print(f"физика: {kind}, вещей {len(self.things)}", flush=True)
 
     def place(self, things, poses):
@@ -456,7 +469,8 @@ class Physics:
             for n, ((shape, size, mass, stuff), (p, q)) in enumerate(zip(things, poses)):
                 twin = self.newton.put(shape, size, mass, p, q, *STUFF[stuff][:2])
                 t = self.things[twin] = Thing(ids[f"t{n}"], ids[f"f{n}"], twin, stuff, shape, size, p, mass)
-                t.q, t.shown = q, (p, q)
+                t.q, t.shown, t.grip = q, (p, q), ids[f"g{n}"]
+                t.skins = [(ids[f"r{n}"], stuff)] + ([(ids[f"lr{n}"], "lid")] if stuff == "tin" else [])
                 new.append(t)
             self.touched = time.monotonic()
             return new
@@ -465,14 +479,23 @@ class Physics:
         for twin in group:
             if t := self.things.pop(twin, None):
                 self.newton.take(twin)
-                if not t.held:
+                for i in (t.frame, *((t.slot,) if t.held else ())):
                     try:
-                        self.w.call("destroy", id=t.frame, undoable=False)
+                        self.w.call("destroy", id=i, undoable=False)
                     except (KeyError, TypeError, ValueError, RuntimeError):
                         pass  # somebody has thrown it away already
 
+    def tidy(self):
+        """«Убери»: all of it fades away. Returns whether there was something."""
+        with self.gate:
+            if not self.newton:
+                return False
+            self.sets = []
+            self.fading.go(list(self.things.values()))
+            return True
+
     def clear(self):
-        """Takes everything away. Returns whether there was something. What somebody holds goes too."""
+        """Takes everything away at once. Returns whether there was something. What somebody holds goes too."""
         with self.gate:
             if not self.newton:
                 return False
@@ -620,8 +643,9 @@ class Physics:
 
     def crowd(self):
         """People have bodies too: whoever walks into a pyramid brings it down."""
-        now, there = time.monotonic(), set()
-        for u in self.w.call("users")["users"]:
+        now, there, users = time.monotonic(), set(), self.w.call("users")["users"]
+        self.heads = [u["headPosition"] for u in users if u.get("present", True) and u.get("headPosition")]
+        for u in users:
             head = u.get("headPosition")
             if not u.get("present", True) or not head or not any(math.hypot(t.p["x"] - head["x"], t.p["z"] - head["z"]) < NEAR for t in self.things.values()):
                 continue
@@ -722,9 +746,13 @@ class Physics:
                         met = now
                         self.crowd()
                     busy = self.look(dt)
-                    if not self.things or now - self.touched > LONELY and not self.frozen:
+                    if not self.things:
                         self.clear()
                         return
+                    if not self.frozen:
+                        self.fading.look(now)
+                        if now - self.touched > LONELY:
+                            self.tidy()
             except Exception as e:
                 if getattr(self.w, "lost", None):
                     return

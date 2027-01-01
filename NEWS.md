@@ -2,6 +2,7 @@
 
 In short, for whoever has just updated and wonders why. The character reads this too: ask "what's new?". The newest stands first; details are in [CHANGELOG.md](CHANGELOG.md).
 
+- Cans, crates and casings tidy themselves up: what is done with grows transparent and is gone, as in Max Payne. What stands, what you hold, and balls you still need stay; "freeze the cans" keeps everything.
 - A character that is a user of Resonite has a big pistol now: "shoot the cans", "juggle a can with your gun", "shoot into the sky", "take out your pistol", "put it away". Kick, casings, a new magazine after seven rounds. At people it only shows a little flag.
 - Shoot at the cans with guns of your own: rays, bullets, darts and rockets all work, for guests too. A balloon gun ties balloons to a can, and it flies away.
 - Cans, balls and crates stay where the hand took them and no longer jump aside; and what rolls comes to rest instead of creeping over the floor. At the first wish for cans the physics engine is built anew, about a minute.
