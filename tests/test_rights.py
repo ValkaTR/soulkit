@@ -86,3 +86,8 @@ os._exit(0)
 P_ = {"U-1": ("MrKot", {"MrKot", "Мистер Котта"}), "U-2": ("Mila", {"Mila", "Мила"})}
 for text, who in (("Я разрешаю мистер Котта включать автослух.", "U-1"), ("разреши Мистеру Котте включать авто слух и автоглаза", "U-1"), ("разреши Котте автослух", "U-1"), ("allow Mila to switch on your auto ears", "U-2")):
     a = rights.asked(text); assert a and a[0] == "give" and a[2] == {"senses"} and not a[3] and [k for k, _ in rights.find(a[1][0], P_)] == [who], (text, a)
+for text in ("Я просто пошутила: разреши, мистер Котта включать тебе автослух.", "Прошу тебя разреши Котте включать автозвук", "Слушай, я хочу. Разреши Мистеру Котте включать тебе авто слух!"):
+    a = rights.asked(text); assert a and a[0] == "give" and a[2] == {"senses"} and not a[3] and [k for k, _ in rights.find(a[1][0], P_)] == ["U-1"], (text, a)
+garbled = "Ты не разрешила мистер Котта включать тебе автозвук включи разрешита включать тебе автозвук. Ой, автослух."
+assert not rights.asked(garbled) and "автослух" in rights.missed(garbled) and "ничего не изменила" in rights.missed(garbled) and not rights.missed("Мама не разрешает мне мороженое") and not rights.missed("включи музыку")
+assert not rights.asked("Мне мама говорит, не разрешай себе лишнего") and rights.asked("Сегодня так: запрети Миле автослух")[0] == "take"

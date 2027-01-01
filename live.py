@@ -3502,6 +3502,8 @@ class Life:
             self.isk.aside += "Твой прошлый ответ остановили командой «Стоп», и он оборвался. Это не обида и не ошибка. Сама его не договаривай, ответь на то, что говорят теперь.\n"
         if self.mouth and here and not aside and self.isk.can("epic") and epic.wanted(text):
             self.isk.aside += epic.ASKED
+        if who.host or people.is_console(who):
+            self.isk.aside += character.me.gender(rights.missed(text, self.lang if self.lang in rights.MISSED else "ru"))
         if not (aside or noted or shot or wish or asked_for or text == chat.NOW or self.isk.sulks.active(self.isk.people.key(who))):
             self.isk.aside += self.isk.can("jokes") and (self.isk.joy.card(text) or self.isk.wiki.card(text)) or ""
         if self.hearing == curious.ALWAYS and self.always and not self.isk.stories.inside(self.isk.people.key(who), text):

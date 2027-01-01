@@ -29,19 +29,19 @@ VERBS = {k: re.compile(x) for k, x in {
     "on": r"включ\w+|запус[кт]\w+|turnon|start|launch",
     "sleep": r"усып\w+|уклад\w+|уложить|спать|будить|разбу\w+|sleep|wake|waking|bed",
     "respawn": r"респавн\w*|respawn\w*",
-    "senses": r"авто-?слух\w*|авто-?глаз\w*|слух\w*|уш(?:и|ей|ам|ами|ах)|глаз\w*|auto-?(?:hear|ears?|eyes?|listen)\w*|ears?|eyes?|hearing",
+    "senses": r"авто-?(?:слух|звук)\w*|авто-?глаз\w*|слух\w*|уш(?:и|ей|ам|ами|ах)|глаз\w*|auto-?(?:hear|ears?|eyes?|listen)\w*|ears?|eyes?|hearing",
     "settings": r"настр\w+|настраивать|ветк\w+|автообновлени\w+|автоапдейт\w*|settings?|branch\w*|autoupdates?"}.items()}
 THINGS = {k: re.compile(x) for k, x in {
     "engine": r"движ(?:ок|ка|ку|ком)|soulkit[sx]?|соу?л-?ки[тд]\w?|софт|engine|тебя|себя|you|yourself",
     "resonite": r"рез[оа]н[аиеэ]й?т\w{0,2}|resonite",
     "computer": r"компьютер\w?|комп[а]?|пк|тачку|машину|систем[уа]|pc|computer|machine|system",
     "all": r"вс[её]|anything|everything|all"}.items()}
-FILLER = re.compile(r"прав[оа]|разрешени\w+|доступ\w?|самому|самой|сам[аои]?|тоже|также|ещ[её]|пожалуйста|плиз|тво[йяюеё]\w*|весь|целиком|полностью|иногда|обновлени\w+|что угодно|(?:из)?менять|chang(?:e|ing)|"
+FILLER = re.compile(r"тебе|теперь|себе|прав[оа]|разрешени\w+|доступ\w?|самому|самой|сам[аои]?|тоже|также|ещ[её]|пожалуйста|плиз|тво[йяюеё]\w*|весь|целиком|полностью|иногда|обновлени\w+|что угодно|(?:из)?менять|chang(?:e|ing)|"
                     r"to|the|a|an|your|my|right|permission|also|too|please|put|do|for|of|whole|updates?|from|it|as well|well|again|you", re.I)
-TOGETHER = [(re.compile(a), b) for a, b in ((r"\bshut(?:ting)?\b(.{0,24}?)\bdown\b", r"shutdown\1"), (r"\b(?:turn|switch|power)(?:ing)?\b(.{0,24}?)\boff\b", r"turnoff\1"), (r"\b(?:turn|switch|power)(?:ing)?\b(.{0,24}?)\bon\b", r"turnon\1"), (r"\b(авто|auto)[- ](слух|глаз|ear|eye|hear|listen)", r"\1\2"), (r"\bauto[- ]updat(?:e|es|ing)\b", "autoupdates"), (r"\bавто[- ]обновл", "автообновл"),
+TOGETHER = [(re.compile(a), b) for a, b in ((r"\bshut(?:ting)?\b(.{0,24}?)\bdown\b", r"shutdown\1"), (r"\b(?:turn|switch|power)(?:ing)?\b(.{0,24}?)\boff\b", r"turnoff\1"), (r"\b(?:turn|switch|power)(?:ing)?\b(.{0,24}?)\bon\b", r"turnon\1"), (r"\b(авто|auto)[- ](слух|звук|глаз|ear|eye|hear|listen)", r"\1\2"), (r"\bauto[- ]updat(?:e|es|ing)\b", "autoupdates"), (r"\bавто[- ]обновл", "автообновл"),
                                               (r"\bнастройк\w* (?:авто)?обновлени\w*", "настройки"), (r"\bupdate settings\b", "settings"))]
-GIVE = re.compile(r"^(?:разреш(?:и|ите|аю|им)|позволь(?:те)?|позволяю|дай(?:те)?(?= .*\b(?:прав|разреш|доступ))|даю(?= .*\b(?:прав|разреш|доступ))|allow|permit|let(?!'?s\b)|give(?= .*\b(?:right|permission))|i (?:allow|permit|let))\s+", re.I)
-TAKE = re.compile(r"^(?:(?:больше )?не (?:разреш(?:ай|айте|аю)|позволяй(?:те)?|позволяю)|запре(?:ти|тите|щаю)|забери(?: у)?|отбери(?: у)?|отними(?: у)?|лиши|forbid|(?:do not|don'?t|never|no longer|stop) (?:allow|let|permit)(?:ting|ing)?|take away from|i forbid)\s+", re.I)
+GIVE = re.compile(r"^(?:разреш(?:и|ите|аю|им)|позволь(?:те)?|позволяю|дай(?:те)?(?= .*\b(?:прав|разреш|доступ))|даю(?= .*\b(?:прав|разреш|доступ))|allow|permit|let(?!'?s\b)|give(?= .*\b(?:right|permission))|i (?:allow|permit|let))[\s,:]+", re.I)
+TAKE = re.compile(r"^(?:(?:больше )?не (?:разреш(?:ай|айте|аю)|позволяй(?:те)?|позволяю)|запре(?:ти|тите|щаю)|забери(?: у)?|отбери(?: у)?|отними(?: у)?|лиши|forbid|(?:do not|don'?t|never|no longer|stop) (?:allow|let|permit)(?:ting|ing)?|take away from|i forbid)[\s,:]+", re.I)
 MAY = re.compile(r"^(?P<who>.{2,40}?) (?:теперь |now |также )?(?:(?P<no>больше нельзя|нельзя|запрещено|больше не разрешено|may not|may no longer|is not allowed to|is no longer allowed to|isn'?t allowed to|must not)|(?P<yes>можно|разрешено|may|is (?:now )?allowed to)) (?P<what>.+)$", re.I)
 SHOW = [re.compile(x, re.I) for x in (r"^(?:а )?(?:что|чего) (?:же |сейчас |теперь )?(?:можно|разрешено|нельзя) (?P<who>.{2,40})$", r"^(?:а )?(?:что|чего) (?P<who>.{2,40}?) (?:можно|разрешено)$", r"^(?:а )?(?:кому )(?:и )?(?:что|чего) (?:можно|разрешено)$", r"^(?:а )?у кого (?:какие )?права(?: есть)?$",
                                       r"^(?:покажи |какие |список )?(?:все )?прав[а]? (?:есть )?у (?P<who>.{2,40})$", r"^(?:покажи |какие |перечисли |список )(?:все )?права?(?: (?P<who>[^\W\d_]\w{1,39}))?$", r"^(?:а )?(?:можно|разрешено) ли (?P<who>\S{2,40}) .+$",
@@ -121,7 +121,36 @@ def split(text):
     return [x for x in (p.strip(" ,.:") for p in re.split(r",|\b(?:и|and)\b", " ".join(who))) if x], " ".join(rest)
 
 
+ORDER = re.compile(r"(?:(?<=[,.:;!?] )|(?<=\bпрошу )|(?<=\bпрошу тебя )|(?<=\bпросто )|(?<=\bхочу ))(?=(?:не |больше не )?(?:разреш(?:и|ите|аю|ай)|позволь|позволяю|запрети|запрещаю|allow|permit|forbid|i allow|don't allow)\b)", re.I)
+NEAR = re.compile(r"\b(?:разреш|позвол|запре[тщ]|allow|permit|forbid)\w*", re.I)
+MISSED = {"ru": ("Речь, похоже, о том, что разрешить или запретить другому человеку: {}. Такие права даёт только программа, и сейчас она ничего не изменила, потому что не узнала команду. Не говори, что разрешила или запретила. "
+          "Скажи честно, что не сработало, и попроси хоста сказать коротко, например: «разреши Миле включать автослух».\n"),
+          "en": ("This seems to be about allowing or forbidding another person something: {}. Only the program gives such rights, and it has changed nothing just now, for it did not recognise the order. Do not say that you have allowed or forbidden it. "
+                 "Say honestly that it did not work, and ask the host to say it briefly, like \"allow Mila to switch on your auto ears\".\n")}
+
+
 def asked(text, names=()):
+    """Like understood(), and if that finds nothing, the order may stand within the sentence, as people speak and as a recogniser of speech hears them: «Я просто прошу: разреши Миле …»."""
+    if (found := understood(text, names)) or not text or len(text) > LONGEST:
+        return found
+    for m in ORDER.finditer(re.sub(r"\s+", " ", text)):
+        if (found := understood(re.sub(r"\s+", " ", text)[m.start():], names)) and found[0] != "show":
+            return found
+    return None
+
+
+def missed(text, lang="ru"):
+    """For the card of her mind, when the host seems to give a right and the program has not understood: so that she promises nothing."""
+    if not text or len(text) > LONGEST or not NEAR.search(text):
+        return ""
+    text = text.casefold()
+    for a, b in TOGETHER:
+        text = a.sub(b, text)
+    those = {r for w in re.findall(r"[\w'-]+", text) if (v := kind(w, VERBS)) and v != "on" and (r := right(v, None))}
+    return MISSED[lang].format(words(those, lang)) if those else ""
+
+
+def understood(text, names=()):
     """(give | take | show, the people as they were called, the rights, what was not understood), or None: it is about something else."""
     if not text or len(text) > LONGEST:
         return None
