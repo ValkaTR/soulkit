@@ -1,4 +1,4 @@
-"""The relief of her panels: buttons stand out, windows with text lie a little deeper, and corners and edges are turned in a few flat facets: round, but one sees how.
+"""The relief of her panels: buttons stand out, windows with text lie a little deeper, and corners and edges are cut off in flat facets, as if with a file.
 
 Three grey pictures in signs/ do it, cut in nine parts, so that the corners keep their size however large a button is. The colour of a part is multiplied with its picture, so whoever paints a button need not know.
 The board behind a panel is a mesh of its own size, written here in Resonite's format (MeshX).
@@ -14,8 +14,8 @@ SIDE, EDGE = 256, 96                       # pixels: of a picture, and of its co
 RAISED, SUNK, PLAIN, PANEL = "raised", "sunk", "plain", "panel"
 LOOKS = {RAISED: ("raised", 28), SUNK: ("sunk", 28), PLAIN: ("plain", 28), PANEL: ("plain", 44)}  # (the picture, how large its corners are in units of the canvas)
 ROUND = 54 / EDGE                          # the part of a corner that is round
-FACETS = 2                                 # how many flat facets lead over an edge
-TURNS = np.linspace(0, math.pi / 2, 4)     # where the facets of the outline look in a quarter: side, two for the corner, side
+FACETS = 1                                 # how many flat facets lead over an edge
+TURNS = np.linspace(0, math.pi / 2, 3)     # where the facets of the outline look in a quarter: side, one for the corner, side
 UIX = "FrooxEngine.UIX."
 
 
@@ -47,7 +47,7 @@ def save(kind, file):
 
 
 def slab(wide, high, deep, corner, edge):
-    """(points, normals, triangles) of a board with its middle in 0. Corners and edges are turned in a few flat facets, each with points of its own, so that one can see them."""
+    """(points, normals, triangles) of a board with its middle in 0. Corners and edges are cut in flat facets, each with points of its own, so that one can see them."""
     half = TURNS[1] / 2
     way = np.array([(math.cos(a), math.sin(a)) for k in range(4) for a in TURNS[:-1] + half + k * math.pi / 2]) / math.cos(half)
     centre = np.repeat([(1, 1), (-1, 1), (-1, -1), (1, -1)], len(TURNS) - 1, 0) * (wide / 2 - corner, high / 2 - corner)

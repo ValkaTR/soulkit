@@ -2,9 +2,11 @@
 
 ## Not yet a version: on the way to 1.1
 
+- `player.py`, `showing.py`: an analyser of the room, `AudioListener` into the same bars and wave as in the player. Play and pause turn grey by `IsPlaying`.
+- `relief.py`: one flat cut at corners and edges instead of two facets.
 - `around.py`: «Стоп» works as soon as the recording is over, not only once the mind answers.
 - `pages.py`: the time of every message and answer.
-- `relief.py`: raised buttons, sunken windows, corners in flat facets; boards behind the panels are meshes written in MeshX.
+- `relief.py`: raised buttons, sunken windows, corners cut off flat; boards behind the panels are meshes written in MeshX.
 - `notebook.py`: a notebook, one plain text file for each person, written and read with a tool of its own; removed lines are kept in `<who>.old`.
 - «Сначала» / "Restart" under the answer while the character speaks.
 - `level.py`: the node that knows whose body it is now stands before the others are joined to it, and is checked afterwards. Set later, it was sometimes missed by Resonite as a guest in another world, and the panels hung .75 m too high.

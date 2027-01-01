@@ -2458,6 +2458,10 @@ class Life:
         if pictures:
             self.gallery.show(pictures)
             self.isk.log("showed", of=[k for k in dict.fromkeys((self.isk.people.key(who), *(e.get("key") for e in pictures))) if k], what="picture", files=[e["file"] for e in pictures])
+        if what == "analyser":
+            self.gallery.watch()
+            self.isk.log("showed", of=[k for k in [self.isk.people.key(who)] if k], what="analyser")
+            return True  # no other sound now: it is the room that is to be seen
         if sound:
             self.box.stop()
             self.gallery.play(sound)
@@ -3199,7 +3203,7 @@ class Life:
         noted = "" if aside or shot or not here or text == chat.NOW or not self.isk.can("reminders") else self.reminder(who, text)
         self.spot, self.placed = "", None
         placed = "" if aside or not here or text == chat.NOW or noted or not self.isk.has("places") else self.place(who, text, bool(shot))
-        if asked_for and asked_for[0] in ("sound", "choose") or noted:
+        if asked_for and asked_for[0] in ("sound", "choose", "analyser") or noted:
             wish, key = None, None
         self.isk.lab.take()  # what an answer that broke off has left
         if here and not shot and self.gallery and self.isk.can("sounds") and soundlab.wanted(text) and wish != "stop" and (not asked_for or asked_for[0] not in ("away", "quiet")):  # a sound to be made, not one she remembers

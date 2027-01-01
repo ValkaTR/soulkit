@@ -3,6 +3,8 @@
 Above, while it sounds: a spectrum of 160 thin bars, from 50 Hz to 20 kHz, and an oscilloscope. Below: the whole sound as a spectrogram with its loudness under it, and a needle; whoever presses there winds to that place.
 Everything in it is made of Resonite's own components and a little ProtoFlux, so that it works for everybody, also while she sleeps. The playback is the same for all.
 
+The same panel without the sound of its own is an analyser of the room, see build() with room=True: a virtual ear in it hears whatever sounds around it, voices and music alike, and the bars and the wave are as large as the panel. It only draws; nothing is recorded, and every guest's own computer works out what they see.
+
 Learned from an analyser that a friend of ValkaTR made and gave away (CC0, thank you!): FFT_RealAnalyzer and bars driven by ProtoFlux. There 512 bars with 22 nodes each show the linear spectrum. Here the scale is logarithmic in both directions, four bars share their nodes, and each bar takes its value from the analyser whose lines are as wide as the bar: long windows for the low tones, short ones for the high, so no tone can fall between two bars."""
 import math, pathlib, struct, subprocess, time, zlib
 
@@ -12,6 +14,7 @@ import relief
 
 UIX, CORE, NODE = "FrooxEngine.UIX.", "FrooxEngine.FrooxEngine.ProtoFlux.CoreNodes.", "FrooxEngine.ProtoFlux.Runtimes.Execution.Nodes."
 SIGNS = pathlib.Path(__file__).resolve().parent / "signs"
+STATES = "play", "pause"  # the buttons whose colour tells whether it sounds
 ICONS = "play", "pause", "stop", "loop", "volume"
 SIZE, UNIT = (1000, 640), .0009  # of the canvas, and metres for one of its units
 WIDE, HIGH = SIZE[0] * UNIT, SIZE[1] * UNIT
@@ -20,6 +23,8 @@ BARS, WINDOWS = 160, (8192, 4096, 2048, 1024, 512, 256, 128)
 FLOOR = 72       # decibels from the bottom of the picture to a sine at full volume
 FULL = .27       # what FFT_RealAnalyzer gives for such a sine: a half, times the mean of the Hamming window
 LIVELY = 56      # the same for the bars: below that the analyser shows mostly what its own window does
+ROOM, TALLER = 10, 3  # in a room all is quieter than a file: decibels the bars stand higher there, and how many times the wave is magnified
+GREEN, RED, BLUE, GREY = "1f7a45", "8a2836", "2a3580", "3b3e4c"  # play, stop, what can be pressed, and what has been
 QUICK = 18.      # how fast the bars follow
 PICTURE, SHAPE = (1024, 200), 56  # the spectrogram, and the rows below it for the loudness
 COLOURS = np.array([(0, 9, 12, 34), (.3, 58, 26, 110), (.55, 176, 48, 110), (.78, 246, 140, 50), (1, 255, 246, 214)], float)
@@ -89,7 +94,7 @@ def lines():
     return out
 
 
-def parts(title, seconds, url, picture, icons, name, tag, at, turn, scale):
+def parts(title, seconds, url, picture, icons, name, tag, at, turn, scale, room=False):
     """(the plan for bulk_build, [(component, member, component, its member)]: wires between single fields, which it cannot lay)"""
     vec = lambda *a: dict(zip("xyzw", a))
     col = lambda hex_, a=1.: {"baseColor": {**{k: int(hex_[i:i + 2], 16) / 255 for k, i in zip("rgb", (0, 2, 4))}, "a": a}, "profile": "sRGB"}
@@ -118,77 +123,83 @@ def parts(title, seconds, url, picture, icons, name, tag, at, turn, scale):
 
     slots.append({"id": "top", "name": name, "tag": tag, "persistent": True, "position": vec(*at), "rotation": vec(*turn), "scale": vec(*scale), "components": [
         part("root", "ObjectRoot"), part("grab", "Grabbable", Scalable=True),
+        *([part("player", "AudioListener")] if room else [  # nobody's ear: it belongs to no output
         part("clip", "StaticAudioClip", URL=url), part("player", "AudioClipPlayer", Clip="@clip"),
         part("out", "AudioOutput", Source="@player", Volume=LOUD, MinDistance=1., MaxDistance=25., DistanceSpace="Global", DopplerLevel=0.),
-        part("tex", "StaticTexture2D", URL=picture, FilterMode="Bilinear", WrapModeU="Clamp", WrapModeV="Clamp", MipMaps=False, DirectLoad=True), *(part(f"tex_{k}", "StaticTexture2D", URL=icons[k]) for k in ICONS)]})
+        part("tex", "StaticTexture2D", URL=picture, FilterMode="Bilinear", WrapModeU="Clamp", WrapModeV="Clamp", MipMaps=False, DirectLoad=True), *(part(f"tex_{k}", "StaticTexture2D", URL=icons[k]) for k in ICONS)])]})
     slot("board", "Board", "top", part("board_q", "BoxMesh", Size=vec(WIDE + .024, HIGH + .024, .016)), part("board_m", "PBS_Metallic", AlbedoColor=col("2a3580"), EmissiveColor=col("0a0e24"), Smoothness=.6), part("board_r", "MeshRenderer", Mesh="@board_q"),
          part("board_c", "BoxCollider", Size=vec(WIDE + .024, HIGH + .024, .016)), pos=(0, 0, .012))
     slot("canvas", "Canvas", "top", part("canvas_c", UIX + "Canvas", Size=vec(*SIZE), StartingOffset=-480), size=(UNIT,) * 3)
     rect("back", "Background", "canvas", 0, 0, 1, 1, fill("back", "0c1130"))
 
     # above: what it is called, and ✕
-    text("name", 24, 586, 920, 630, "♪ " + title, 32, "ffb45a", "Left")
+    text("name", 24, 586, 920, 630, ("" if room else "♪ ") + title, 32, "ffb45a", "Left")
     area("shut", "Close", 940, 586, 988, 630, fill("shut", "b03a44"), part("shut_b", UIX + "Button"), part("shut_d", "ButtonDestroy", Target="@top"))
     rect("shut_s", "Text", "shut", .1, .05, .9, .95, part("shut_t", UIX + "Text", Content="✕", Color=col("fff2e0"), Size=30., HorizontalAlign="Center", VerticalAlign="Middle"))
 
     # what sounds just now: the bars, and the wave. Both are drawn again and again, so each is a piece of its own
-    area("live", "Spectrum", 24, 400, 724, 572, fill("live", "050818"), part("live_g", UIX + "GraphicChunkRoot"))
+    area("live", "Spectrum", *((24, 236, 976, 572) if room else (24, 400, 724, 572)), fill("live", "050818"), part("live_g", UIX + "GraphicChunkRoot"))
     for f, label in ((100, "100"), (1000, "1k"), (10000, "10k")):
         x = math.log(f / LOW) / math.log(HIGHEST / LOW)
         rect(f"grid{f}", label, "live", x - .0012, 0, x + .0012, 1, fill(f"grid{f}", "2a3580"))
-        rect(f"hz{f}", "Text", "live", x + .006, .84, x + .12, .99, part(f"hz{f}_t", UIX + "Text", Content=label, Color=col("7f8fd0"), Size=20., HorizontalAlign="Left", VerticalAlign="Middle"))
+        rect(f"hz{f}", "Text", "live", x + .006, .9 if room else .84, x + .12, .99, part(f"hz{f}_t", UIX + "Text", Content=label, Color=col("7f8fd0"), Size=20., HorizontalAlign="Left", VerticalAlign="Middle"))
     warm, cold = (255, 168, 64), (72, 196, 255)
     for b in range(BARS):
         t = b / (BARS - 1)
         rect(f"bar{b}", "Bar", "live", (b + .18) / BARS, 0, (b + .82) / BARS, .004, fill(f"bar{b}", "".join(f"{round(p + (q - p) * t):02x}" for p, q in zip(warm, cold))))
-    area("scope", "Oscilloscope", 740, 400, 976, 572, fill("scope", "050818"), part("scope_g", UIX + "GraphicChunkRoot"))
+    area("scope", "Oscilloscope", *((24, 16, 976, 220) if room else (740, 400, 976, 572)), fill("scope", "050818"), *([part("scope_k", UIX + "Mask", ShowMaskGraphic=True)] if room else []), part("scope_g", UIX + "GraphicChunkRoot"))
     rect("zero", "Zero", "scope", 0, .496, 1, .504, fill("zero", "2a3580"))
-    rect("wave", "Wave", "scope", .01, .04, .99, .96, part("wave_w", UIX + "RectMesh<FrooxEngine.AudioSourceWaveformMesh>"))
+    over = TALLER / 2 if room else .46
+    rect("wave", "Wave", "scope", .01, .5 - over, .99, .5 + over, part("wave_w", UIX + "RectMesh<FrooxEngine.AudioSourceWaveformMesh>"))
 
-    # the whole of it, where one can wind
-    area("track", "Track", 24, 104, 976, 386, part("track_x", UIX + "RawImage", Texture="@tex"), part("track_s", UIX + "Slider<float>"), part("track_p", "PlaybackPositionDriver", Source="@player", UseNormalizedPosition=True, WriteBack=True))
-    rect("needle", "Needle", "track", 0, .5, 0, .5, part("needle_g", UIX + "GraphicChunkRoot"))
-    slots[-1]["components"][0]["members"].update(OffsetMin=vec(-2, -141), OffsetMax=vec(2, 141))  # a slider puts its handle on a single point in the middle
-    rect("needle_l", "Line", "needle", 0, 0, 1, 1, fill("needle_l", "ffffff", .9))
-    wires += [("track_p", "Target", "track_s", "Value"), ("track_s", "HandleAnchorMinDrive", "needle_rt", "AnchorMin"), ("track_s", "HandleAnchorMaxDrive", "needle_rt", "AnchorMax")]
-
-    # below: the buttons
-    for n, (k, label, does) in enumerate((("play", "Play", "Resume"), ("pause", "Pause", "Pause"), ("stop", "Stop", "Stop"), ("loop", "Loop", None))):
-        x = 24 + n * 112
-        area(k, label, x, 16, x + 100, 88, fill(k, "2a3580"), part(k + "_b", UIX + "Button"), *([part(k + "_a", "ButtonPlaybackAction", Playback="@player", OnPress=does)] if does else ()))
-        if k == "loop":  # bright while it is on
-            rect("loop_on", "On", "loop", 0, 0, 1, 1, fill("loop_on", "d2641c"))
-        icon(k + "_s", k, k)
-    for i, x0, x1, align, form in (("time", 476, 580, "Right", "{0:0.0}"), ("whole", 592, 696, "Left", "/ {0:0.0}")):  # written by Resonite, so that both have the comma or the point its user is used to
-        text(i, x0, 16, x1, 88, "", 30, "cfd8ff", align)
-        slots[-1]["components"] += [part(i + "_v", "ValueField<float>", Value=float(seconds)), part(i + "_f", "ValueTextFormatDriver<float>", Format=form)]
-        wires += [(i + "_f", "Source", i + "_v", "Value"), (i + "_f", "Text", i + "_t", "Content")]
-    slots[-2]["components"].append(part("time_p", "PlaybackPositionDriver", Source="@player", UseNormalizedPosition=False))
-    wires.append(("time_p", "Target", "time_v", "Value"))
-    area("vol", "Volume icon", 700, 24, 756, 80)
-    icon("vol_s", "vol", "volume", .05)
-    area("slide", "Volume", 766, 16, 976, 88, fill("slide", "0c1130"), part("slide_s", UIX + "Slider<float>", Value=LOUD), part("slide_v", "ValueCopy<float>"))
-    rect("rail", "Rail", "slide", 0, .44, 1, .56, fill("rail", "2a3580"))
-    rect("full", "Level", "slide", 0, .5, LOUD, .5, fill("full", "ffb45a"))
-    slots[-1]["components"][0]["members"].update(OffsetMin=vec(0, -4.3), OffsetMax=vec(0, 4.3))
-    rect("knob", "Knob", "slide", LOUD, .5, LOUD, .5, fill("knob", "fff2e0"))
-    slots[-1]["components"][0]["members"].update(OffsetMin=vec(-7, -22), OffsetMax=vec(7, 22))
-    wires += [("slide_v", "Source", "slide_s", "Value"), ("slide_v", "Target", "out", "Volume"), ("slide_s", "HandleAnchorMinDrive", "knob_rt", "AnchorMin"), ("slide_s", "HandleAnchorMaxDrive", "knob_rt", "AnchorMax"), ("slide_s", "FillLineDrive", "full_rt", "AnchorMax")]
-
-    # the logic
     number = lambda i, v, kind="float": part(i, NODE + f"ValueInput<{kind}>", Value=v)
-    slot("loops", "Loop", "top", part("who_r", "FrooxEngine.ProtoFlux.GlobalReference<FrooxEngine.IPlayable>", Reference="@player"), part("who", CORE + "ElementSource<FrooxEngine.IPlayable>", Source="@who_r"),
-         part("press_r", "FrooxEngine.ProtoFlux.GlobalReference<FrooxEngine.IButton>", Reference="@loop_b"), part("press", NODE + "FrooxEngine.Interaction.ButtonEvents", Button="@press_r", Pressed="@turn"),
-         part("is", NODE + "FrooxEngine.Playback.IsLooped", Source="@who"), part("not", NODE + "Operators.NOT_Bool", A="@is"), part("turn", NODE + "FrooxEngine.Playback.SetLoop", Target="@who", Loop="@not"))
-    slot("lit", "Loop is on", "top", part("lit_d", CORE + "ValueFieldDrive<bool>", Value="@is"))
+    if not room:
+        # the whole of it, where one can wind
+        area("track", "Track", 24, 104, 976, 386, part("track_x", UIX + "RawImage", Texture="@tex"), part("track_s", UIX + "Slider<float>"), part("track_p", "PlaybackPositionDriver", Source="@player", UseNormalizedPosition=True, WriteBack=True))
+        rect("needle", "Needle", "track", 0, .5, 0, .5, part("needle_g", UIX + "GraphicChunkRoot"))
+        slots[-1]["components"][0]["members"].update(OffsetMin=vec(-2, -141), OffsetMax=vec(2, 141))  # a slider puts its handle on a single point in the middle
+        rect("needle_l", "Line", "needle", 0, 0, 1, 1, fill("needle_l", "ffffff", .9))
+        wires += [("track_p", "Target", "track_s", "Value"), ("track_s", "HandleAnchorMinDrive", "needle_rt", "AnchorMin"), ("track_s", "HandleAnchorMaxDrive", "needle_rt", "AnchorMax")]
 
+        # below: the buttons
+        for n, (k, label, does) in enumerate((("play", "Play", "Resume"), ("pause", "Pause", "Pause"), ("stop", "Stop", "Stop"), ("loop", "Loop", None))):
+            x = 24 + n * 112
+            area(k, label, x, 16, x + 100, 88, fill(k, {"play": GREEN, "stop": RED}.get(k, BLUE)), part(k + "_b", UIX + "Button"), *([part(k + "_a", "ButtonPlaybackAction", Playback="@player", OnPress=does)] if does else ()))
+            if k in STATES:  # grey while it has nothing to do
+                rect(k + "_off", "Nothing to do", k, 0, 0, 1, 1, fill(k + "_off", GREY))  # over the button, for its own colour belongs to Resonite, which lights it up under a hand
+                slot(k + "_is", label + " is grey", "top", part(k + "_d", CORE + "ValueFieldDrive<bool>", Value="@sounds" if k == "play" else "@silent"))
+            if k == "loop":  # bright while it is on
+                rect("loop_on", "On", "loop", 0, 0, 1, 1, fill("loop_on", "d2641c"))
+            icon(k + "_s", k, k)
+        for i, x0, x1, align, form in (("time", 476, 580, "Right", "{0:0.0}"), ("whole", 592, 696, "Left", "/ {0:0.0}")):  # written by Resonite, so that both have the comma or the point its user is used to
+            text(i, x0, 16, x1, 88, "", 30, "cfd8ff", align)
+            slots[-1]["components"] += [part(i + "_v", "ValueField<float>", Value=float(seconds)), part(i + "_f", "ValueTextFormatDriver<float>", Format=form)]
+            wires += [(i + "_f", "Source", i + "_v", "Value"), (i + "_f", "Text", i + "_t", "Content")]
+        slots[-2]["components"].append(part("time_p", "PlaybackPositionDriver", Source="@player", UseNormalizedPosition=False))
+        wires.append(("time_p", "Target", "time_v", "Value"))
+        area("vol", "Volume icon", 700, 24, 756, 80)
+        icon("vol_s", "vol", "volume", .05)
+        area("slide", "Volume", 766, 16, 976, 88, fill("slide", "0c1130"), part("slide_s", UIX + "Slider<float>", Value=LOUD), part("slide_v", "ValueCopy<float>"))
+        rect("rail", "Rail", "slide", 0, .44, 1, .56, fill("rail", "2a3580"))
+        rect("full", "Level", "slide", 0, .5, LOUD, .5, fill("full", "ffb45a"))
+        slots[-1]["components"][0]["members"].update(OffsetMin=vec(0, -4.3), OffsetMax=vec(0, 4.3))
+        rect("knob", "Knob", "slide", LOUD, .5, LOUD, .5, fill("knob", "fff2e0"))
+        slots[-1]["components"][0]["members"].update(OffsetMin=vec(-7, -22), OffsetMax=vec(7, 22))
+        wires += [("slide_v", "Source", "slide_s", "Value"), ("slide_v", "Target", "out", "Volume"), ("slide_s", "HandleAnchorMinDrive", "knob_rt", "AnchorMin"), ("slide_s", "HandleAnchorMaxDrive", "knob_rt", "AnchorMax"), ("slide_s", "FillLineDrive", "full_rt", "AnchorMax")]
+
+        slot("loops", "Loop", "top", part("who_r", "FrooxEngine.ProtoFlux.GlobalReference<FrooxEngine.IPlayable>", Reference="@player"), part("who", CORE + "ElementSource<FrooxEngine.IPlayable>", Source="@who_r"),
+             part("press_r", "FrooxEngine.ProtoFlux.GlobalReference<FrooxEngine.IButton>", Reference="@loop_b"), part("press", NODE + "FrooxEngine.Interaction.ButtonEvents", Button="@press_r", Pressed="@turn"),
+             part("sounds", NODE + "FrooxEngine.Playback.IsPlaying", Source="@who"), part("silent", NODE + "Operators.NOT_Bool", A="@sounds"), part("is", NODE + "FrooxEngine.Playback.IsLooped", Source="@who"), part("not", NODE + "Operators.NOT_Bool", A="@is"), part("turn", NODE + "FrooxEngine.Playback.SetLoop", Target="@who", Loop="@not"))
+        slot("lit", "Loop is on", "top", part("lit_d", CORE + "ValueFieldDrive<bool>", Value="@is"))
+
+    # the bars
     ears = [part(f"fft{n}", "FFT_RealAnalyzer", Source="@player", WindowSize=f"FFT_{n}", WindowFilter="Hamming", BufferMode="Rolling", OutputFormat="Magnitude", OutputLength="Half", NormalizeOutput=True) for n in WINDOWS]
     for n in WINDOWS:
         ears += [part(f"list{n}_r", "FrooxEngine.ProtoFlux.GlobalReference<RawArray<float>>"), part(f"list{n}", CORE + "ElementSource<RawArray<float>>", Source=f"@list{n}_r")]
         wires.append((f"list{n}_r", "Reference", f"fft{n}", "FFT"))
     k = 20 / LIVELY
     four = lambda v: vec(v, v, v, v)
-    slot("ears", "Analysers", "top", *ears, number("by", four(k), "float4"), number("up", four(1 - k * math.log10(FULL)), "float4"), number("quick", QUICK))
+    slot("ears", "Analysers", "top", *ears, number("by", four(k), "float4"), number("up", four(1 - k * math.log10(FULL) + room * ROOM / LIVELY), "float4"), number("quick", QUICK))
     those = lines()
     for g in range(0, BARS, 4):
         c = []
@@ -211,11 +222,11 @@ def parts(title, seconds, url, picture, icons, name, tag, at, turn, scale):
     return {"slots": slots}, wires
 
 
-def build(w, title, seconds, url, picture, icons, name, tag, at, turn, scale=(1, 1, 1)):
-    """Puts it into the world. Returns the ids of its parts."""
-    plan, wires = parts(title, seconds, url, picture, icons, name, tag, at, turn, scale)
+def build(w, title, seconds, url, picture, icons, name, tag, at, turn, scale=(1, 1, 1), room=False):
+    """Puts it into the world. Returns the ids of its parts. room: the analyser, which needs no sound, picture or icons."""
+    plan, wires = parts(title, seconds, url, picture, icons, name, tag, at, turn, scale, room)
     kit = relief.Kit(w)
-    kit.dress(plan["slots"], {"back_i": relief.PANEL, **dict.fromkeys(("live_i", "scope_i", "slide_i"), relief.SUNK), **dict.fromkeys(("loop_on_i", "knob_i"), relief.PLAIN)})
+    kit.dress(plan["slots"], {"back_i": relief.PANEL, **dict.fromkeys(("live_i", "scope_i", "slide_i"), relief.SUNK), **dict.fromkeys(("loop_on_i", "knob_i"), relief.PLAIN), **{k + "_off_i": relief.RAISED for k in STATES}})
     q = next(c for s in plan["slots"] for c in s["components"] if c["id"] == "board_q")
     q["type"], q["members"] = kit.board(WIDE + .024, HIGH + .024, .016, .034, .006)
     first, *more = pieces(plan["slots"])
@@ -231,6 +242,7 @@ def build(w, title, seconds, url, picture, icons, name, tag, at, turn, scale=(1,
         for slots in (first, *more):
             put_up(slots)
         drives = [(f"d{b}", f"drive{b}", f"bar{b}_rt", "AnchorMax") for b in range(BARS)]
+        shown = [] if room else [("lit", "loop_on"), *((k + "_is", k + "_off") for k in STATES)]  # what comes and goes
         # the wires go from field to field, and those have names of their own, which have to be asked for
         want = list(dict.fromkeys([c for _, _, c, _ in [*wires, *drives]]))
         batch = lambda ops: [x["result"] for x in checked(w.call("run_batch", ops=ops))]
@@ -238,13 +250,13 @@ def build(w, title, seconds, url, picture, icons, name, tag, at, turn, scale=(1,
         field = {c: m["members"] for c, m in zip(want, got)}
         proxy = lambda s: next((c["id"] for c in s["components"] if "Proxy" in c["type"]), None)
         for _ in range(40):  # Resonite adds the proxies of the drives a moment later
-            homes = batch([{"tool": "get_slot", "args": {"id": ids[s], "depth": 0}} for s in [*[d[1] for d in drives], "lit"]])
+            homes = batch([{"tool": "get_slot", "args": {"id": ids[s], "depth": 0}} for s in [*(d[1] for d in drives), *(s for s, _ in shown)]])
             if all(map(proxy, homes)):
                 break
             time.sleep(.05)
-        active = w.call("reflect_get", target=ids["loop_on"], path="ActiveSelf_Field")["value"]["$ref"]
+        active = [w.call("reflect_get", target=ids[x], path="ActiveSelf_Field")["value"]["$ref"] for _, x in shown]
         put = lambda c, **m: {"tool": "update_component", "args": {"id": c, "members": m}}
-        batch([*(put(ids[a], **{m: {"$ref": field[b][n]["id"]}}) for a, m, b, n in wires), *(put(proxy(h), Drive={"$ref": field[c][m]["id"]}) for h, (_, _, c, m) in zip(homes, drives)), put(proxy(homes[BARS]), Drive={"$ref": active}),
+        batch([*(put(ids[a], **{m: {"$ref": field[b][n]["id"]}}) for a, m, b, n in wires), *(put(proxy(h), Drive={"$ref": field[c][m]["id"]}) for h, (_, _, c, m) in zip(homes, drives)), *(put(proxy(h), Drive={"$ref": a}) for h, a in zip(homes[BARS:], active)),
                {"tool": "edit_list", "args": {"id": ids["board_r"], "member": "Materials", "values": [{"$ref": ids["board_m"]}], "undoable": False}}])
         batch([{"tool": "reflect_set", "args": {"target": ids["wave_w"], "path": f"Mesh.{path}", "value": v}} for path, v in (  # a thing within a component
             ("Source.Target", {"$ref": ids["player"]}), ("Width.Value", 3.), ("Points.Value", 400), ("HistoryLength.Value", .02), ("Color.Value", {"baseColor": {"r": .35, "g": .85, "b": 1, "a": 1}, "profile": "sRGB"}))])

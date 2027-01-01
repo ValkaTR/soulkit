@@ -37,6 +37,13 @@ assert all(a in comps and b in comps for a, _, b, _ in wires) and all((P.SIGNS /
 assert [comps[k]["members"]["OnPress"] for k in ("play_a", "pause_a", "stop_a")] == ["Resume", "Pause", "Stop"] and len(names) < 2600, len(names)
 
 
+comps_ = comps; plan, wires = P.parts("Всё вокруг", 0, "", "", {}, "Soul Analyser", "room", [0, 0, 0], [0, 0, 0, 1], (1, 1, 1), True)  # the analyser of the room: an ear in place of the player, nothing to press but ✕
+comps = {c["id"]: c for s in plan["slots"] for c in s["components"]}; names = [s["id"] for s in plan["slots"]] + list(comps); assert len(names) == len(set(names))
+missing = {r for s in plan["slots"] for r in refs({"p": s.get("parent", ""), "c": s["components"]})} - set(names); assert not missing, missing
+assert all(a in comps and b in comps for a, _, b, _ in wires) and comps["player"]["type"] == "AudioListener" and not {"out", "clip", "play_b", "track"} & set(names) and "shut_b" in comps and sum(n.startswith("bar") and n.endswith("_i") for n in names) == P.BARS
+plan, wires = P.parts("Ля", 2.5, "u", "p", {k: k for k in P.ICONS}, "Soul Player", "made:x", [0, 0, 0], [0, 0, 0, 1], (1, 1, 1))
+assert comps_["play_d"]["members"]["Value"] == "@sounds" and comps_["pause_d"]["members"]["Value"] == "@silent", "the button that has nothing to do is grey"
+
 parts_ = P.pieces(plan["slots"]); assert len(parts_) > 1 and sum(parts_, []) == plan["slots"] and all(sum(1 + len(s["components"]) for s in x) < 2000 for x in parts_); there = set()
 for x in parts_: there |= {s["id"] for s in x} | {c["id"] for s in x for c in s["components"]}; assert not {r for s in x for r in refs({"p": s.get("parent", ""), "c": s["components"]})} - there, "nothing refers to what comes later"
 
@@ -67,7 +74,7 @@ def until(what):
     assert what()
 
 
-def hung(w, title, seconds, url, picture, icons, name, tag, at, turn, scale):
+def hung(w, title, seconds, url, picture, icons, name, tag, at, turn, scale, room=False):
     w.n += 1; i = f"S{w.n}"; w.slots[i] = {"id": i, "name": name, "tag": tag}; w.at[i] = tuple(at)
     return {"top": i, "clip": "c" + i, "player": "p" + i}
 
@@ -98,17 +105,32 @@ for S in (showing, E.showing):
         G.away(players=True); assert not w.slots and not G.players
         P.build = lambda *a: 1 / 0; G.sing(made(6)); until(lambda: len(shells) == 2); until(lambda: not w.slots); P.build = hung  # then as before there were players
     assert "плеер не вышел" in out.getvalue() or "ZeroDivisionError" in out.getvalue()
+    # the analyser of the room: asked for, it hangs there; asked for again, it comes back; it makes room for players, and they for it
+    w = World(); G = S.Gallery(w, ("side", True), lambda: I); who = types.SimpleNamespace(host=True, uid=None)
+    yes, no, close, all_ = (("Загрузи свой анализатор, пожалуйста.", "покажи анализатор", "анализатор покажи", "можешь включить анализатор?", "хочу осциллограф"), ("что такое анализатор спектра?", "анализатор сломался", "покажи кота"), "убери анализатор", "убери это") if S is showing else (
+        ("Load your analyser, please.", "show me the analyzer", "can you open the oscilloscope?"), ("what is a spectrum analyser?", "show me the cat"), "close the analyser", "take it away")
+    for t in yes: assert G.asked(t, who)[0] == "analyser", t
+    for t in no: assert G.asked(t, who) is None, t
+    with contextlib.redirect_stdout(io.StringIO()):
+        G.watch(); until(lambda: G.meter); first = G.meter["id"]; assert w.slots[first]["tag"] == "room" and G.names()[3] == w.slots[first]["name"] and G.ids() == [] and G.note("x", who)
+        G.sing(made(0)); until(lambda: G.players and w.on); assert {p["level"] for p in G.beside()} == {0, 1} and G.asked(close, who)[:2] == ("away", ["meter"])
+        for n in (1, 2): G.sing(made(n)); until(lambda: w.on == {G.players[-1]["player"]} and G.players[-1]["file"] == f"{n}.wav")
+        assert first in w.slots and len(G.players) == 2 and len(w.slots) == 3
+        G.watch(); until(lambda: G.meter and G.meter["id"] != first); assert first not in w.slots and len(w.slots) == 3
+        G.clear(); assert G.meter, "it stays while she sleeps, like her own sounds"; G.away(players=True); assert G.asked(all_, who)[1] == ["meter"]; G.away(meter=True); assert not w.slots and not G.meter
+    left = lambda i, t: {"id": i, "name": G.names()[3], "tag": "room", "components": [{"id": t, "type": "DestroyOnUserLeave"}]}
+    w = World([left("a", "t1"), left("b", "t2")]); w.tied = {"t1": {"$ref": "u"}}; G = S.Gallery(w, ("side", True), lambda: I); assert set(w.slots) == {"a", "b"} and G.meter["id"] == "a"
     # what she finds when she wakes: her own player goes on, one from somebody's inventory is left alone, the rest is cleared away
-    _, sound, name = G.names()
+    _, sound, name, _ = G.names()
     of = lambda i, tag, *c: {"id": i, "name": name, "tag": tag, "components": [{"id": "p" + i, "type": "AudioClipPlayer"}, *c]}
     w = World([of("mine", "made:0.wav", {"id": "t1", "type": "DestroyOnUserLeave"}), of("kept", "made:1.wav", {"id": "t2", "type": "DestroyOnUserLeave"}), of("given", "a.ogg", {"id": "t3", "type": "DestroyOnUserLeave"}), {"id": "shell", "name": sound}, {"id": "cup", "name": "Cup"}])
     w.tied = {"t1": {"$ref": "u"}, "t3": {"$ref": "u"}}
     G = S.Gallery(w, ("side", True), lambda: I); assert set(w.slots) == {"mine", "kept", "cup"} and [p["id"] for p in G.players] == ["mine"]
     G.aside(); assert "mine" not in w.at
 
-for t in ("покажи анализатор", "дай позалипать на волны", "хочу поглазеть на столбики", "покажи волны на осциллографе"): assert soundlab.wanted(t), t
-for t in ("волнуюсь перед экзаменом", "покажи кота", "на море были волны"): assert not soundlab.wanted(t), t
-assert E.soundlab.wanted("show me the analyser") and E.soundlab.wanted("let me stare at the waves") and not E.soundlab.wanted("show me the cat")
+for t in ("дай позалипать на волны", "хочу поглазеть на столбики", "покажи волны на осциллографе"): assert soundlab.wanted(t), t
+for t in ("покажи анализатор", "загрузи свой анализатор", "волнуюсь перед экзаменом", "покажи кота", "на море были волны"): assert not soundlab.wanted(t), t
+assert not E.soundlab.wanted("show me the analyser") and E.soundlab.wanted("let me stare at the waves") and not E.soundlab.wanted("show me the cat")
 for t in ("покажи как звучит ШИМ модуляция", "как звучит АМ?", "покажи мне, как звучит пила"): assert soundlab.wanted(t) and soundlab.heard(t), t
 assert not soundlab.heard("нарисуй график, как звучит ШИМ") and not soundlab.heard("построй ШИМ") and E.soundlab.heard("show me how PWM modulation sounds") and not E.soundlab.heard("plot how PWM sounds")
 # the modulations: the signal can be heard in them, and a slow one pushes nothing

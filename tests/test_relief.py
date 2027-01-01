@@ -10,7 +10,7 @@ assert np.allclose(p.max(0), (465, 200, 22)) and np.allclose(p.min(0), (-465, -2
 a, b, c = (p[f[:, k]] for k in range(3)); out = np.cross(b - a, c - a)
 assert (out * n[f].sum(1)).sum(1).min() >= 0 and (out * (a + b + c)).sum(1).min() > -1e-6, "it looks outwards"
 one = np.unique(p.round(4), axis=0, return_inverse=True)[1].ravel(); sides = collections.Counter((int(one[t[i]]), int(one[t[(i + 1) % 3]])) for t in f for i in range(3)); assert all(sides[y, x] == 1 == m for (x, y), m in sides.items()), "closed"
-volume = (a * np.cross(b, c)).sum() / 6; assert .97 < volume / (930 * 400 * 44) < 1
+volume = (a * np.cross(b, c)).sum() / 6; assert .96 < volume / (930 * 400 * 44) < 1
 data = relief.meshx(p, n, f); assert data.startswith(b"\x05MeshX\x08\0\0\0\x01\0\0\0") and len(data) < 30000 and data.endswith(f.astype("<i4").tobytes())
 
 with tempfile.TemporaryDirectory() as d:

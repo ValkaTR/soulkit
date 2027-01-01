@@ -234,7 +234,7 @@ There is a Russian Шорох (`characters/shoroh_ru`) and an English one (`char
 | `hologram.py`, `holo_paint.py` | her plots and boards as holograms that unfold and draw themselves |
 | `scroll.py` | a long answer glides along with her voice, and people can scroll it |
 | `showing.py` | hangs pictures from her album beside her and plays sounds she remembers, for everybody |
-| `relief.py` | raised buttons, sunken windows, and corners turned in a few flat facets, for all panels; draws its three pictures itself |
+| `relief.py` | raised buttons, sunken windows, and corners cut off flat, for all panels; draws its three pictures itself |
 | `player.py` | the player for a sound: buttons, the bars of a spectrum, an oscilloscope, and the whole sound as a picture |
 | `soundlab.py`, `synth.py`, `soundpic.py`, `squeak.py` | her sound workshop: waves, noises, SSTV, pictures in the spectrum, and the tongue of the AIs |
 | `musicbox.py` | plays her melodies in the world when asked, and lets her unwrap new ones marked `"gift"` |
@@ -387,7 +387,9 @@ When she wakes up, those that are missing are made, so you can open them before 
 ## Her sound workshop
 
 - Each sound has a **player** (`player.py`). Buttons: play, pause, stop, repeat, and a slider for the volume. The large picture is the whole sound as a spectrogram, 50 Hz to 20 kHz, with its loudness below; press in it to go on from there. Above are the bars of the spectrum and the wave of this very moment. Everybody hears the same place of it. The recording stays when it is over: take the panel, hang it somewhere, keep a copy in your inventory, or close it with ✕. Up to three hang beside her, and a fourth takes the place of the oldest; what you have carried away stays. They also stay while she sleeps, until she leaves the world.
-- «Покажи анализатор», «дай позалипать на волны»: she makes something that is beautiful to watch and plays it round and round.
+- «Загрузи анализатор», «покажи осциллограф», "show me the analyser": an **analyser of the room** hangs beside her. A virtual ear in it (`AudioListener`) hears whatever sounds around it, music, voices and her own, and it shows 160 bars from 50 Hz to 20 kHz and the wave of the last 20 ms. It plays nothing and records nothing; each guest's own computer draws it. Take it and put it next to the thing you are curious about: it hears best what is near. «Убери анализатор» or ✕ closes it; asked for again, it comes back to her side.
+- «Дай позалипать на волны»: she makes something that is beautiful to watch and plays it round and round.
+- On a player, ▶ is green and turns grey while it plays; the pause button is grey while there is nothing to pause.
 - «Покажи, как звучит ШИМ модуляция»: «покажи» means the ears here. PWM, AM and FM with any carrier and signal.
 - The idea comes from an analyser that a friend of ValkaTR built and gave away under CC0. Thank you!
 - «Сделай синус 440 Гц», «сначала белый шум, потом меандр, потом синус», «придумай дикий звук», "make a wild sound". Her mind fills in a form (`soundlab.py`), a list of parts, one after another or on top of each other; `synth.py` makes them with NumPy: sine, square, triangle, saw, glides, white, pink and brown noise, bell, siren, laser, Geiger clicks, melodies, Morse, telephone keys. It plays once she has finished speaking; «хватит» ends it. At most three minutes.

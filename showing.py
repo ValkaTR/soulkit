@@ -32,6 +32,8 @@ AWAY = re.compile(rf"\b(?:убери|убирай|уберёшь|уберешь|
 PLAY = re.compile(r"\b(?:включи|включить|включишь|поставь|поставить|проиграй|сыграй|заведи|прокрути|послушать)\b", re.I)
 NOISE = re.compile(rf"\b(?:{SOUND})", re.I)
 REMOVE = re.compile(rf"\b(?:убери|убирай|уберёшь|уберешь|спрячь|унеси|закрой)\b.{{0,40}}\b(?:{SOUND}|пле[ей]?ер|проигрывател|анализатор|осциллограф)", re.I)
+METER = re.compile(r"\b(?:анализатор|осциллограф|эквалайзер|визуализатор)", re.I)
+WATCH = re.compile(r"\b(?:покаж\w*|показать|загруз\w*|включи\w*|запусти\w*|достань|достать|открой|открыть|дай|поставь|повесь|вызови|верни|принеси|сделай|создай|хочу|хочется|нужен|поглазе\w*|посмотре\w*|позалипа\w*|залипа\w*)\b.{0,40}\b(?:анализатор|осциллограф|эквалайзер|визуализатор)|\b(?:анализатор|осциллограф|эквалайзер|визуализатор)\w*\b.{0,30}\b(?:покаж\w*|показать|загруз\w*|включи\w*|запусти\w*|достань|открой|дай|поставь|повесь|вызови|верни|принеси)\b", re.I)  # the analyser of the room, see player.py
 QUIET = re.compile(rf"\b(?:хватит|стоп|выключи|останови|прекрати|тише)\b(?:.{{0,25}}\b(?:{SOUND}|играть)|\W*$)", re.I)
 ASKING = people.stems("покажи покажешь покажете показать повесь достань можешь сможешь могла включи включить включишь поставь поставить проиграй сыграй заведи прокрути послушать давай снимок снимки снимка снимков фото фотка фотку фотки фотографию фотография фотографии картинка картинку картинки "
                        "рисунок рисунки альбом альбома альбоме селфи скриншот звук звуки запись записи трек аудио песня песню песенку музыка музыку музыки радио последний последнюю последние любимый любимую любимые новый новую старый пару несколько следующий другой другую нам всем мемы мемов мемчик")
@@ -152,18 +154,18 @@ class Gallery:
     def __init__(self, w, place, isk, after=lambda: None, bubble=lambda: False, holo=None):
         """holo: a hologram.Hologram, for plots and boards made of light. bubble(): whether her speech bubble is seen, for a plot must not cover it. place: the slot she shows things beside, its forward side away from the viewer; high: whether that slot lies on the ground. isk(): her present self. after(): waits until she has finished speaking."""
         self.w, (self.place, self.high), self.isk, self.after, self.bubble, self.holo = w, place, isk, after, bubble, holo
-        self.lock, self.pieces, self.plots, self.players, self.sound, self.turn, self.urls = threading.RLock(), [], [], [], None, 0, {}
+        self.lock, self.pieces, self.plots, self.players, self.meter, self.sound, self.turn, self.urls = threading.RLock(), [], [], [], None, None, 0, {}  # meter: the analyser of the room, like a player
         # pieces: [{"id", "file", "title", "home", "place"}]; sound: the same for the one that plays, with "until"; plots: [{"id", "title", "home", "at", "high", "wide", "kind", "side"}], at: where it was hung, high and wide: in metres; turn: grows with each wish for a sound or for silence; players: [{"id", "player", "title", "home", "file", "made", "at", "side", "level"}], "player": its AudioClipPlayer, level: how high it hangs
         self.sweep()
 
     def names(self):
-        return f"{character.me.stem} Picture", f"{character.me.stem} Sound", f"{character.me.stem} Player"
+        return f"{character.me.stem} Picture", f"{character.me.stem} Sound", f"{character.me.stem} Player", f"{character.me.stem} Analyser"
 
     def sweep(self):
         """What is left from a time when she broke off."""
         try:
             for s in self.w.call("ls", id="Root")["children"]:
-                if s["name"] in self.names() and not (s["name"] == self.names()[2] and self.stays(s)):
+                if s["name"] in self.names() and not (s["name"] in self.names()[2:] and self.stays(s)):
                     self.w.call("destroy", id=s["id"], undoable=False)
         except Exception as e:
             trouble("показ, уборка:", e)
@@ -173,6 +175,11 @@ class Gallery:
         comps = self.w.call("get_slot", id=s["id"], depth=0).get("components", ())
         tie = next((c for c in comps if c["type"] == "DestroyOnUserLeave"), None)
         if not tie or not ((self.w.call("get_component", id=tie["id"]).get("members", {}).get("TargetUser") or {}).get("target")):
+            return True
+        if s["name"] == self.names()[3]:
+            if self.meter:
+                return False
+            self.meter = {"id": s["id"], "home": None, "at": None, "side": 1, "level": 0}
             return True
         if not (s.get("tag") or "").startswith(MADE):
             return False
@@ -230,6 +237,10 @@ class Gallery:
         own = self.isk().mind == "ollama"  # what is in her album stays with her own mind
         hint = lambda es: "; ".join(f"«{e.get('title') or e['at']}»" + (f" ({e['view'][:200]})" if e.get("view") else "") for e in es) if own else "снимок из альбома"
         self.look()
+        if self.meter and (METER.search(text) and REMOVE.search(text) or AWAY.search(text) and not (self.pieces or self.plots or self.players)):
+            return "away", ["meter"], "Тебя просят убрать анализатор. Он исчезнет сам сразу после твоего ответа, скажи об этом коротко.\n"
+        if WATCH.search(text):
+            return "analyser", [], "Тебя просят показать анализатор. Он появится рядом с тобой сам сразу после твоего ответа: столбики спектра и волна, по которым видно всё, что звучит вокруг: голоса, музыку, твою речь. Звук он не играет и ничего не записывает. Инструмент для этого не нужен. Скажи об этом одно-два коротких предложения.\n"
         if self.players and (REMOVE.search(text) or AWAY.search(text) and not self.pieces and not self.plots):
             return "away", ["players"], "Тебя просят убрать плеер со звуком. Он исчезнет сам сразу после твоего ответа, скажи об этом коротко.\n"
         if AWAY.search(text) and (self.plots and (PLOT.search(text) or not self.pieces)):
@@ -280,6 +291,8 @@ class Gallery:
             out += "Сейчас рядом с тобой висят твои графики: " + ", ".join(f"«{t}»" for t in here) + ". Изменить последний можно инструментом plot с change=true, а сам он не меняется.\n"
         if here := [p["title"] for p in self.players if p["home"] == home]:
             out += "Рядом с тобой висят плееры со звуками: " + ", ".join(f"«{t}»" for t in here) + ". Люди сами включают их, ставят на паузу и перематывают; сверху на них видны столбики спектра и волна.\n"
+        if self.meter and self.meter["home"] in (home, None):
+            out += "Рядом с тобой висит анализатор: столбики и волна, по которым люди видят всё, что звучит вокруг. Он только рисует для людей. Тебе самой не видно, что на нём сейчас, так и скажи, если спросят, и не придумывай.\n"
         if self.isk().mind != "ollama":
             return out
         if here := [p["title"] for p in self.pieces if p["home"] == home]:
@@ -317,6 +330,8 @@ class Gallery:
             self.pieces, self.plots, self.players = [p for p in self.pieces if there(p)], [p for p in self.plots if there(p)], [p for p in self.players if there(p)]
             if self.sound and not there(self.sound):
                 self.sound = None
+            if self.meter and not there(self.meter):
+                self.meter = None
 
     def exists(self, slot):
         try:
@@ -368,16 +383,18 @@ class Gallery:
             self.pieces, self.plots, self.players = [p for p in self.pieces if p is not piece], [p for p in self.plots if p is not piece], [p for p in self.players if p is not piece]
             if self.sound is piece:
                 self.sound = None
+            if self.meter is piece:
+                self.meter = None
         try:
             self.w.call("destroy", id=piece["id"], undoable=False)
         except Exception:  # somebody has closed it
             pass
 
-    def away(self, plots=False, players=False):
-        """Take down the pictures, or the plots, or the players."""
+    def away(self, plots=False, players=False, meter=False):
+        """Take down the pictures, or the plots, or the players, or the analyser."""
         if players:
             self.turn += 1
-        for p in list(self.players if players else self.plots if plots else self.pieces):
+        for p in list([self.meter] * bool(self.meter) if meter else self.players if players else self.plots if plots else self.pieces):
             self.drop(p)
 
     def hush(self):
@@ -468,7 +485,7 @@ class Gallery:
                     at, turned = self.easel(p["high"], p["wide"], p["side"])
                     self.w.call("update_slot", id=p["id"], position=dict(zip("xyz", at)), rotation=dict(zip("xyzw", turned)))
                     p["at"] = at
-                for p in [p for p in self.players if not self.carried(p)[1]]:
+                for p in self.beside():
                     at, turned = self.shelf(p["side"], p["level"])
                     self.w.call("update_slot", id=p["id"], position=dict(zip("xyz", at)), rotation=dict(zip("xyzw", turned)))
                     p["at"] = at
@@ -491,7 +508,7 @@ class Gallery:
                 large = min(LARGE, TALL / h)
                 kind, scale = pathlib.Path(file).parent.name, (large,) * 3  # "boards" or "plots"
                 old = next((p for p in reversed(self.plots) if p["kind"] == kind), None)
-                side = -1 if any(p["side"] == 1 and p is not old and not self.carried(p)[1] for p in [*self.plots, *self.players]) else 1
+                side = -1 if any(p["side"] == 1 and p is not old and not self.carried(p)[1] for p in [*self.plots, *self.players, *[self.meter] * bool(self.meter)]) else 1
                 t, moved = self.carried(old) if old else (None, False)
                 if old and not moved:
                     side = old["side"]
@@ -584,6 +601,37 @@ class Gallery:
         out = LOUDER * player.WIDE * (1.5 if level == 2 else .5) + (.1 if level == 2 else 0)
         return self.spot((x + out * math.cos(math.radians(turn))) * side, y + (level == 1) * (player.HIGH * LOUDER + .08), z - out * math.sin(math.radians(turn)), turn * side)
 
+    def beside(self):
+        """The players and the analyser that hang where they were hung."""
+        return [p for p in [*self.players, *[self.meter] * bool(self.meter)] if not self.carried(p)[1]]
+
+    def free(self, here):
+        """(side, level) for one more."""
+        side = here[0]["side"] if here else -1 if any(p["side"] == 1 and not self.carried(p)[1] for p in self.plots) else 1
+        return side, next(n for n in range(PLAYERS) if n not in {p["level"] for p in here})
+
+    def watch(self):
+        """The analyser of the room, beside her. It hears by itself and stays until somebody closes it; asked for again, it comes back to her side."""
+        threading.Thread(target=self._watch, args=(self.isk().home,), daemon=True).start()
+
+    def _watch(self, home):
+        try:
+            with self.lock:
+                self.look()
+                if self.meter:
+                    self.drop(self.meter)
+                here = self.beside()
+                while len(here) >= PLAYERS:
+                    self.drop(here.pop(0))
+                side, level = self.free(here)
+                at, turned = self.shelf(side, level)
+                ids = player.build(self.w, "Анализатор: всё, что звучит вокруг", 0, "", "", {}, self.names()[3], "room", at, turned, (LOUDER,) * 3, room=True)
+                self.meter = {"id": ids["top"], "home": home, "at": at, "side": side, "level": level}
+                avatar.tie(self.w, ids["top"])
+            print("показывает анализатор", flush=True)
+        except Exception as x:
+            trouble("анализатор не вышел:", x, 400)
+
     def panel(self, file, url, e, title, home):
         """A player for this sound beside her, or the one that is there already. Returns its entry."""
         tag = (MADE if e.get("made") else "") + e["file"]
@@ -594,13 +642,13 @@ class Gallery:
             player.png(player.drawn(x), pathlib.Path(d) / "sound.png")
             picture = self.w.call("import_file", world=None, path=str(pathlib.Path(d) / "sound.png"))["url"]
         icons = {k: self.urls.get(k) or self.urls.setdefault(k, self.w.call("import_file", world=None, path=str(player.SIGNS / f"{k}.png"))["url"]) for k in player.ICONS}
-        here = [p for p in self.players if not self.carried(p)[1]]
+        here = self.beside()
         while len(here) >= PLAYERS:
-            self.drop(here.pop(0))
+            self.drop(oldest := next(p for p in here if p is not self.meter))
+            here.remove(oldest)
         while len(self.players) >= CARRIED:
             self.drop(self.players[0])
-        side = here[0]["side"] if here else -1 if any(p["side"] == 1 and not self.carried(p)[1] for p in self.plots) else 1
-        level = next(n for n in range(PLAYERS) if n not in {p["level"] for p in here})
+        side, level = self.free(here)
         at, turned = self.shelf(side, level)
         ids = player.build(self.w, title, len(x) / player.RATE, url, picture, icons, self.names()[2], tag, at, turned, (LOUDER,) * 3)
         avatar.tie(self.w, ids["top"])
