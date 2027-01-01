@@ -10,7 +10,7 @@
 
 Why it is the way it is: [The Mouse Manifesto](MANIFEST.md).
 
-<img src="docs/shoroh.jpg" width="800" alt="Шорох from the front, from behind, and the face: an autumn-coloured big-eared creature with glowing ear tips and tail">
+<img src="docs/shorohai_en.jpg" width="800" alt="ShorohAI in Resonite between two panels: on the left you write and press buttons, on the right you read the answer">
 
 With it comes **ShorohAI, Шорох** (Russian for "a rustle"): a small big-eared creature, a [hobkin](characters/shoroh_ru/body/README.md), curious, playful and a little cheeky, an inventor and a nerd in the best sense. Шорох speaks Russian and English and can be **she or he**, as you like: type `/he` or `/she` while Шорох is awake, and the voice, the words and the soul change within seconds.
 
