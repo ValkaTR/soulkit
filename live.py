@@ -7,14 +7,14 @@ Without Resonite (with the McpLink mod), or with --console, she lives in the ter
 She can only chat: nothing said to her is ever run as a command.
 """
 import argparse, contextlib, datetime, json, math, os, pathlib, queue, random, re, signal, subprocess, sys, threading, time, traceback, types, urllib.error, urllib.request
-import afk, album, around, avatar, bedside, blank, board, body, calculator, care, caretaker, character, chat, circle, compass, console, contact, crowd, epic, errand, eyes, facts, flash, font, forget, formula, friends, gaze, gear, grim, growth, hands, hologram, homeworld, keeper, letters, level, lids, listen, master, messenger, metrics, mind, mini, models, mouth, musicbox, names, orders, outfit, pages, places, rights, roam, service, papers, people, plate, plot, power, reminders, renew, settings, showing, slips, soundlab, steps, sulk, teacher, teleport, things, together, tongue, trail, translator, turntable, wakes, wiki, junk, presence
+import afk, notebook, album, around, avatar, bedside, blank, board, body, calculator, care, caretaker, character, chat, circle, compass, console, contact, crowd, epic, errand, eyes, facts, flash, font, forget, formula, friends, gaze, gear, grim, growth, hands, hologram, homeworld, keeper, letters, level, lids, listen, master, messenger, metrics, mind, mini, models, mouth, musicbox, names, orders, outfit, pages, places, rights, roam, service, papers, people, plate, plot, power, reminders, renew, settings, showing, slips, soundlab, steps, sulk, teacher, teleport, things, together, tongue, trail, translator, turntable, wakes, wiki, junk, presence
 from trouble import trouble
 
 HERE = pathlib.Path(__file__).resolve().parent
 URL = "http://localhost:7357/mcp"
 NAME = "Soul Spirit"  # see dress()
 WORKS = {"calculate": "Считаю на калькуляторе...", "roll": "Бросаю кости...", "row": "Составляю ряд...", "remember": "Вспоминаю...", "picture_info": "Изучаю картинку...", "formula": "Пишу формулы на доске...", "plot": "Рисую график...", "ask_claude": "Зову Claude на помощь...", "wikipedia": "Ищу в Википедии...", "web_search": "Гуглю...", "watch": "Завожу секундомер...", "story": "Открываю книгу историй...", "change_size": "Меняю размер...", "pass_on": "Записываю, что передать...", "look_around": "Оглядываюсь...", "wake_skill": "Вспоминаю, что я умею...", "look_at_plate": "Смотрю на тарелку...", "inventory": "Роюсь в инвентаре...", "make_sound": "Собираю звук...", "read_manual": "Листаю инструкцию..."}  # what the bubble says while she uses a tool: see waits()
-SEND, SHOW, CAMERA, SWITCH, SLEEP, FORGET, BACK, FORTH, CLOSE, TALK, TOUCH, PLATE, CHAT, ADD, REPLY, AROUND, LANG, TELL, GAZE, SNAP_VOICE, HOLD, TIMER, FLASH, MIRROR, MINI, METRICS, RESTART, REBOOT, UPDATE, ENGINE, ENGINE_OFF, RESTART_OFF, REBOOT_OFF, ENGINE_NEW, ENGINE_BRANCH, ENGINE_AUTO = 100, 101, 4, 1, 2, 3, 5, 6, 7, 8, 9, 10, 12, 103, 104, 13, 14, 15, 16, 105, 17, 106, 107, 108, 109, 18, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39  # 20 to 26 belong to board.py
+SEND, SHOW, CAMERA, SWITCH, SLEEP, FORGET, BACK, FORTH, CLOSE, TALK, TOUCH, PLATE, CHAT, ADD, REPLY, AROUND, LANG, TELL, GAZE, SNAP_VOICE, HOLD, TIMER, FLASH, MIRROR, MINI, METRICS, FIRST, RESTART, REBOOT, UPDATE, ENGINE, ENGINE_OFF, RESTART_OFF, REBOOT_OFF, ENGINE_NEW, ENGINE_BRANCH, ENGINE_AUTO = 100, 101, 4, 1, 2, 3, 5, 6, 7, 8, 9, 10, 12, 103, 104, 13, 14, 15, 16, 105, 17, 106, 107, 108, 109, 18, 19, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39  # 20 to 26 belong to board.py
 POWER = {SLEEP: "sleep", ENGINE: "engine", ENGINE_NEW: "engine new", ENGINE_BRANCH: "engine branch", ENGINE_AUTO: "engine auto", ENGINE_OFF: "engine off", RESTART: "restart", RESTART_OFF: "off", UPDATE: "update", REBOOT: "reboot", REBOOT_OFF: "poweroff"}  # the buttons on the board of metrics.py that one has to hold, and what each asks for
 LOOKS, QUIET = 6 * 3600, 1800  # seconds between two looks for a new version of SoulKITx; so long nobody has spoken to her: a good moment to take it
 LABELS = {SEND: "Отправить", TALK: "Говорить", TELL: "Говорить\nбез ответа", ADD: "Отправить без ответа", REPLY: "Ответь сейчас", CHAT: "Беседа\nавто", CAMERA: "Камера", PLATE: "Тарелка",
@@ -25,6 +25,7 @@ AHEAD = 1.7  # metres in front of the host: there she appears
 SENDS = SEND, ADD, REPLY, TALK, TELL, SHOW, AROUND  # (SHOW is only on the camera) all that gives her something to answer: shut while she answers, and SEND is «Стоп» then
 PANEL = *SENDS, CHAT, CAMERA, PLATE, LANG, GAZE, SWITCH, FORGET  # all buttons of the panel: while she records, only the one that ends the recording is open
 HOLDS, GOES_ON, AGAIN = "Пауза", "Продолжить", "Повторить"  # the button HOLD in her bubble: the first two while she speaks, the third when she is silent
+STARTS = "Сначала"  # the button FIRST beside it, while she speaks
 HALT, HALTS, SENDING = "Стоп", "e0142c", "d2481c"
 TWICE = 1.5  # seconds: the second half of a double click on «Отправить» does not stop her
 DOUBLE = .7  # seconds between the two touches of a double click on her body
@@ -295,6 +296,10 @@ class Ears(threading.Thread):
                     if k == HOLD:
                         self.note(now, self.who(users["choice"]), "pause")
                         self.hold()
+                        continue
+                    if k == FIRST:
+                        self.note(now, self.who(users["choice"]), "anew")
+                        self.anew()
                         continue
                     if k == METRICS or k in POWER:  # at once: it does not concern her talk
                         who = self.who(users["choice"])
@@ -571,12 +576,12 @@ def build(w, real=True, ears=False, dish=False, lang=None, chatty=True, sees=Tru
     rect("answer", "Text", "sheet", 0, 0, 1, 1)
     font.build(add, "answer")
     add("answer", "bubble", "FrooxEngine.UIX.Text", Font="@fonts", Content="...", Color=col("050505"), Size=float(font.SIZE), HorizontalAlign="Left", VerticalAlign="Top", HorizontalAutoSize=False, VerticalAutoSize=False)
-    for sid, x0, x1, t, size in (("back", .03, .2, "◀", 56), ("number", .22, .5, "1/1", 50), (f"k{HOLD}", .52, .78, HOLDS, 46), ("forth", .8, .97, "▶", 56)):
-        rect(sid, "Pause" if sid == f"k{HOLD}" else sid.capitalize(), bubble, x0, .015, x1, .085)
+    for sid, x0, x1, t, size in (("back", .03, .15, "◀", 56), ("number", .16, .35, "1/1", 50), (f"k{FIRST}", .36, .58, STARTS, 46), (f"k{HOLD}", .595, .83, HOLDS, 46), ("forth", .845, .97, "▶", 56)):
+        rect(sid, {f"k{HOLD}": "Pause", f"k{FIRST}": "From the start"}.get(sid) or sid.capitalize(), bubble, x0, .015, x1, .085)
         text(f"{sid}_t", sid, t, col("fff2e0"), size)
     rect("close", "Close", bubble, .91, .93, .985, .985)
     text("close_t", "close", "✕", col("fff2e0"), 46)
-    for sid in ("back", "forth", "close", f"k{HOLD}"):
+    for sid in ("back", "forth", "close", f"k{HOLD}", f"k{FIRST}"):
         add(sid, f"{sid}_i", "FrooxEngine.UIX.Image", Tint=col("b03a44" if sid == "close" else "2a3580"))
         add(sid, f"{sid}_b", "FrooxEngine.UIX.Button")
     low = 172 if EXTRA else 96 * ears  # a row of its own for good night
@@ -742,7 +747,7 @@ def wire(w, ids, field, shutter=None):
     if lasting:
         nodes.append({"id": "power", "type": core + "ValueSource<int>"})
         links.append(("power", "Source", "IValue<int>", field("power", "Value")))
-    pressed = [(v, f"k{v}_b") for v in (SEND, CAMERA, SWITCH, FORGET, TALK, TELL, PLATE, CHAT, ADD, REPLY, AROUND, LANG, GAZE, HOLD, METRICS, *POWER) if f"k{v}_b" in ids] + [(BACK, "back_b"), (FORTH, "forth_b"), (CLOSE, "close_b")] + ([(TOUCH, "skin_b")] if "skin_b" in ids else []) + ([(MINI, "mini_b")] if "mini_b" in ids else [])
+    pressed = [(v, f"k{v}_b") for v in (SEND, CAMERA, SWITCH, FORGET, TALK, TELL, PLATE, CHAT, ADD, REPLY, AROUND, LANG, GAZE, HOLD, FIRST, METRICS, *POWER) if f"k{v}_b" in ids] + [(BACK, "back_b"), (FORTH, "forth_b"), (CLOSE, "close_b")] + ([(TOUCH, "skin_b")] if "skin_b" in ids else []) + ([(MINI, "mini_b")] if "mini_b" in ids else [])
     buttons = [*([("boop", ids["touch"], "booper")] if "touch" in ids else []), *((f"k{v}", ids[part], "chooser") for v, part in pressed)] if not shutter else [(v, b, "booper") if v == "boop" else (f"k{v}_{n}", b, "chooser") for n, (v, b) in enumerate(shutter)]  # two buttons may mean the same
     for b, comp, person in buttons:
         nodes += [{"id": b + "_ev", "type": node + "FrooxEngine.Interaction.ButtonEvents"}, {"id": b + "_who", "type": node + "ObjectWrite<FrooxEngineContext,User>"}]
@@ -780,7 +785,8 @@ class Nothing:
 class Life:
     entered = 0  # when it came into this world
     saying = ()  # the sentences of the answer she gives now: (words, whether they echo)
-    repeated = 0  # when «Повторить» was pressed last
+    repeated = restarted = 0  # when «Повторить» and «Сначала» were pressed last
+    uttered, able = (), None  # the sentences she is saying or has said last, as in saying; whether «Сначала» is offered
     secret_for = None  # for whom she repeats something others must not hear
     body = mouth = eyes = None
     ids = {}
@@ -899,6 +905,7 @@ class Life:
         for mine in self.minds():
             mine.growth = self.growth
             mine.live, mine.others, mine.nearby, mine.builder, mine.apart = True, self.others_known, self.nearby, self.order if self.hands else None, self.apart
+            mine.notebook.folder = min((x.home for x in self.minds()), key=lambda h: (not h.name.endswith("_ru"), h.name)) / "notebook"  # one for both her selves
             mine.show_picture = lambda e, under: self.gallery.show_with(e, under)
             if n := facts.catch_up(mine.album):
                 print("сведения о файле записаны к старым картинкам:", n, flush=True)
@@ -1108,7 +1115,7 @@ class Life:
             words = {**LABELS, **{k: self.label(k) for k in POWER}, LANG: tongues(self.lang), **({GAZE: "Сама смотрю\nвкл"} if self.gazing else {})}
             self.w.call("run_batch", ops=[{"tool": "update_component", "args": {"id": self.ids[f"k{k}_t"], "members": {"Content": t}}} for k, t in words.items() if f"k{k}_t" in self.ids]
                         + [{"tool": "update_component", "args": {"id": self.ids["msg"], "members": {"NullContent": plate.HINT}}}])
-            self.followed, self.chat_shown, self.barred, self.held = {}, None, None, 0  # these change by themselves, so they are drawn anew
+            self.followed, self.chat_shown, self.barred, self.held, self.able = {}, None, None, 0, None  # these change by themselves, so they are drawn anew
             if self.eyes:
                 self.eyes.again()
             if self.ears:
@@ -1153,6 +1160,8 @@ class Life:
         match name:
             case "watch" | "letters" if not self.isk.live:
                 return ""
+            case "notebook":
+                return notebook.note()
             case "reminders":
                 return reminders.note()
             case "calculator":
@@ -1200,7 +1209,7 @@ class Life:
         if len(self.selves) > 1:
             out += character.me.gender(character.me.retell("Ты говоришь по-русски. В этом же теле живёт другая Душа, английская: она отвечает тем, кто пишет или говорит по-английски. Тело, голос и панель у вас общие, а дневник, воспоминания и карточки людей у каждой свои: что рассказали ей, ты не знаешь. "
                     "Если человек уверен, что уже говорил тебе что-то, а у тебя этого нет, возможно, он говорил это ей: так и скажи. Вас переключает язык сообщения или кнопка RU/EN на панели.\n"))
-        out += ((homeworld.read(self.lang)[0] if self.isk.cfg.get("world_notes", True) else "") + "\n").lstrip() + told("reminders") + told("calculator") + (wiki.note(self.isk.web.ready() and self.isk.has("web")) if self.isk.wiki.on() else "") + (self.isk.web.note() if self.isk.can("web") and self.isk.web.ready() else "") + (board.note() if self.hands else "") + told("plots") + told("formulas") + told("teacher")
+        out += ((homeworld.read(self.lang)[0] if self.isk.cfg.get("world_notes", True) else "") + "\n").lstrip() + told("reminders") + told("notebook") + told("calculator") + (wiki.note(self.isk.web.ready() and self.isk.has("web")) if self.isk.wiki.on() else "") + (self.isk.web.note() if self.isk.can("web") and self.isk.web.ready() else "") + (board.note() if self.hands else "") + told("plots") + told("formulas") + told("teacher")
         out += self.tools_note(dice="честный жребий", remember="поиск в своей памяти", watch="секундомер с обратным отсчётом", letters="сообщения, которые ты передаёшь другим людям")
         if self.growth and self.isk.has("size"):
             out += growth.note(self.growth.now)
@@ -1511,9 +1520,26 @@ class Life:
                 return
             self.carry(min(VOICE, self.private()) if secret and self.others(secret) else VOICE)
             self.secret_for, self.aloud = secret, True  # like an answer: «Стоп» ends it
-            for words, grand in page.get("said") or [(s, False) for s in mouth.sentences(page["text"], final=True)[0]]:
+            self.uttered = page.get("said") or [(s, False) for s in mouth.sentences(page["text"], final=True)[0]]
+            for words, grand in self.uttered:
                 self.mouth.say(words, epic=grand, again=True)
         print("голос: ещё раз", flush=True)
+
+    def restartable(self):
+        """Whether what she is saying can start from its first word: a countdown cannot, and nobody is talked into the microphone."""
+        return bool(self.mouth and self.mouth.busy and not self.mouth.dead and self.uttered and not self.counting and self.records() is None)
+
+    def anew(self):
+        """«Сначала»: she says from the first word what she is saying now, with the same sound. What she has not thought out yet follows as before."""
+        with self.quiet:  # she adds her sentences under the same lock
+            if time.time() - self.restarted < TWICE or not self.restartable():
+                return
+            self.restarted = time.time()
+            self.mouth.hush()
+            for words, grand in self.uttered:
+                self.mouth.say(words, epic=grand, again=True)
+        print("голос: сначала", flush=True)
+        self.holding()
 
     def hold(self):
         """«Пауза», «Продолжить» and «Повторить». Anybody may press it, like «Стоп»."""
@@ -1533,6 +1559,9 @@ class Life:
             self.w.call("run_batch", ops=[{"tool": "update_slot", "args": {"id": self.ids[f"k{HOLD}"], "active": bool(now)}}] + ([
                 {"tool": "update_component", "args": {"id": self.ids[f"k{HOLD}_t"], "members": {"Content": now}}}, {"tool": "update_component", "args": {"id": self.ids[f"k{HOLD}_i"], "members": {"Tint": plate.tint(SPEAK if now == GOES_ON else "2a3580")}}}] if now else []))
             self.held = now
+        if (able := self.restartable()) != self.able and f"k{FIRST}" in self.ids:
+            self.w.call("update_slot", id=self.ids[f"k{FIRST}"], active=able)
+            self.able = able
 
     def bar(self, on):
         """How the buttons look while she answers (on) or records. Asked several times a second."""
@@ -1933,13 +1962,14 @@ class Life:
         self.gesture(t)
         if self.mouth:
             said = mouth.sentences(t, final=True)[0]
-            self.pages.newest["said"] = [(s, False) for s in said]
+            self.pages.newest["said"] = self.uttered = [(s, False) for s in said]
             for s in said:
                 self.mouth.say(s, keep)
 
     def speak(self, sentence, parts):
         """Say a sentence of her answer, epic where she wants it. parts: remembers from one sentence to the next whether the echo is on."""
         for words, grand in parts.of(steps.ACT.sub("", sentence).strip()):  # that is done and not said
+            self.uttered = self.saying
             self.saying.append((words, grand))
             self.mouth.say(words, epic=grand)
 
@@ -2722,6 +2752,7 @@ class Life:
                 out = slips.without(out)
             if self.halted or not out:
                 return self.bubble(translator.STOPPED if self.halted else translator.FAILED, asked=asked)
+            self.uttered = said
             for s in mouth.sentences(out, final=True)[0] if aloud else ():
                 said.append((s, False))
                 self.mouth.say(s)

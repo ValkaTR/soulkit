@@ -164,6 +164,7 @@ There is a Russian Шорох (`characters/shoroh_ru`) and an English one (`char
 | `beliefs.py` | what she herself believes about questions nobody can prove, kept in `beliefs.json` |
 | `mouth.py`, `voice/server.py` | her voice |
 | `epic.py`, `voice/cathedral.py` | her epic voice: the sign [эпично], and the echo |
+| `notebook.py` | a little notebook with a page for everybody: write down, read out, cross off; plain text files |
 | `reminders.py` | reminders: what somebody asked for, whose clock counts, and when it is time |
 | `hands.py` | Claude's hands: what he may do in the world, his plans, taking everything back, and the money |
 | `claude_rules.md` | what Claude should know about your world and how to work in it; yours to change, holds from the next job on |
@@ -249,6 +250,7 @@ When she wakes up, those that are missing are made, so you can open them before 
     python tests/test_secrets.py            # no model needed
     python tests/test_character.py          # no model needed
     python tests/test_epic.py               # no model needed
+    python tests/test_notebook.py           # no model needed
     python tests/test_reminders.py          # no model needed
     python tests/test_stories.py            # no model needed
     python tests/test_dnd.py                # no model needed
@@ -339,6 +341,14 @@ When she wakes up, those that are missing are made, so you can open them before 
 - If she caught no words, the thing goes without them; if the thing failed, the words go alone. If she cannot listen just then, the thing goes at once, and the bubble says why there was no voice.
 - Recordings are kept in `recordings/` while `keep_recordings` in `config.json` is true, and her greeting says so. Of voice messages in Contacts only those of the host are kept. «Забудь меня» deletes them.
 - It needs the McpLink mod with the voice tools. `"hearing": false` in `config.json` takes the button off. A grey button means that she cannot hear now: see `logs/hearing.log`.
+
+## The notebook
+
+- «Запиши в блокнотик купить сыр и позвонить маме», «ну что там в блокнотике?», «сыр купил, вычеркни», «сотри всё из блокнотика»; "write down: buy cheese", "what's in my notebook?", "cross the cheese off". She writes with the tool `notebook`, and the program tells her what stands there now, so she does not make it up.
+- Everybody has a page of their own, and she reads nobody the page of somebody else. What was said in secret she keeps to herself while others are near. Somebody whose account is not known has no page.
+- A page is a plain text file, `characters/<id>/notebook/<who>.txt`, the host's is `host.txt`: open it in any editor, or under F4 › Люди › Блокнотик. One line is one note: `- [ ] 2027-01-01 06:20  buy cheese`, with `[x]` when it is crossed off. A line without the brackets and the date counts too. Both languages share the pages.
+- What is removed goes to `<who>.old` beside it, in case it was a mistake. «Забудь меня» deletes both.
+- A notebook does not ring: for that there are reminders.
 
 ## Reminders
 
@@ -459,6 +469,7 @@ Anybody can ask Шорох to have something built or changed in the world: «п
 - From her first thought to her last spoken word all buttons that send her something are dark and do nothing: «Говорить», «Отправить без ответа», «Ответь сейчас», the camera's, «Послушать мир». Text typed meanwhile stays in the field. Whoever was already speaking goes on being recorded, but «Готово» is shut as well: press «Стоп» first, or wait until she has ended. A recording that ends by itself meanwhile (silence, or its minute is over) is not lost: she hears it after her answer.
 - «Отправить» is a red «Стоп» for that time. Anybody may hold it for three seconds, so a mere touch does not shut her up; the button fills up and counts down. Then she falls silent at once, her words so far stay in the bubble with «…», and she remembers that she was cut off.
 - «Пауза» at the bottom of her answer holds her voice in the middle of a word, «Продолжить» lets it go on from there. It is there while she speaks. «Стоп» works in a pause too; after ten minutes she drops the rest.
+- «Сначала» beside it, also only while she speaks or is held: she starts again from the first word of this answer. What she is still thinking out follows as before.
 - When she is silent the same button says «Повторить»: she reads the page that is shown once more, so older answers can be repeated as well. An answer that touches a secret is repeated only while its person is alone with her.
 - When she starts she appears 1.7 m in front of the host, or to the left if a wall or a mirror is in the way.
 - «Мой позывной ES1ABC» / "my callsign is ES1ABC", also spelled out, goes into the person's profile as `callsign` (not from secret talk). The program reads it, not her mind, so no letter is lost. «Забудь мой позывной» clears it. In the console it stands under F4, «Люди», «позывной»; typed as a message there it is not kept, for the console does not know who types.

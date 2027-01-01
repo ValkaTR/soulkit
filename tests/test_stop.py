@@ -72,6 +72,12 @@ page[0] = {"text": "Раз, это я! Два и три.", "passing": False}; L.
 assert seen()["h_t"] == {"Content": "Пауза"} and L.taken_up() and not L.mouth.held; L.hold(); assert not L.mouth.held; L.repeated = 0; L.hold(); assert L.mouth.held; L.hold(); L.mouth.busy = 0; L.holding()  # the second click of a double click does not pause her
 page[0] |= {"said": [("Два", True)], "talk": {"private": True}, "who": KOT}; said_.clear(); alone[0] = False; L.hold(); assert not said_; alone[0] = True; L.holding(); L.hold(); assert said_ == [("Два", True)] and L.secret_for is KOT; L.mouth.busy = 0
 L.ears = types.SimpleNamespace(who=KOT, quiet=False); L.holding(); assert L.held is None; L.ears = None; L.answering = True; L.holding(); assert L.held is None  # not into an open microphone, and not while she thinks
+# «Сначала» while she speaks or is held: from the first word, with the same sound; what she thinks out meanwhile comes after it
+L = life(); L.ids |= {f"k{live.FIRST}": "a", **{f"k{live.HOLD}{x}": f"h{x}" for x in ("", "_t", "_i")}}; L.held = L.mouth.held = 0; L.repeatable = lambda: None; line = []; L.w.call = lambda tool, **a: L.w.ops.append((tool, a)); L.mouth.hush = lambda: (line.clear(), setattr(L.mouth, "busy", 0)); L.mouth.say = lambda t, epic=False, again=False: (line.append((t, epic, again)), setattr(L.mouth, "busy", 1))
+L.saying = []; parts = types.SimpleNamespace(of=lambda s: [(s, s == "Два!")]); L.speak("Раз.", parts); L.speak("Два!", parts); L.holding(); assert L.w.ops[-1] == ("update_slot", {"id": "a", "active": True})
+line.pop(0); L.anew(); assert line == [("Раз.", False, True), ("Два!", True, True)]; L.speak("Три.", parts); assert line[-1] == ("Три.", False, False) and len(line) == 3; L.anew(); assert len(line) == 3  # the second click of a double click
+L.restarted = 0; L.anew(); assert [x[0] for x in line] == ["Раз.", "Два!", "Три."]
+L.restarted, L.counting = 0, True; line.clear(); L.anew(); assert not line; L.counting = False; L.ears = types.SimpleNamespace(who=KOT, quiet=False); L.anew(); assert not line; L.ears = None; L.mouth.busy = 0; L.anew(); assert not line; L.holding(); assert L.w.ops[-1][1] == {"id": "a", "active": False}
 # a button never takes an answer out of the bubble while she says it or somebody reads it
 import pages
 drawn = types.SimpleNamespace(call=lambda *a, **k: {}); L = life(); L.pages = pages.Pages(drawn, *"abcdef"); L.quiet_at, L.mouth.held, L.plate, L.gazing, L.asleep = 0, 0, types.SimpleNamespace(switch=lambda: True), False, False; L.w.call = lambda *a, **k: {}

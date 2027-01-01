@@ -6,14 +6,14 @@ A sleeping skill costs no room in the mind: no word about it in the prompt, no t
 It stays awake for a while after its last use and then sleeps again. In quiet moments, when nobody waits, «авто» counts as on."""
 import re, time
 
-import soundlab
+import notebook, soundlab
 
 NAME, MINUTES = "wake_skill", 30
 # name: what it is for. These the mind may wake by itself
 CHOICE = {
     "calculator": "точный счёт, уравнения, даты", "dice": "честный жребий: монетка, кубики, выбрать наугад; ряд из ровно стольких букв, слогов или повторов", "remember": "поиск в своих записях о прошлом", "watch": "секундомер и обратный отсчёт",
     "letters": "передать слова другому человеку", "wikipedia": "найти или проверить факт в Википедии", "web": "загуглить, то есть поискать в интернете: новости, погода, что угодно свежее", "plots": "начертить график", "formulas": "написать формулы на доске",
-    "music": "сыграть мелодию на шкатулке", "sounds": "сделать звук: волны, шумы, сирены, морзянку, картинку по SSTV или в спектре", "showing": "повесить снимок или включить записанный звук", "epic": "сказать голосом с эхом, как в соборе", "reminders": "напомнить о чём-то в нужное время", "size": "стать больше или меньше ростом",
+    "music": "сыграть мелодию на шкатулке", "sounds": "сделать звук: волны, шумы, сирены, морзянку, картинку по SSTV или в спектре", "showing": "повесить снимок или включить записанный звук", "epic": "сказать голосом с эхом, как в соборе", "reminders": "напомнить о чём-то в нужное время", "notebook": "записать что-то в блокнотик человека, прочитать или вычеркнуть", "size": "стать больше или меньше ростом",
     "stories": "сыграть с человеком в историю, в роли", "teacher": "учить математике по шагам", "wisdom": "чему ты научилась у людей", "beliefs": "во что ты веришь сама"}
 # these only help the program to understand the person, so words alone wake them
 WORDS = "radio", "dictionary", "claims", "jokes", "metrics", "album", "looks", "memes", "places"
@@ -31,6 +31,7 @@ HINTS = {k: re.compile(x, re.I) for k, x in {
     "music": r"музык|мелоди|шкатулк|сыграй|\bmusic|melody|\btune|\bsong|play (?:me|something)",
     "showing": r"(?:покажи|повесь|убери|достань).{0,40}(?:снимо?к|фот|картин|график)|(?:включи|проиграй|поставь).{0,40}(?:звук|запис|музык)|(?:show|hang|take down).{0,40}(?:picture|photo|image|plot)|play.{0,40}(?:sound|record)",
     "sounds": soundlab.WANTED.pattern,
+    "notebook": notebook.WANTED.pattern,
     "epic": r"эпичн|голосом бога|как в соборе|с эхом|\bepic|voice of god|cathedral|\becho",
     "reminders": r"напомн|напомин|не да(?:й|вай).{0,8} забыть|будильник|таймер|разбуди|remind|alarm|\btimer|wake me|don'?t let me forget",
     "size": r"\b(?:вы|под)раст\w*|\bрост(?:а|у|ом|е)?\b|\bразмер|уменьш|увелич|(?:стань|станешь|стать|будь|сделайся|хочу тебя)\b.{0,25}(?:больш|меньш|маленьк|крошечн|огромн|гигант|велик|обычн|нормальн)|\bgrow\b|\bshrink|\bsize\b|\b(?:be|become|get|make yourself)\b.{0,20}(?:bigger|smaller|larger|tiny|huge|giant|taller|normal)",

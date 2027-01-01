@@ -110,6 +110,7 @@ class Forget:
         step("интонация", lambda: isk.voices.forget(key))
         step("шуточная обида", lambda: isk.sulks.unname(key))
         step("истории", lambda: isk.stories.forget(key, named))
+        step("блокнотик", lambda: isk.notebook.forget(key))
         step("сообщения", lambda: isk.letters.forget(key, who))
         step("экзамен", lambda: isk.radio.exam.forget(key))
         step("уроки", lambda: isk.school.forget(key))

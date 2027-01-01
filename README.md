@@ -63,6 +63,7 @@ There are no commands to learn. Talk as you would to somebody, in your own words
 | *Remind me in half an hour about the kettle* | Reminds you, by your own clock. Also *every day at nine* |
 | *"Floof" means very fluffy fur* | Learns your word and uses it |
 | *Do you know the meme "It's over 9000"? It is said when a number is huge* | Learns the joke, and knows it when somebody quotes it |
+| *Write down: buy cheese*, later *what's in my notebook?* | Keeps a page for you: write down, read out, cross off |
 | *Forget me* | Asks whether you are sure. Only after your *yes* it wipes what is kept about you |
 
 ### Eyes, pictures and sounds
