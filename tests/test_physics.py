@@ -38,6 +38,17 @@ for t, o, far in ((body("box", (1, 1, 1)), V(0, 0, 0), 4.5), (body("box", (1, 1,
                   (body("ball", (.1,)), V(0, .09, 0), 4.96), (body("ball", (.1,)), V(0, .12, 0), None), (body("ball", (.1,)), V(0, 0, 9), None), (body("box", (1, 1, 1)), V(0, 0, 9), None)):
     d = P.meets(t, o, ahead); assert (d is None) == (far is None) and (d is None or abs(d - far) < .05), (t.shape, o, d)
 
+# a casing is thinner than its way between two pictures: it does not fall through the floor, and what is thick, or above it, is left alone
+ph, done = P.Physics(None, "Soul"), []
+ph.newton = type("N", (), {"move": lambda s, *a: done.append(a), "speed": lambda s, *a: done.append(a)})()
+n = round(P.TILE / P.CELL) + 1; ph.tiles[0, 0] = [1, 0, 0, [1 + .1 * i * P.CELL for k in range(n) for i in range(n)]]  # it rises by a tenth along x
+assert abs(ph.under(V(2.1, 0, 3.3)) - 1.21) < 1e-9 and ph.under(V(-1, 0, 0)) is None
+for shape, size, was, now, caught in (("tin", (.009, .03), 1.3, 1.1, True), ("tin", (.009, .03), 1.3, 1.25, False), ("tin", (.009, .03), 1.0, .9, False), ("tin", (.06, .17), 1.3, 1.1, False), ("tin", (.009, .03), 1.1, 1.15, False)):
+    t_ = body(shape, size, V(2, now, 2)); t_.v = V(1, -5, 0); done.clear()
+    assert ph.caught(t_, V(2, was, 2)) == caught == bool(done), (size, was, now)
+    if caught: assert 1.2 < t_.p["y"] < 1.23 and done[1][1]["y"] > 0
+ph.newton = None
+
 # what goes when: nothing that stands, is held, moves, or hangs on a balloon
 import fading as D
 def lot(kind, down=(), calm=0, **more):

@@ -24,6 +24,7 @@ LOST = 25                      # metres below its place a thing is gone
 FASTEST, RECENT = 16, .12      # no hand throws faster, metres a second; seconds of its way that make the throw
 WEIGHT = 900                   # kilogrammes: people are not pushed by things
 NEAR = 8                       # metres: people further from all things push nothing
+THIN = .06                     # metres: what is thinner can slip through the floor between two pictures, see caught()
 LONELY = 900                   # seconds without a touch until it is all cleared away
 SHOTS, LOUD = 5, 6             # knocks that can sound at once, and how fast one must be to be heard in full
 KINDS = {"box": 0, "tin": 1, "ball": 2}
@@ -178,7 +179,7 @@ class Newton:
 
 
 # what the things are made of: bounce, rub, sound, colour, metallic, smooth
-STUFF = {"tin": (.35, .45, "tin", (1, 1, 1), .25, .6), "brass": (.45, .4, "tin", (.86, .6, .2), .95, .7), "iron case": (.15, .5, "tin", (.03, .03, .035), .5, .5), "wood": (.15, .7, "wood", (.62, .42, .24), 0, .25), "pale": (.15, .7, "wood", (.78, .6, .38), 0, .25), "bone": (.2, .4, "wood", (.93, .9, .82), 0, .7),
+STUFF = {"tin": (.35, .45, "tin", (1, 1, 1), .25, .6), "brass": (.45, .4, "tin", (.86, .6, .2), .95, .7), "stub": (.25, .7, "wood", (.95, .93, .88), 0, .1), "iron case": (.15, .5, "tin", (.03, .03, .035), .5, .5), "wood": (.15, .7, "wood", (.62, .42, .24), 0, .25), "pale": (.15, .7, "wood", (.78, .6, .38), 0, .25), "bone": (.2, .4, "wood", (.93, .9, .82), 0, .7),
          "red": (.72, .6, "ball", (.85, .12, .1), 0, .6), "blue": (.72, .6, "ball", (.1, .35, .85), 0, .6), "yellow": (.72, .6, "ball", (.95, .72, .08), 0, .6), "iron": (.1, .6, "ball", (.2, .21, .24), .85, .55)}
 
 
@@ -230,6 +231,7 @@ class Thing:
         self.shown = None     # (place, turn) as last sent to the world
         self.carried = None   # the slot of her own paw, while she has it herself, see pitch.py
         self.skins, self.grip, self.fading, self.calm, self.lay = [], None, False, time.monotonic(), home  # [(its MeshRenderer, which skin)], its Grabbable; it is going; since when it rests, and where
+        self.wane = None      # wane(k): how it grows transparent, k from 1 to 0, for what has a skin of its own, as the stub of smoke.py
         self.held, self.way = None, []  # the slot it is in when somebody has it; [(when, where)]
 
 
@@ -347,7 +349,7 @@ class Physics:
             if not self.newton:
                 return
             twin = self.newton.ground(n, [y - ABYSS if v is None else v for v in h], xyz(x0, 0, z0)) if known else None
-            old, self.tiles[key] = self.tiles.get(key), [twin, time.monotonic(), y]
+            old, self.tiles[key] = self.tiles.get(key), [twin, time.monotonic(), y, h]
             if old and old[0]:
                 self.newton.take(old[0])
             for t in self.things.values():  # what was on its way before the ground was known
@@ -356,6 +358,34 @@ class Physics:
                     under = h[k * n + i]
                     if under is not None and t.p["y"] < under - .05 and not old:
                         self.newton.move(t.twin, {**t.p, "y": under + max(t.size) / 2 + .02}, t.q or {**xyz(0, 0, 0), "w": 1})
+
+    def under(self, p):
+        """How high the measured ground is there, or None."""
+        key = int(p["x"] // TILE), int(p["z"] // TILE)
+        if key not in self.tiles or not self.tiles[key][0]:
+            return None
+        h, n = self.tiles[key][3], round(TILE / CELL) + 1
+        x, z = (p["x"] - key[0] * TILE) / CELL, (p["z"] - key[1] * TILE) / CELL
+        i, k = min(n - 2, int(x)), min(n - 2, int(z))
+        four = [h[b * n + a] for b in (k, k + 1) for a in (i, i + 1)]
+        if None in four:
+            return None
+        x, z = x - i, z - k
+        return (four[0] * (1 - x) + four[1] * x) * (1 - z) + (four[2] * (1 - x) + four[3] * x) * z
+
+    def caught(self, t, before):
+        """A casing or a stub is thinner than its way from one picture to the next, and half of them would fall through the floor unseen. Puts it back on top, and returns whether it did."""
+        thin = {"box": min(t.size), "tin": 2 * t.size[0], "ball": 2 * t.size[0]}[t.shape]
+        if thin > THIN or t.p["y"] >= before["y"]:
+            return False
+        was, now = self.under(before), self.under(t.p)
+        if was is None or now is None or before["y"] < was - .01 or t.p["y"] > now - .005:
+            return False
+        up = abs(turned(t.q, xyz(0, 1, 0))["y"])
+        t.p = {**t.p, "y": now + (up * t.size[1] / 2 + math.sqrt(max(0, 1 - up * up)) * t.size[0] if t.shape == "tin" else thin / 2) + .002}
+        self.newton.move(t.twin, t.p, t.q)
+        self.newton.speed(t.twin, {"x": t.v["x"] * .6, "y": -t.v["y"] * STUFF[t.stuff][0], "z": t.v["z"] * .6}, [random.uniform(-6, 6) for _ in range(3)])
+        return True
 
     def spread(self, p, v=None, again=False):
         """Sees to it that the ground is known where a thing is, and where it is going."""
@@ -681,7 +711,7 @@ class Physics:
                     continue
                 self.quiet[i] = now
                 done += 1
-                ops += self.knock(STUFF[t.stuff][2], at, .06 + .6 * min(1, (fast / LOUD) ** 1.3), random.uniform(.88, 1.14) * (.75 if max(t.size) > .5 else 2.3 if t.stuff == "brass" else 1))
+                ops += self.knock(STUFF[t.stuff][2], at, (.06 + .6 * min(1, (fast / LOUD) ** 1.3)) * (.3 if t.stuff == "stub" else 1), random.uniform(.88, 1.14) * (.75 if max(t.size) > .5 else 2.3 if t.stuff in ("brass", "stub") else 1))
         return ops
 
     def knock(self, s, at, loud, speed):
@@ -713,6 +743,8 @@ class Physics:
                 continue
             before, t.p, t.q = t.p, p, q
             t.v = {k: (p[k] - before[k]) / max(dt, .005) for k in "xyz"}
+            if self.caught(t, before):
+                p, busy = t.p, True
             if p["y"] < t.home["y"] - LOST:  # over the edge of the world
                 p, q = {**t.home, "y": t.home["y"] + .3}, {**xyz(0, 0, 0), "w": 1}
                 t.p, t.q = p, q

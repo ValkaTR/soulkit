@@ -165,4 +165,27 @@ for neat in (False, True):  # put out in the middle; and when he leaves, nothing
     assert s.away(30, neat) and not s.busy and not s.away() and s.sides == ()
     ended(s)
     assert set(w.slots) == was and any(a.get("parentId") == "Root" for t, a in w.log if t == "update_slot") != neat
+
+# a stub with weight: whoever takes it and throws it at him, hits him; whoever throws it elsewhere, does not
+import threading, types
+for to, hits in (((.1, 1.2, .1), 1), ((3, 1.2, 0), 0)):
+    w = World(1)
+    b = Body(w)
+    fast, said = [], []
+    thing = types.SimpleNamespace(twin=7, held=None, carried=None, p=xyz(1, 0, 1), v=xyz(-4, 0, 0))
+    things = types.SimpleNamespace(things={7: thing}, gate=threading.RLock(), newton=types.SimpleNamespace(speed=lambda *a: fast.append(a)))
+    (home / "smoke/smoke.json").write_text(json.dumps({**X, "hit": ["Эй!"]}))
+    s = smoke.Smoke(w, home, b, lambda: b.id, said.append, things=lambda: things)
+    left = w.add("picture", None)
+    job = threading.Thread(target=s.watch, args=({"ids": [left]}, thing))
+    job.start()
+    time.sleep(.05)
+    thing.held, thing.p = "hand", xyz(0, 1.2, 0)  # somebody has it, quite near him: that is no hit
+    time.sleep(.05)
+    assert not said
+    thing.held, thing.p = None, xyz(*to)
+    time.sleep(.02)
+    things.things.clear()
+    job.join(5)
+    assert len(said) == hits == len(fast) and (s.struck > 0) == bool(hits) and left not in w.slots, (to, said)
 print("ok")

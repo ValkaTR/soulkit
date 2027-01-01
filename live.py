@@ -906,7 +906,7 @@ class Life:
         self.gear = gear.Gear(w, self.flesh.home, lambda t: self.tell(t, polite=True)) if real else None
         if self.gear:
             self.gear.clear()
-            self.smoke = smoke.Smoke(w, self.flesh.home, self.body, lambda: self.stand, lambda t: self.tell(t, polite=True), lambda: not self.busy() and not self.asleep, lambda side: not (self.pistol and self.pistol.ids and self.pistol.side == side) and self.gear.free(side) == side)
+            self.smoke = smoke.Smoke(w, self.flesh.home, self.body, lambda: self.stand, lambda t: self.tell(t, polite=True), lambda: not self.busy() and not self.asleep, lambda side: not (self.pistol and self.pistol.ids and self.pistol.side == side) and self.gear.free(side) == side, lambda: self.physics if self.setting("physics", True) else None)
             try:
                 self.smoke.clear()
             except Exception as e:
@@ -2022,7 +2022,7 @@ class Life:
             what = "on" if s.light(self.idle_paw(self.gear.paw())) else "already"
         else:
             what = "card" if s.busy else None
-        return character.me.gender(told[what]) if what else ""
+        return character.me.gender((told[what] if what else "") + (told["hit"] if time.monotonic() - s.struck < smoke.FRESH else ""))
 
     def defies(self):
         """Somebody says that there is no smoking here. The answer and its music are his own, see smoke.json."""

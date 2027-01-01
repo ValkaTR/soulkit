@@ -4,13 +4,14 @@ For a body that is a user of Resonite. What there is lies in smoke/ of the chara
 The things are other people's work as a rule, so the folder stays out of git.
   {"cigarette": {"file": "cigarette.resonitepackage", "size": 2.5, "start": 0, "burns": "root", "tip": "fire", "breath": "breath"},
    "lighter": {"file": "lighter.resonitepackage", "size": 2.5, "flick": 0, "lid": 1, "flame": "pivot", "at": "flame"},
-   "mouth": [aside, up, ahead], "lines": ["..."], "forbidden": {"words": "здесь не курят", "says": "...", "music": "cool.wav"}}
+   "mouth": [aside, up, ahead], "lines": ["..."], "hit": ["..."], "forbidden": {"words": "здесь не курят", "says": "...", "music": "cool.wav"}}
 start, flick, lid: which of the CallInputs in the thing does that, counted from 0. burns: the slot whose ValueField<bool> says that it burns; tip: where; breath: a slot with particles to breathe out.
 flame: the slot that is active while the lighter burns; at: where the flame is. size: how many times larger than it was made. mouth: metres from the slot of the head, as the head is turned.
+lines: what he sometimes says while he smokes; hit: when somebody throws the stub at him.
 The lighter is a real one: the lid opens, it takes a flick or three, and it is the flame that lights the cigarette."""
 import json, math, pathlib, random, re, threading, time
 
-import fading, pitch, steps
+import fading, physics, pitch, steps
 from physics import xyz
 from pistol import unit
 from trouble import trouble
@@ -20,6 +21,7 @@ FOLDER, TAG, PATIENCE = "smoke", "soulkit smoke", 60000
 MOUTH = (.03, -.03, .25)
 LASTS, EVERY, DRAG = 280, (9, 20), 1.7    # seconds a cigarette is smoked; between two drags; a drag itself
 FAST, SPIN, LIES, THIN = 2.6, 11, 9, .004  # a stub: metres a second from the paw, its spin, seconds it lies there, half its thickness as it was made
+GRIP, NEAR, FRESH = .035, .42, 120         # metres: how thick the stub is for a hand that wants it; so near him it has hit him; seconds he remembers that
 PLAYS = 30                                # seconds after which the music is cleared away
 BREATH, THICK = 1.8, .2                   # how large the smoke of his breath is beside that of the cigarette as it was made; how thick
 THREAD = 2.5                              # seconds the thread of smoke from the tip lasts
@@ -35,8 +37,10 @@ ON = re.compile(rf"\b(?:закури(?:те|-ка|м)?|закуривай|пок
 OFF = re.compile(rf"\b(?:(?:потуши|затуши|туши|выброси|выкинь|убери|брось|гаси|погаси)\b.{{0,20}}\b{CIGARETTE}|(?:хватит|перестань|прекрати|бросай|кончай|заканчивай) (?:уже )?(?:курить|дымить)|не кури(?:те)?\b|не дыми\b|put (?:out|away) (?:the|your|that) (?:cig\w*|smoke)|stop smoking|don['’]?t smoke)", re.I)
 NOT = re.compile(r"\bне (?:закуривай|доставай|бери|зажигай)\b|^\W*(?:\w+, )?(?:почему|зачем|как|кто|где|когда|why|how|who|where|when)\b", re.I)
 TOLD = {"ru": {"on": "Тебя просят закурить, и ты уже это делаешь: достаёшь сигарету и зажигалку. Скажи об этом одной короткой фразой.\n", "off": "Ты гасишь сигарету. Скажи об этом одной короткой фразой.\n",
+               "hit": "Только что кто-то рядом поднял твой окурок и кинул им в тебя, и попал. Это шутка, тебе не больно.\n",
                "already": "Ты уже куришь, сигарета у тебя в лапе. Скажи об этом одной короткой фразой.\n", "none": "Сигареты у тебя сейчас нет. Скажи об этом одной короткой фразой.\n", "card": "Ты сейчас куришь: в лапе тлеет сигарета. Это только игра в виртуальном мире.\n"},
         "en": {"on": "They ask you to light a cigarette, and you are at it already: you take out a cigarette and a lighter. Say so in one short sentence.\n", "off": "You put out your cigarette. Say so in one short sentence.\n",
+               "hit": "Just now somebody near picked up the stub of your cigarette, threw it at you and hit. It was a joke, and did not hurt.\n",
                "already": "You are smoking already, the cigarette is in your paw. Say so in one short sentence.\n", "none": "You have no cigarette now. Say so in one short sentence.\n", "card": "You are smoking: a cigarette glows in your paw. It is only make-believe in a virtual world.\n"}}
 
 
@@ -80,10 +84,11 @@ plus = lambda a, b, k=1: {c: a[c] + b[c] * k for c in "xyz"}
 
 class Smoke:
     """Made once for a world."""
-    def __init__(self, w, home, body, stand, say=lambda t: None, quiet=lambda: True, free=lambda side: True, chance=random):
-        """body: avatar.Avatar; stand(): the slot that says where he stands; say(text): aloud; quiet(): nobody talks just now; free(side): whether nothing else is in that paw."""
-        self.w, self.home, self.body, self.stand, self.say, self.quiet, self.free, self.chance = w, pathlib.Path(home), body, stand, say, quiet, free, chance
+    def __init__(self, w, home, body, stand, say=lambda t: None, quiet=lambda: True, free=lambda side: True, things=lambda: None, chance=random):
+        """body: avatar.Avatar; stand(): the slot that says where he stands; say(text): aloud; quiet(): nobody talks just now; free(side): whether nothing else is in that paw; things(): the physics.Physics, or None."""
+        self.w, self.home, self.body, self.stand, self.say, self.quiet, self.free, self.things, self.chance = w, pathlib.Path(home), body, stand, say, quiet, free, things, chance
         self.lock, self.turn, self.ids, self.busy, self.sides, self.tune, self.neat = threading.RLock(), 0, [], False, (), None, False
+        self.struck = -math.inf  # when somebody has last thrown a stub at him
 
     def all(self):
         return load(self.home)
@@ -351,18 +356,86 @@ class Smoke:
                 self.fingers(cig, side)
                 self.hand(side, LOW)
                 time.sleep(.6)
-            self.hand(side, FLING)
-            time.sleep(.22)
             s = -1 if side == steps.LEFT else 1
             fly = {k: v * FAST for k, v in self.ways(s * .45, .75, .8).items()}
             self.ids = [i for i in self.ids if i not in cig["ids"]]  # from here on it is no longer his
             for m in self.w.call("find_components", rootId=cig["id"], typePattern="Collider$", limit=20)["matches"]:  # or it would be its own floor
                 self.w.call("update_component", id=m["id"], members={"Enabled": False})
-            threading.Thread(target=self.stub, args=(cig, fly), daemon=True).start()
+            t = self.real(cig, side, fly)
+            if not t:
+                self.hand(side, FLING)
+                time.sleep(.22)
+            threading.Thread(target=self.watch if t else self.stub, args=(cig, t or fly), daemon=True).start()
             time.sleep(.35)
         except Exception as e:
             if not getattr(self.w, "lost", None):
                 trouble("окурок:", e, 300)
+
+    def real(self, cig, side, v):
+        """The stub as a thing of physics.py: it has weight, rolls, knocks at tins, and people can take it and throw it back. Flicks it, and returns the Thing, or None where there is no physics."""
+        things, mine = self.things(), None
+        if not things or things.closed or not physics.library().exists():
+            return None
+        try:
+            with things.gate:
+                things.begin()
+                here, p = self.at(self.stand())["position"], self.at(cig["id"])["position"]
+                for key in {(int((q["x"] + x) // physics.TILE), int((q["z"] + z) // physics.TILE)) for q in (p, plus(p, v, .5)) for x in (-.5, .5) for z in (-.5, .5)}:
+                    if key not in things.tiles or time.monotonic() - things.tiles[key][1] > physics.STALE:
+                        things.measure(key, here["y"])
+                self.hand(side, FLING)
+                time.sleep(.22)
+                o, half, up = self.at(cig["id"]), cig["long"] / 2, xyz(0, 1, 0)
+                d = turned(o["rotation"], cig["way"])
+                mine = things.place([("tin", (max(.009, THIN * cig["size"]), cig["long"]), .02, "stub")], [(plus(o["position"], d, half), along(d))])[0]
+                for i, _ in mine.skins:  # what is seen is the cigarette itself
+                    self.w.call("update_component", id=i, members={"Enabled": False})
+                mine.skins = []
+                for c in self.w.call("find_components", rootId=mine.slot, typePattern="^CylinderCollider$", limit=3)["matches"]:  # so thin, no hand would ever find it
+                    self.w.call("update_component", id=c["id"], members={"Radius": GRIP})
+                self.w.call("update_slot", id=cig["id"], parentId=mine.slot, position=xyz(0, -half, 0), rotation=along(up, cig["way"]), scale=xyz(*[cig["size"]] * 3))
+                mine.marks, mine.wane = None, self.skins(cig["id"])  # its new child is no hole of a bullet
+                things.newton.speed(mine.twin, v, [self.chance.uniform(-SPIN, SPIN) for _ in range(3)])
+                things.spread(mine.p, v)
+                return mine
+        except Exception as e:
+            if getattr(self.w, "lost", None):
+                raise
+            trouble("окурок с весом:", e, 300)
+            if mine:
+                self.w.call("update_slot", id=cig["id"], parentId=self.wrist(side), **cig["held"])
+                things.drop([mine.twin])
+            return None
+
+    def watch(self, cig, t):
+        """While the stub lies about: whether somebody throws it at him. Then its pictures go, too."""
+        things, thrown = self.things(), 0
+        try:
+            while things.things.get(t.twin) is t:
+                time.sleep(.03)
+                if t.held:
+                    if not t.carried:
+                        thrown = math.inf
+                elif thrown == math.inf:
+                    thrown, feet, head = time.monotonic(), self.at(self.stand())["position"], self.at(self.body.slots["Head"])["position"]
+                elif thrown and time.monotonic() - thrown < 2:
+                    if feet["y"] + .1 < t.p["y"] < head["y"] + .35 and math.hypot(t.p["x"] - feet["x"], t.p["z"] - feet["z"]) < NEAR:
+                        thrown = 0
+                        with things.gate:  # it bounces off
+                            if things.things.get(t.twin) is t and not t.held:
+                                things.newton.speed(t.twin, {"x": t.v["x"] * -.25, "y": 1, "z": t.v["z"] * -.25}, [SPIN, 0, SPIN])
+                        self.ouch()
+        except Exception as e:
+            if getattr(self.w, "lost", None):
+                return
+            trouble("окурок:", e, 300)
+        self.sweep(cig["ids"])
+
+    def ouch(self):
+        """His own stub has hit him."""
+        self.struck = time.monotonic()
+        if lines := self.all().get("hit"):
+            self.say(self.chance.choice(lines))
 
     def floor(self, p, top):
         """How high the ground is under that place. What is higher than top is no ground, but his own paw for instance."""
@@ -374,7 +447,7 @@ class Smoke:
 
     def stub(self, cig, v):
         """Its way from the paw to nothing."""
-        call, half = self.w.call, cig["long"] / 2
+        half = cig["long"] / 2
         try:
             o = self.at(cig["id"])
             d = turned(o["rotation"], cig["way"])
@@ -402,30 +475,40 @@ class Smoke:
             if getattr(self.w, "lost", None):
                 return
             trouble("окурок:", e, 300)
-        for i in cig["ids"]:
+        self.sweep(cig["ids"])
+
+    def sweep(self, ids):
+        for i in ids:
             try:
-                call("destroy", id=i, undoable=False)
+                self.w.call("destroy", id=i, undoable=False)
             except Exception as e:
                 if getattr(self.w, "lost", None):
                     return
-                if not isinstance(e, KeyError):
+                if "No element" not in str(e) and not isinstance(e, KeyError):  # gone already, together with what it lay in
                     trouble("окурок, прибрать:", e, 300)
 
-    def fade(self, thing):
-        """It and its smoke grow transparent, evenly."""
-        call, skins = self.w.call, []
+    def skins(self, thing):
+        """wane(k) for it and its smoke: k from 1, as it is, to 0, gone."""
+        call, skins, clear = self.w.call, [], []
         for m in call("find_components", rootId=thing, typePattern="^(PBS_Metallic|PBS_Specular|UnlitMaterial)$", limit=20)["matches"]:
             name = "TintColor" if m.get("type") == "UnlitMaterial" else "AlbedoColor"
             c = call("get_component", id=m["id"])["members"][name]["value"]
             c = c.get("baseColor", c)
             if c["a"] > 0:
                 skins.append((m["id"], name, c))
-                if name == "AlbedoColor":
-                    call("update_component", id=m["id"], members={"BlendMode": "Alpha"})
-        began = time.monotonic()
-        while (k := (time.monotonic() - began) / fading.LASTS) < 1:
+        def wane(k):
             for i, name, c in skins:
-                call("update_component", id=i, members={name: [c["r"], c["g"], c["b"], round(c["a"] * (1 - k), 3)]})
+                if name == "AlbedoColor" and i not in clear:
+                    clear.append(i)
+                    call("update_component", id=i, members={"BlendMode": "Alpha"})
+                call("update_component", id=i, members={name: [c["r"], c["g"], c["b"], round(c["a"] * k, 3)]})
+        return wane
+
+    def fade(self, thing):
+        """It and its smoke grow transparent, evenly."""
+        began, wane = time.monotonic(), self.skins(thing)
+        while (k := (time.monotonic() - began) / fading.LASTS) < 1:
+            wane(1 - k)
             time.sleep(fading.STEP)
 
     def tidy(self):
@@ -433,11 +516,11 @@ class Smoke:
         for tool, args in (*(("user_hold", {"side": s, "stop": True}) for s in sides if self.free(s)), *(("destroy", {"id": i, "undoable": False}) for i in ids)):
             try:
                 self.w.call(tool, **args)
-            except KeyError:
-                pass
             except Exception as e:
                 if getattr(self.w, "lost", None):
                     break
+                if "No element" in str(e) or isinstance(e, KeyError):
+                    continue
                 trouble("сигарета, прибрать:", e, 300)
         self.busy = False
 
@@ -459,11 +542,8 @@ class Smoke:
         if not file.is_file():
             return
         call = self.w.call
-        try:
-            if self.tune:
-                call("destroy", id=self.tune, undoable=False)
-        except KeyError:
-            pass
+        old, self.tune = self.tune, None
+        self.sweep([old] if old else [])
         url = call("import_file", world=None, path=str(file))["url"]
         ids = call("bulk_build", undoable=False, spec={"slots": [{"id": "s", "name": "Cool", "parent": self.body.id, "persistent": False, "position": xyz(0, 1.2, 0), "components": [
             {"id": "c", "type": "StaticAudioClip", "members": {"URL": url}}, {"id": "p", "type": "AudioClipPlayer", "members": {"Clip": "@c"}},

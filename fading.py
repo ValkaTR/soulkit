@@ -7,7 +7,7 @@ import math, threading, time
 from trouble import trouble
 
 LASTS, STEP = 1.6, .05                       # seconds from there to gone; seconds between two shades
-SOON = {"brass": 12, "iron case": 15}        # seconds at rest until they go, by what they are made of
+SOON = {"brass": 12, "stub": 9, "iron case": 15}        # seconds at rest until they go, by what they are made of
 FALLEN, SPENT, BALLS = 45, 25, 180           # the same for a thing that was knocked over; for a whole set when nothing of it stands; for balls that came alone
 FEET, LONGER = 1.5, 2                        # metres: whoever is so near may want it; then it has so many times as long
 USED, CALM = .05, .03                        # metres from its place: it has been knocked over; metres it may tremble and still be at rest
@@ -89,6 +89,9 @@ class Fading:
             began = time.monotonic()
             while (k := (time.monotonic() - began) / LASTS) < 1 and self.p.newton is newton:
                 self.p.batch([{"tool": "update_component", "args": {"id": mine[s], "members": {"AlbedoColor": [*look[s]["AlbedoColor"][:3], round(1 - k, 3)]}}} for s in kinds])
+                for t in things:
+                    if t.wane:
+                        t.wane(1 - k)
                 time.sleep(STEP)
         except Exception as e:  # then they go as they are
             if getattr(self.w, "lost", None):

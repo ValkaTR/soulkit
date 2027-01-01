@@ -2,6 +2,7 @@
 
 In short, for whoever has just updated and wonders why. The character reads this too: ask "what's new?". The newest stands first; details are in [CHANGELOG.md](CHANGELOG.md).
 
+- The stub of a cigarette has real weight: it rolls, knocks at tins, and you can pick it up and throw it back at whoever has dropped it. They will notice. And casings no longer fall through the floor.
 - A character with its own account can smoke: "light a cigarette", "put out the cigarette", and now and then by itself. The things are yours to give: put them into `smoke/` of its folder, `smoke.py` says how. And whoever tells it "no smoking here" gets an answer of its own, with music. In the end the stub is flicked away, lies there for a while and fades.
 - A small mind remembers several times more of the present talk, for its own diaries no longer fill its head. And it can show the analyser also when it has no album: "get out the analyser".
 - When a character chirps or plays a sound just for fun, it shows the real player with the analyser, too. It goes by itself after half a minute; take it in your hand to keep it.
