@@ -1,6 +1,6 @@
 [HUMAN_TEXT] ValkaTR \<valentin.but@pik-pik.ee\>: this entire project is made with the help of Anthropic Claude AI (Opus 5.6 Medium) and with lots of love. thank you for your attention. [/HUMAN_TEXT]
 
-# SoulKITx
+# SoulKITx™
 
 *Фабрика милоты!*
 
@@ -525,5 +525,7 @@ Qwen4 запускается в экономном режиме. Если зад
 ## Лицензия и спасибо
 
 Код и тексты: [лицензия MIT](LICENSE). **Тело: нет.** Оно сделано из бесплатного аватара «Hobkin» автора Hobbert, и передавать и менять его можно только бесплатно, продавать нельзя ([подробнее](characters/shoroh_ru/body/README.md), по-английски). Часть данных взята у других на их условиях: [CREDITS.md](CREDITS.md).
+
+SoulKITx™ это торговая марка [PIK-PIK OÜ](https://pik-pik.ee/): лицензия даёт код, но не имя.
 
 Сделал ValkaTR, фирма [PIK-PIK OÜ](https://pik-pik.ee/), Таллин, Эстония, вместе с Claude (Anthropic) в декабре 2026 года, с большой помощью друзей, которые любя мучили первых персонажей ради науки.

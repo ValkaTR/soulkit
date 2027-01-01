@@ -1,6 +1,6 @@
 [HUMAN_TEXT] ValkaTR \<valentin.but@pik-pik.ee\>: this entire project is made with the help of Anthropic Claude AI (Opus 5.6 Medium) and with lots of love. thank you for your attention. [/HUMAN_TEXT]
 
-# SoulKITx
+# SoulKITx™
 
 *The cuteness factory!*
 
@@ -527,5 +527,7 @@ In the picture: `54` T, `68` h, `65` e, `20` space, `6D` m, `6F` o, `75` u... "T
 ## Licence and thanks
 
 The code and texts are under the [MIT licence](LICENSE). **The body is not**: it is made from the free avatar "Hobkin" by Hobbert and may be passed on and changed only for free, never sold ([details](characters/shoroh_ru/body/README.md)). Some data comes from others under their own terms: see [CREDITS.md](CREDITS.md).
+
+SoulKITx™ is a trade mark of [PIK-PIK OÜ](https://pik-pik.ee/): the licence gives you the code, not the name.
 
 Made by ValkaTR, [PIK-PIK OÜ](https://pik-pik.ee/), Tallinn, Estonia, together with Claude (Anthropic), December 2026, with a lot of help from friends who bullied the first characters, lovingly, for science.
