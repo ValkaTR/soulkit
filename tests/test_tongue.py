@@ -164,7 +164,7 @@ assert live.tongues("en") == "<alpha=#55>RU<alpha=#ff>\n<b>EN</b>"  # the pale c
 says[""] = "Hi there!"; assert not L.meet(at(), G, "send", "Hello Soul, how are you?")
 assert L.lang == "en" and L.isk is I and I.talk[-1]["message"].endswith("how are you?") and not R.talk[1:] and isinstance(L, E.live.Life)
 p = panel(); assert not [v for v in p.values() if v and re.search("[А-Яа-яЁё]", v)], p
-assert {"Talk", "Talk,\nno reply", "Send", "Reply now", "Hear the world", "Selfie", "Snap", "Timer", "Mirror", "Good night"} <= set(p.values()) and p["text"] == "Hi there!" and "Hi! I'm Soul" in L.pages.pages[0]["text"], p
+assert {"Talk", "Talk,\nno reply", "Send", "Reply now", "Hear the world", "Selfie", "Snap", "Timer", "Mirror", "Good night"} <= set(p.values()) and p["text"].endswith(": Hi there!") and "Hi! I'm Soul" in L.pages.pages[0]["text"], p
 assert p[f"k{live.LANG}_t"] != russian[f"k{live.LANG}_t"] and L.chat.mode == "auto" and L.ears.home == L.plate.home == L.around.home == I.home and L.eyes.folder.parent == I.home and not re.search("[А-Яа-яЁё]", I.note), I.note
 L.meet(at(), G, "send", "lol"); assert L.lang == "en" and I.talk[-1]["message"].endswith("lol")
 L.bubble = none; L.panel.w = None; L.panel.note(at(), G, "send"); assert (I.home / "clicks.jsonl").read_text() and not (R.home / "clicks.jsonl").exists()

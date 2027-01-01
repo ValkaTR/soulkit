@@ -2,6 +2,7 @@
 
 In short, for whoever has just updated and wonders why. The character reads this too: ask "what's new?". The newest stands first; details are in [CHANGELOG.md](CHANGELOG.md).
 
+- Messages and answers on the panel show when they came: [07:06:15], and with the date if that was not today.
 - The player is more than twice as large now, and its spectrum has 160 thin bars.
 - "Listen to the world" can be called off while the character still works out what it was: hold "Stop" for three seconds.
 - Buttons stand out, the corners of panels are turned in a few flat facets, and the window with the text lies a little deeper.

@@ -229,7 +229,7 @@ There is a Russian Шорох (`characters/shoroh_ru`) and an English one (`char
 | `body.py` | her body: how mood, thinking, the camera and speaking look on it |
 | `characters/shoroh_ru/body/` | the saved avatar, its two animations and colourless pictures |
 | `album.py` | her pictures in `album/`: notes on what she saw, thoughts, a shelf of five favourites she picks herself, and remembering them in a talk |
-| `pages.py` | her last ten answers in the bubble, turned with ◀ and ▶. While people wait the seconds count up and say what she is doing («Ищу в Википедии... 8 сек.», `WORKS` in `live.py`); an answer keeps the time until its first words beside its page number |
+| `pages.py` | her last ten answers, each with the time it came (and the date, if not today) in the bubble, turned with ◀ and ▶. While people wait the seconds count up and say what she is doing («Ищу в Википедии... 8 сек.», `WORKS` in `live.py`); an answer keeps the time until its first words beside its page number |
 | `font.py` | the font and the size of her answers, chosen in the console |
 | `hologram.py`, `holo_paint.py` | her plots and boards as holograms that unfold and draw themselves |
 | `scroll.py` | a long answer glides along with her voice, and people can scroll it |

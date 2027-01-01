@@ -107,7 +107,7 @@ class Paper:
         for o in ops: now_on[o["args"]["id"]] = o["args"]["members"]["Content"]
 now_on = {}; V = live.Life.__new__(live.Life); V.pages = live.pages.Pages(Paper(), "t", "n", "b", "f", "c", "a"); V.answering = True; V.isk = types.SimpleNamespace(flow={"tool": "wikipedia"})
 V.waits("Думаю...", asked="Кот: сколько?"); time.sleep(1.3); assert now_on["t"] == "Ищу в Википедии... 1 сек.", now_on
-V.bubble("Три", keep=True); time.sleep(1.1); assert now_on["t"] == "Три"
+V.bubble("Три", keep=True); time.sleep(1.1); assert now_on["t"].endswith(": Три")
 V.isk.flow = {}; V.waits("Думаю..."); time.sleep(1.3); assert now_on["t"] == "Думаю... 1 сек."; V.answering = False; time.sleep(1.1); assert now_on["t"] == "Думаю... 1 сек."
 assert set(live.WORKS) >= {m.NAME for m in (live.calculator, live.wiki, live.facts, live.formula, live.plot, live.board, live.growth, live.letters, live.gaze, live.wakes, live.plate)}
 print("DESK OK")

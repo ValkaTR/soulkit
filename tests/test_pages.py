@@ -1,6 +1,6 @@
 """Checks the pages with her last answers, and that boops leave an answer alone. No model and no Resonite needed."""
 import standin
-import datetime, pathlib, queue, sys, threading, types
+import datetime, pathlib, queue, re, sys, time, threading, types
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 import limits, live, pages
 
@@ -17,7 +17,8 @@ class World:
 
 w = World()
 P = pages.Pages(w, "text", "number", "back", "forth", "close")
-sees = lambda: (w.now["text"]["Content"], w.now["number"]["Content"])
+bare = lambda s: re.sub(r"^\[(?:\d{4}-\d\d-\d\d )?\d\d:\d\d:\d\d\] (?:" + re.escape(pages.character.me.tag) + ": )?", "", s)  # without the time, which has its own checks below
+sees = lambda: (bare(w.now["text"]["Content"]), w.now["number"]["Content"])
 P.turn(-1)  # nothing there yet
 assert not w.calls
 
@@ -77,12 +78,19 @@ T.add("Ответ"); assert sees() == ("Ответ", "1/1 · последнее 
 T.add("Бип!", True); T.add("Ещё"); assert sees() == ("Ещё", "2/2 · последнее")
 
 # what she was asked stands with her answer, also when the pages are turned; a secret message is not left there for others
-Q = pages.Pages(w, "text", "number", "back", "forth", "close", "asked"); q = lambda: (w.now["asked"]["Content"], w.now["text"]["Content"])
+Q = pages.Pages(w, "text", "number", "back", "forth", "close", "asked"); q = lambda: (bare(w.now["asked"]["Content"]), bare(w.now["text"]["Content"]))
 Q.add("Хм...", True, asked="Кот: ты <b>кто?\nа?"); assert q() == ("Кот: ты ‹b›кто? а?", "Хм...")
 Q.add("Я Душа", asked="Кот: ты кто?"); Q.more("Я Душа, мышка"); Q.about({"private": False}, "я", False); assert q() == ("Кот: ты кто?", "Я Душа, мышка")
 Q.add("Бип!", True); assert q() == ("", "Бип!"); Q.turn(-1); assert q() == ("Кот: ты кто?", "Я Душа, мышка") and w.now["asked"]["Color"] == pages.colour(pages.ASKED_OLD)
 Q.add("Никому не скажу", asked="Кот: я боюсь высоты"); t = {"private": True}; Q.about(t, "я", True); assert q()[0]; Q.guard(lambda who: False); assert "высоты" not in str(Q.pages)
 Q.add("Никому не скажу", asked="Кот: я боюсь высоты"); Q.about(t, "я", False); assert q() == ("", "Никому не скажу")
+# when it was: of the message the moment it came, of her answer the moment it began; with the date only if it was not today
+T2 = pages.Pages(w, "text", "number", "back", "forth", "close", "asked"); both = lambda: (w.now["asked"]["Content"], w.now["text"]["Content"]); tag = pages.character.me.tag
+T2.add("Думаю...", True, asked="Кот: мяя", since=time.time()); assert re.fullmatch(r"\[\d\d:\d\d:\d\d\] Кот: мяя", both()[0]) and both()[1] == "Думаю..."
+T2.newest["sent"] = datetime.datetime.combine(datetime.date.today(), datetime.time(7, 6, 15)).timestamp(); T2.add("мрмрмрм", asked="Кот: мяя"); T2.newest["at"] = T2.newest["sent"] + 29; T2.more("мрмрмрм")
+assert both() == ("[07:06:15] Кот: мяя", f"[07:06:44] {tag}: мрмрмрм"); T2.add("снова", asked="Кот: мяя"); assert T2.newest["sent"] > T2.pages[0]["sent"] or T2.newest["at"] - T2.newest["sent"] < 1; T2.turn(-1)
+day = datetime.datetime(2027, 1, 1, 7, 6, 15).timestamp(); T2.pages[0].update(sent=day, at=day + 29); T2.day = datetime.date(2000, 1, 1); T2.guard(lambda who: True)
+assert both() == ("[2027-01-01 07:06:15] Кот: мяя", f"[2027-01-01 07:06:44] {tag}: мрмрмрм") or datetime.date.today() == datetime.date(2027, 1, 1); assert pages.clock(0).startswith("[19") and T2.day == datetime.date.today()
 Q.add("Ого", asked="Кот: " + "а" * 999); assert len(q()[0]) == pages.ROOM + 3
 
 # secrets
