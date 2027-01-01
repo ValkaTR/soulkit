@@ -2,6 +2,7 @@
 
 ## Not yet a version: on the way to 1.1
 
+- `./show_context.sh [words] [--who ID] [--from NAME] [--now] [--raw]`: the whole context before an answer, put together by the code of a real talk on a copy of the files.
 - A service (systemd, of the user): `./start.sh service install | remove | start | stop | restart | on | off | log`, `/service` in the console, a question in `setup.sh`. `./start.sh` opens the console of the running service, or starts it.
 - Tone of voice: a dull, slow, drawn out voice compared with the usual one of the same person, and praise in such a voice as a hint at irony. Switch: `"tone"` in `"features"`.
 - In Contacts, «come to me» from somebody in the same world moves the character; from another world it is a visit. Voice messages it cannot open because Resonite still runs an older McpLink are answered with what to do.

@@ -292,6 +292,16 @@ From then on `./start.sh` is the door: if the service runs, its console opens; i
 
 `./setup.sh` asks about it, too. No administrator's password is needed: it is a service of your user (systemd), its file lies in `~/.config/systemd/user`. Every folder of SoulKIT has its own. To let it run while nobody is logged in: `loginctl enable-linger`. Moving the folder? `service remove` first, then move it, then `service install` again.
 
+## What it reads before it answers
+
+Between two messages the mind remembers nothing. Before each answer the program puts together one long text for it: who it is, where it is, the diary, what it knows about you, which tools it has, the talk, and your words at the very end. You can see all of it:
+
+    ./show_context.sh
+
+This is how it looks when the character has just woken up and you said "hello". At the end it is counted: how much room is taken, and by what. Other words bring other memories and tools along: `./show_context.sh how much is 17*23`. With `--from host` it is you who speaks, and not somebody unknown at the console; `--now` adds the talk of today that is not in the diary yet; `--raw` shows the question exactly as it goes to Ollama. Nobody answers, no memory changes, and the character need neither sleep nor wake for it. It is shown in the console: in a world, the part about the console is one about the world instead.
+
+The text holds private notes. Read it yourself before you show it to anybody.
+
 ## A character of your own
 
 Writing a soul from nothing is hard. The lazy way is a good way: take Шорох's files as the example and let your favourite AI (Claude, ChatGPT, any other) write yours.
