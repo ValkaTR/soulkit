@@ -34,7 +34,7 @@ assert len(names) == len(set(names)) and plan["slots"][0]["persistent"], [n for 
 def refs(v): return [v[1:]] if isinstance(v, str) and v.startswith("@") else [r for x in (v.values() if isinstance(v, dict) else v if isinstance(v, list) else ()) for r in refs(x)]
 missing = {r for s in plan["slots"] for r in refs({"p": s.get("parent", ""), "c": s["components"]})} - set(names); assert not missing, missing
 assert all(a in comps and b in comps for a, _, b, _ in wires) and all((P.SIGNS / f"{k}.png").exists() for k in P.ICONS)
-assert [comps[k]["members"]["OnPress"] for k in ("play_a", "pause_a", "stop_a")] == ["Resume", "Pause", "Stop"] and len(names) < 2700, len(names)
+assert [comps[k]["members"]["OnPress"] for k in ("play_a", "pause_a", "stop_a")] == ["Resume", "Pause", "Stop"] and len(names) < 2900, len(names)
 
 
 comps_ = comps; plan, wires = P.parts("Всё вокруг", 0, "", "", {}, "Soul Analyser", "room", [0, 0, 0], [0, 0, 0, 1], (1, 1, 1), True)  # the analyser of the room: an ear in place of the player, nothing to press but ✕

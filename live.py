@@ -7,7 +7,7 @@ Without Resonite (with the McpLink mod), or with --console, she lives in the ter
 She can only chat: nothing said to her is ever run as a command.
 """
 import argparse, contextlib, datetime, json, math, os, pathlib, queue, random, re, signal, subprocess, sys, threading, time, traceback, types, urllib.error, urllib.request
-import afk, notebook, album, around, avatar, bedside, blank, board, body, calculator, care, caretaker, character, chat, circle, compass, console, contact, crowd, epic, errand, eyes, facts, flash, font, forget, formula, friends, gaze, gear, grim, growth, hands, hologram, homeworld, keeper, letters, level, lids, listen, master, messenger, metrics, mind, mini, models, mouth, musicbox, names, orders, outfit, pages, places, rights, roam, service, papers, people, plate, plot, power, relief, reminders, renew, settings, showing, slips, soundlab, steps, sulk, teacher, teleport, things, together, tongue, trail, translator, turntable, wakes, wiki, junk, presence
+import afk, notebook, typeface, album, around, avatar, bedside, blank, board, body, calculator, care, caretaker, character, chat, circle, compass, console, contact, crowd, epic, errand, eyes, facts, flash, font, forget, formula, friends, gaze, gear, grim, growth, hands, hologram, homeworld, keeper, letters, level, lids, listen, master, messenger, metrics, mind, mini, models, mouth, musicbox, names, orders, outfit, pages, places, rights, roam, service, papers, people, plate, plot, power, relief, reminders, renew, settings, showing, slips, soundlab, steps, sulk, teacher, teleport, things, together, tongue, trail, translator, turntable, wakes, wiki, junk, presence
 from trouble import trouble
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -573,7 +573,8 @@ def build(w, real=True, ears=False, dish=False, lang=None, chatty=True, sees=Tru
     backing("bub", 1100, 1500)
     rect("asked", "Message to her", bubble, .03, .802, .893, .985)
     add("asked", "asked_i", "FrooxEngine.UIX.Image", Tint=col("0a0f2a"))  # above: what she was asked, below: her answer
-    text("asked_t", "asked", "", col("99ccff"), 46, align="Left", up="Top", gap=(40 / 949, 26 / 274))  # its rows begin above those of the answer
+    text("asked_t", "asked", "", col("99ccff"), 46, align="Left", up="Top", gap=(40 / 949, 26 / 274))
+    slots[-1]["components"][-1]["members"]["Font"] = "@fonts"  # the same letters as in the answer; its rows begin above those of the answer
     rim("asked")
     rect("hole", "Window", bubble, .03, .1, .97, .79)
     wall = relief.WALL
@@ -864,7 +865,7 @@ class Life:
             self.turn_to(Who("", None, True))
         self.pages, self.answering = pages.Pages(w, *(self.ids[k] for k in ("bubble", "number_t", "back_t", "forth_t", "close_t", "asked_t")),
                                                window=[self.ids[k] for k in ("sheet_v", "sheet_rt", "words_rt")], voice=lambda: self.mouth.spot() if self.mouth and not self.mouth.dead else None), False
-        self.font = font.Font(pathlib.Path(isk.home) / "font.json")
+        self.font = font.Font(pathlib.Path(self.selves.get("ru", isk).home) / "font.json")  # one for both her selves
         try:
             self.font.spare(w, self.ids)
             self.font.wear(w, self.ids)
@@ -919,6 +920,7 @@ class Life:
                 trouble("без роста:", e, 300)
         for mine in self.minds():
             mine.growth = self.growth
+            mine.typeface = typeface.Typeface(self.font, lambda: self.font.wear(self.w, self.ids))
             mine.live, mine.others, mine.nearby, mine.builder, mine.apart = True, self.others_known, self.nearby, self.order if self.hands else None, self.apart
             mine.notebook.folder = min((x.home for x in self.minds()), key=lambda h: (not h.name.endswith("_ru"), h.name)) / "notebook"  # one for both her selves
             mine.show_picture = lambda e, under: self.gallery.show_with(e, under)
@@ -1177,6 +1179,8 @@ class Life:
                 return ""
             case "notebook":
                 return notebook.note()
+            case "fonts":
+                return typeface.note() if self.isk.typeface else ""
             case "reminders":
                 return reminders.note()
             case "calculator":
@@ -1224,7 +1228,7 @@ class Life:
         if len(self.selves) > 1:
             out += character.me.gender(character.me.retell("Ты говоришь по-русски. В этом же теле живёт другая Душа, английская: она отвечает тем, кто пишет или говорит по-английски. Тело, голос и панель у вас общие, а дневник, воспоминания и карточки людей у каждой свои: что рассказали ей, ты не знаешь. "
                     "Если человек уверен, что уже говорил тебе что-то, а у тебя этого нет, возможно, он говорил это ей: так и скажи. Вас переключает язык сообщения или кнопка RU/EN на панели.\n"))
-        out += ((homeworld.read(self.lang)[0] if self.isk.cfg.get("world_notes", True) else "") + "\n").lstrip() + told("reminders") + told("notebook") + told("calculator") + (wiki.note(self.isk.web.ready() and self.isk.has("web")) if self.isk.wiki.on() else "") + (self.isk.web.note() if self.isk.can("web") and self.isk.web.ready() else "") + (board.note() if self.hands else "") + told("plots") + told("formulas") + told("teacher")
+        out += ((homeworld.read(self.lang)[0] if self.isk.cfg.get("world_notes", True) else "") + "\n").lstrip() + told("reminders") + told("notebook") + told("fonts") + told("calculator") + (wiki.note(self.isk.web.ready() and self.isk.has("web")) if self.isk.wiki.on() else "") + (self.isk.web.note() if self.isk.can("web") and self.isk.web.ready() else "") + (board.note() if self.hands else "") + told("plots") + told("formulas") + told("teacher")
         out += self.tools_note(dice="честный жребий", remember="поиск в своей памяти", watch="секундомер с обратным отсчётом", letters="сообщения, которые ты передаёшь другим людям")
         if self.growth and self.isk.has("size"):
             out += growth.note(self.growth.now)

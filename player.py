@@ -15,6 +15,7 @@ import relief
 UIX, CORE, NODE = "FrooxEngine.UIX.", "FrooxEngine.FrooxEngine.ProtoFlux.CoreNodes.", "FrooxEngine.ProtoFlux.Runtimes.Execution.Nodes."
 SIGNS = pathlib.Path(__file__).resolve().parent / "signs"
 STATES = "play", "pause"  # the buttons whose colour tells whether it sounds
+MONO = pathlib.Path(__file__).resolve().parent / "fonts/DejaVuSansMono-Bold.ttf"
 ICONS = "play", "pause", "stop", "loop", "volume"
 SIZE, UNIT = (1000, 640), .0009  # of the canvas, and metres for one of its units
 WIDE, HIGH = SIZE[0] * UNIT, SIZE[1] * UNIT
@@ -22,8 +23,8 @@ RATE, LOW, HIGHEST = 48000, 50., 20000.
 BARS, ALL, WINDOWS = 160, 512, (8192, 4096, 2048, 1024, 512, 256, 128)
 FLOOR = 72       # decibels from the bottom of the picture to a sine at full volume
 FULL = .27       # what FFT_RealAnalyzer gives for such a sine: a half, times the mean of the Hamming window
-LIVELY = 56      # the same for the bars: below that the analyser shows mostly what its own window does
-ROOM, TALLER = 10, 3  # in a room all is quieter than a file: decibels the bars stand higher there, and how many times the wave is magnified
+LIVELY = 60      # the same for the bars: much below that the analyser shows mostly what its own window does
+ROOM, SWING, SPAN = 70, .3, .02  # the analyser of the room: decibels from the bottom to a sine at full volume, for a room is quieter than a file; the amplitude at the edge of its oscilloscope; seconds from one side to the other
 GREEN, RED, BLUE, GREY = "1f7a45", "8a2836", "2a3580", "3b3e4c"  # play, stop, what can be pressed, and what has been
 QUICK = 18.      # how fast the bars follow
 PICTURE, SHAPE = (1024, 200), 56  # the spectrogram, and the rows below it for the loudness
@@ -79,6 +80,21 @@ def png(picture, file):
     pathlib.Path(file).write_bytes(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", wide, rows, 8, 2, 0, 0, 0)) + chunk(b"IDAT", zlib.compress(lines, 6)) + chunk(b"IEND", b""))
 
 
+def hertz(f):
+    return f"{f / 1000:g} kHz" if f >= 1000 else f"{f:g} Hz"
+
+
+def along(f):
+    """0 to 1: where a frequency stands on the axis."""
+    return math.log(f / LOW) / math.log(HIGHEST / LOW)
+
+
+def beats(seconds, most=8):
+    """The times to write along a sound, in steps of 1, 2 or 5."""
+    step = next(k * 10 ** e for e in range(-2, 5) for k in (1, 2, 5) if seconds / (k * 10. ** e) <= most)
+    return [round(step * n, 3) for n in range(1, math.ceil(seconds / step)) if step * n < seconds * .97]
+
+
 def lines(bars=BARS):
     """For each bar: (which window, its lines there, None: the loudest of them counts, or how far from the first to the second it looks). The lines of an analyser are two of its steps wide on either side; the smallest step is taken with which a tone between two bars is still seen."""
     out, r = [], (HIGHEST / LOW) ** (1 / bars)
@@ -117,13 +133,23 @@ def parts(title, seconds, url, picture, icons, name, tag, at, turn, scale, room=
     def text(i, x0, y0, x1, y1, words, size, colour, align):
         area(i, "Text", x0, y0, x1, y1, part(i + "_t", UIX + "Text", Content=words, Color=col(colour), Size=float(size), HorizontalAlign=align, VerticalAlign="Middle", HorizontalAutoSize=True, VerticalAutoSize=True, AutoSizeMin=12., AutoSizeMax=float(size)))
 
+    def mark(i, x, y, words, size=18, colour="c4cce8", align="Center", parent="back", of=SIZE):
+        """A number at an axis, in letters that are all of one width; x, y: its middle, or the end it is aligned to."""
+        x0, x1 = {"Left": (x, x + 620), "Right": (x - 620, x), "Center": (x - 150, x + 150)}[align]
+        rect(i, words, parent, x0 / of[0], (y - size) / of[1], x1 / of[0], (y + size) / of[1], part(i + "_t", UIX + "Text", Content=words, Color=col(colour), Size=float(size), HorizontalAlign=align, VerticalAlign="Middle", HorizontalAutoSize=False, VerticalAutoSize=False, **({"Font": "@mono"} if icons.get("mono") else {})))
+
+    def line(i, parent, x, y, wide, high, colour):
+        """A thin one over the whole of its parent, or a part of it: x or y is None for all of it."""
+        rect(i, "Grid", parent, 0 if x is None else x, 0 if y is None else y, 1 if x is None else x, 1 if y is None else y, fill(i, colour))
+        slots[-1]["components"][0]["members"].update(OffsetMin=vec(-wide / 2 if x is not None else 0, -high / 2 if y is not None else 0), OffsetMax=vec(wide / 2 if x is not None else 0, high / 2 if y is not None else 0))
+
     fill = lambda i, colour, a=1.: part(i + "_i", UIX + "Image", Tint=col(colour, a))
 
     def icon(i, parent, which, margin=.2):
         rect(i, "Icon", parent, margin, margin, 1 - margin, 1 - margin, part(i + "_x", UIX + "RawImage", Texture=f"@tex_{which}", PreserveAspect=True))
 
     slots.append({"id": "top", "name": name, "tag": tag, "persistent": True, "position": vec(*at), "rotation": vec(*turn), "scale": vec(*scale), "components": [
-        part("root", "ObjectRoot"), part("grab", "Grabbable", Scalable=True),
+        part("root", "ObjectRoot"), part("grab", "Grabbable", Scalable=True), *([part("mono", "StaticFont", URL=icons["mono"])] if icons.get("mono") else []),
         *([part("player", "AudioListener")] if room else [  # nobody's ear: it belongs to no output
         part("clip", "StaticAudioClip", URL=url), part("player", "AudioClipPlayer", Clip="@clip"),
         part("out", "AudioOutput", Source="@player", Volume=LOUD, MinDistance=1., MaxDistance=25., DistanceSpace="Global", DopplerLevel=0.),
@@ -139,31 +165,78 @@ def parts(title, seconds, url, picture, icons, name, tag, at, turn, scale, room=
     rect("shut_s", "Text", "shut", .1, .05, .9, .95, part("shut_t", UIX + "Text", Content="✕", Color=col("fff2e0"), Size=30., HorizontalAlign="Center", VerticalAlign="Middle"))
 
     # what sounds just now: the bars, and the wave. Both are drawn again and again, so each is a piece of its own
-    area("live", "Spectrum", *((24, 236, 976, 572) if room else (24, 400, 724, 572)), fill("live", "050818"), part("live_g", UIX + "GraphicChunkRoot"))
-    for f, label in ((100, "100"), (1000, "1k"), (10000, "10k")):
-        x = math.log(f / LOW) / math.log(HIGHEST / LOW)
-        rect(f"grid{f}", label, "live", x - .0012, 0, x + .0012, 1, fill(f"grid{f}", "2a3580"))
-        rect(f"hz{f}", "Text", "live", x + .006, .9 if room else .84, x + .12, .99, part(f"hz{f}_t", UIX + "Text", Content=label, Color=col("7f8fd0"), Size=20., HorizontalAlign="Left", VerticalAlign="Middle"))
+    strong, weak, frame, unit_ = "4a5590", "1d2546", "9aa4cc", "14b8b8"
+    x0, x1, y0, y1 = (100, 955, 290, 568) if room else (24, 724, 400, 572)
+    area("live", "Spectrum", x0, y0, x1, y1, fill("live", "03050f" if room else "050818"), part("live_g", UIX + "GraphicChunkRoot"))
+    for f in (k * 10 ** e for e in range(1, 5) for k in range(1, 10)):
+        if LOW < f < HIGHEST:
+            line(f"grid{f}", "live", along(f), None, 1.6 if str(f)[0] == "1" else 1, 0, strong if str(f)[0] == "1" else weak)
+    deep = ROOM if room else LIVELY
+    for d in range(10 if room else 20, deep, 10 if room else 20):
+        line(f"level{d}", "live", None, 1 - d / deep, 0, 1, weak if d % 20 else "333d70")
+    if room:
+        for f in (50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000):
+            at_ = x0 + (x1 - x0) * along(f)
+            area(f"tick{f}", "Tick", at_ - 1, y0 - 8, at_ + 1, y0, fill(f"tick{f}", frame))
+            mark(f"hz{f}", at_, y0 - 22, hertz(f))
+        for d in range(0, deep + 1, 10):
+            at_ = y1 - (y1 - y0) * d / deep
+            area(f"db{d}", "Tick", x0 - 8, at_ - 1, x0, at_ + 1, fill(f"db{d}", frame))
+            mark(f"db{d}_", x0 - 13, at_, f"−{d}" if d else "0", align="Right")
+        mark("db", 60, y0 - 22, "A, dB", 16, colour=unit_, align="Right")
+        mark("data", 920, 608, f"Fs {RATE // 1000} kHz | FFT {WINDOWS[0]}…{WINDOWS[-1]} | {bars} bands | 0 dB = FS", 16, unit_, "Right")
+    else:
+        for f in (100, 1000, 10000):
+            mark(f"hz{f}", 700 * along(f) + 5, 172 - 15, hertz(f), align="Left", parent="live", of=(700, 172))
+        for d in (20, 40):
+            mark(f"db{d}_", 5, 172 * (1 - d / deep) + 10, f"−{d} dB", 14, "8a94c0", "Left", "live", (700, 172))
     warm, cold = (255, 168, 64), (72, 196, 255)
     for b in range(bars):
         t = b / (bars - 1)
         rect(f"bar{b}", "Bar", "live", (b + .18) / bars, 0, (b + .82) / bars, .004, fill(f"bar{b}", "".join(f"{round(p + (q - p) * t):02x}" for p, q in zip(warm, cold))))
-    area("scope", "Oscilloscope", *((24, 16, 976, 220) if room else (740, 400, 976, 572)), fill("scope", "050818"), *([part("scope_k", UIX + "Mask", ShowMaskGraphic=True)] if room else []), part("scope_g", UIX + "GraphicChunkRoot"))
-    rect("zero", "Zero", "scope", 0, .496, 1, .504, fill("zero", "2a3580"))
-    over = TALLER / 2
+    a0, a1 = (76, 236) if room else (400, 572)
+    area("scope", "Oscilloscope", *((x0, a0, x1, a1) if room else (740, a0, 976, a1)), fill("scope", "03050f" if room else "050818"), *([part("scope_k", UIX + "Mask", ShowMaskGraphic=True)] if room else []), part("scope_g", UIX + "GraphicChunkRoot"))
+    over = .5 / SWING
+    ms, many = round(SPAN * 1000), 10 if room else 4
     if not room:  # a pause keeps the picture. The bars can be held, but this mesh draws whatever comes, silence too: so a little camera looks at it while it sounds, and its last picture is what stays
         wide, high = 236, 172
         x, y = ((740 + 976) / 2 - SIZE[0] / 2) * UNIT, ((400 + 572) / 2 - SIZE[1] / 2) * UNIT
         rect("still", "Kept", "scope", .01, .04, .99, .96, part("still_x", UIX + "RawImage", Texture="@film", InteractionTarget=False))
         slot("moving", "Moving", "top", part("moving_c", UIX + "Canvas", Size=vec(wide * .98, high * .92), StartingOffset=-470, AcceptRemoteTouch=False, AcceptPhysicalTouch=False), pos=(x, y, -.0012), size=(UNIT,) * 3)
-        rect("zero2", "Zero", "moving", 0, .4957, 1, .5043, fill("zero2", "2a3580"))
         slot("eye", "Camera for the pause", "top", part("film", "RenderTextureProvider", Size={"x": 694, "y": 474}), part("eye_c", "Camera", RenderTexture="@film", Projection="Perspective", FieldOfView=2 * math.degrees(math.atan(high * .46 * UNIT / .3)), NearClipping=.001, FarClipping=100., Clear="Color", ClearColor=col("050818"), Postprocessing=False, RenderShadows=False, ForwardOnly=True), pos=(x, y, -.3))
-    rect("wave", "Wave", "scope" if room else "moving", *((.01, .5 - over, .99, .5 + over) if room else (0, 0, 1, 1)), part("wave_w", UIX + "RectMesh<FrooxEngine.AudioSourceWaveformMesh>"))
+    those = "scope" if room else "moving"
+    for n in range(1, many):
+        line(f"when{n}", those, n / many, None, 1, 0, weak)
+    for n in range(-2 if room else -1, 3 if room else 2):
+        line(f"swing{n}", those, None, .5 + n * (1 / 6 if room else .25), 0, 1.6 if n == 0 else 1, strong if n == 0 else weak)
+    if room:
+        for n in range(many + 1):
+            at_ = x0 + (x1 - x0) * n / many
+            area(f"ms{n}", "Tick", at_ - 1, a0 - 8, at_ + 1, a0, fill(f"ms{n}", frame))
+            mark(f"ms{n}_", at_, a0 - 22, f"−{ms - n * ms // many}" if n < many else "0")
+        for n in range(-3, 4):
+            at_ = (a0 + a1) / 2 + (a1 - a0) / 6 * n
+            area(f"amp{n}", "Tick", x0 - 8, at_ - 1, x0, at_ + 1, fill(f"amp{n}", frame))
+            mark(f"amp{n}_", x0 - 13, at_, f"{SWING / 3 * n:.1f}".replace("-", "−") if n else "0", align="Right")
+        mark("amp", 62, a0 - 46, "A, unit", colour=unit_, align="Left")
+        slots[-1]["components"][0]["members"].update(AnchorMin=vec(.011, (a0 - 64) / SIZE[1]), AnchorMax=vec(.3, (a0 - 28) / SIZE[1]))
+        mark("ms", (x0 + x1) / 2, a0 - 46, "t, ms", colour=unit_)
+    else:
+        mark("ms", 236 * .98 - 5, 12, f"{ms / many:g} ms/div", 14, "8a94c0", "Right", "moving", (236 * .98, 172 * .92))
+    rect("wave", "Wave", those, *((0, .5 - over, 1, .5 + over) if room else (0, 0, 1, 1)), part("wave_w", UIX + "RectMesh<FrooxEngine.AudioSourceWaveformMesh>"))
 
     number = lambda i, v, kind="float": part(i, NODE + f"ValueInput<{kind}>", Value=v)
     if not room:
         # the whole of it, where one can wind
         area("track", "Track", 24, 104, 976, 386, part("track_x", UIX + "RawImage", Texture="@tex"), part("track_s", UIX + "Slider<float>"), part("track_p", "PlaybackPositionDriver", Source="@player", UseNormalizedPosition=True, WriteBack=True))
+        tall = PICTURE[1] / (PICTURE[1] + SHAPE)
+        for f in (100, 1000, 10000):  # the axes of the picture
+            high = 282 * (1 - tall + tall * along(f))
+            line(f"high{f}", "track", 5 / 952, high / 282, 10, 1.6, "e8ecff")
+            mark(f"high{f}_", 13, high, hertz(f), 15, "e8ecff", "Left", "track", (952, 282))
+        for n, at_ in enumerate(beats(seconds)):
+            line(f"beat{n}", "track", at_ / seconds, 1 - tall, 1.6, 12, "e8ecff")
+            mark(f"beat{n}_", 952 * at_ / seconds, 282 * (1 - tall) + 16, f"{at_:g} s", 15, "e8ecff", parent="track", of=(952, 282))
         rect("needle", "Needle", "track", 0, .5, 0, .5, part("needle_g", UIX + "GraphicChunkRoot"))
         slots[-1]["components"][0]["members"].update(OffsetMin=vec(-2, -141), OffsetMax=vec(2, 141))  # a slider puts its handle on a single point in the middle
         rect("needle_l", "Line", "needle", 0, 0, 1, 1, fill("needle_l", "ffffff", .9))
@@ -210,9 +283,9 @@ def parts(title, seconds, url, picture, icons, name, tag, at, turn, scale, room=
     for n in WINDOWS:
         ears += [part(f"list{n}_r", "FrooxEngine.ProtoFlux.GlobalReference<RawArray<float>>"), part(f"list{n}", CORE + "ElementSource<RawArray<float>>", Source=f"@list{n}_r")]
         wires.append((f"list{n}_r", "Reference", f"fft{n}", "FFT"))
-    k = 20 / LIVELY
+    k = 20 / deep
     four = lambda v: vec(v, v, v, v)
-    slot("ears", "Analysers", "top", *ears, number("by", four(k), "float4"), number("up", four(1 - k * math.log10(FULL) + room * ROOM / LIVELY), "float4"), *([number("quick", QUICK)] if room else []))
+    slot("ears", "Analysers", "top", *ears, number("by", four(k), "float4"), number("up", four(1 - k * math.log10(FULL)), "float4"), *([number("quick", QUICK)] if room else []))
     those = lines(bars)
     for g in range(0, bars, 4):
         c = []
@@ -238,9 +311,10 @@ def parts(title, seconds, url, picture, icons, name, tag, at, turn, scale, room=
 def build(w, title, seconds, url, picture, icons, name, tag, at, turn, scale=(1, 1, 1), room=False):
     """Puts it into the world. Returns the ids of its parts. room: the analyser, which needs no sound, picture or icons."""
     bars = ALL if room else BARS
+    icons = {**icons, "mono": w.call("import_file", world=None, path=str(MONO))["url"]}
     plan, wires = parts(title, seconds, url, picture, icons, name, tag, at, turn, scale, room)
     kit = relief.Kit(w)
-    kit.dress(plan["slots"], {"back_i": relief.PANEL, **dict.fromkeys(("live_i", "scope_i", "slide_i"), relief.SUNK), **dict.fromkeys(("loop_on_i", "knob_i"), relief.PLAIN), **{k + "_off_i": relief.RAISED for k in STATES}})
+    kit.dress(plan["slots"], {"back_i": relief.PANEL, **dict.fromkeys(("slide_i",) if room else ("live_i", "scope_i", "slide_i"), relief.SUNK), **dict.fromkeys(("loop_on_i", "knob_i"), relief.PLAIN), **{k + "_off_i": relief.RAISED for k in STATES}})
     q = next(c for s in plan["slots"] for c in s["components"] if c["id"] == "board_q")
     q["type"], q["members"] = kit.board(WIDE + .024, HIGH + .024, .016, .034, .006)
     first, *more = pieces(plan["slots"])
@@ -274,7 +348,7 @@ def build(w, title, seconds, url, picture, icons, name, tag, at, turn, scale=(1,
                {"tool": "edit_list", "args": {"id": ids["board_r"], "member": "Materials", "values": [{"$ref": ids["board_m"]}], "undoable": False}},
                *([] if room else [{"tool": "edit_list", "args": {"id": ids["eye_c"], "member": "SelectiveRender", "values": [{"$ref": ids["moving"]}], "undoable": False}}])])
         batch([{"tool": "reflect_set", "args": {"target": ids["wave_w"], "path": f"Mesh.{path}", "value": v}} for path, v in (  # a thing within a component
-            ("Source.Target", {"$ref": ids["player"]}), ("Width.Value", 3.), ("Points.Value", 400), ("HistoryLength.Value", .02), ("Color.Value", {"baseColor": {"r": .35, "g": .85, "b": 1, "a": 1}, "profile": "sRGB"}))])
+            ("Source.Target", {"$ref": ids["player"]}), ("Width.Value", 3.), ("Points.Value", 400), ("HistoryLength.Value", SPAN), ("Color.Value", {"baseColor": {"r": .35, "g": .85, "b": 1, "a": 1}, "profile": "sRGB"}))])
     except Exception:
         if "top" in ids:
             w.call("destroy", id=ids["top"], undoable=False)

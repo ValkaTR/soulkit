@@ -1,0 +1,21 @@
+{
+"с засечками, тонкий": "with serifs, thin",
+"с засечками, жирный, обычно он": "with serifs, bold, the usual one",
+"как в научных статьях": "as in scientific papers",
+"обычный шрифт Resonite, простой и круглый": "the usual font of Resonite, plain and round",
+"без засечек, жирный, чёткий": "without serifs, bold, clear",
+"моноширинный, как в терминале": "monospaced, as in a terminal",
+"шрифт|засечк|моноширин|\\b(?:букв|текст|надпис|строч)\\w*\\b.{0,40}\\b(?:крупн|больш|покрупн|побольш|мелк|мельч|меньш|помельч|поменьш|жирн)|\\b(?:крупн|покрупн|побольш|больш|увелич|мельч|помельч|поменьш|меньш|уменьш)\\w*\\b.{0,25}\\b(?:букв|текст|надпис)|\\b(?:плохо видно|не (?:вижу|видно|могу прочитать|разобрать)|мелко)\\b.{0,30}\\b(?:букв|текст|пишешь|написан|ответ)|\\b(?:пишешь|написано|буквы|текст)\\b.{0,20}\\b(?:мелко|крупно|мелковат\\w*|крупноват\\w*)|пиши .{0,25}(?:крупн|мельч|как (?:в терминал|в latex|в латех|пишущ))": "\\bfonts?\\b|\\btypefaces?\\b|\\bserifs?\\b|\\bmonospaced?\\b|\\b(?:letters|text|writing|words)\\b.{0,30}\\b(?:bigger|larger|smaller|bold|tiny|too (?:small|big|large))\\b|\\b(?:bigger|larger|smaller|enlarge|shrink)\\b.{0,20}\\b(?:letters|text|writing|words)\\b|\\b(?:can'?t|cannot|hard to) read\\b.{0,30}\\b(?:letters|text|writing|panel|answers?|you write)\\b|\\bwrite .{0,20}(?:bigger|larger|smaller|like a (?:typewriter|terminal)|as in latex)",
+"Ты умеешь менять шрифт и размер букв на своём табло, инструментом change_font, когда об этом просят или когда речь о шрифтах и тебе самой захотелось другой.\n": "You can change the font and the size of the letters on your panel, with the tool change_font, when somebody asks or when the talk is about fonts and you would like another one yourself.\n",
+"Сменить буквы на твоём табло, сразу и для всех. font: ": "Change the letters on your panel, at once and for everybody. font: ",
+". size: точный размер от {0} до {1}, обычно {2}; или change: larger крупнее, smaller мельче. Шрифт и размер можно менять вместе или по одному. back=true: вернуть то, что было до последней смены. Просят «другой» или «красивый», не называя какой: выбери сама по вкусу.": ". size: the exact size from {0} to {1}, usually {2}; or change: larger or smaller. Font and size can be changed together or one by one. back=true: bring back what was there before the last change. If somebody asks for \"another\" or \"a nice\" one without naming it, choose one by your own taste.",
+"Сейчас на твоём табло шрифт {0} ({1}), размер {2}. Чтобы сменить его, сначала вызови change_font и только потом отвечай: без вызова ничего не изменится.\n": "The font on your panel is now {0} ({1}), size {2}. To change it, call change_font first and only then answer: without the call nothing changes.\n",
+"Ошибка: такого шрифта нет. Есть {0}. Ничего не изменилось.": "Error: there is no such font. There are {0}. Nothing has changed.",
+"Ничего не изменилось: и так {0}, размер {1}.": "Nothing has changed: it is {0}, size {1}, already.",
+" Дальше нельзя: размер бывает от {0} до {1}.": " It goes no further: the size can be from {0} to {1}.",
+" Скажи об этом честно или выбери другой.": " Say so honestly or choose another one.",
+"Ошибка: шрифт не сменился. Скажи об этом честно.": "Error: the font has not changed. Say so honestly.",
+"Готово: на табло теперь шрифт {0} ({1}), размер {2}; было {3}, {4}.": "Done: the font on your panel is now {0} ({1}), size {2}; it was {3}, {4}.",
+" Просили {0}, но бывает от {1} до {2}.": " {0} was asked for, but it can be from {1} to {2}.",
+" Этот твой ответ уже пишется новыми буквами. Скажи об этом одно-два коротких предложения.": " This answer of yours is already written in the new letters. Say one or two short sentences about it."
+}

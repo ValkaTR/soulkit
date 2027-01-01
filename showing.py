@@ -625,7 +625,7 @@ class Gallery:
                     self.drop(here.pop(0))
                 side, level = self.free(here)
                 at, turned = self.shelf(side, level)
-                ids = player.build(self.w, "Анализатор: всё, что звучит вокруг", 0, "", "", {}, self.names()[3], "room", at, turned, (LOUDER,) * 3, room=True)
+                ids = player.build(self.w, "Анализатор звука", 0, "", "", {}, self.names()[3], "room", at, turned, (LOUDER,) * 3, room=True)
                 self.meter = {"id": ids["top"], "home": home, "at": at, "side": side, "level": level}
                 avatar.tie(self.w, ids["top"])
             print("показывает анализатор", flush=True)

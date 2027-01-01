@@ -2,6 +2,8 @@
 
 ## Not yet a version: on the way to 1.1
 
+- `typeface.py`, tool `change_font`; the message on the panel wears the font of the answer. Two more DejaVu fonts.
+- `player.py`: axes with units in a monospaced font, decades and a 1-2-5 scale, ms/div.
 - `player.py`: a pause holds the bars (`ValueSmoothLerp` with speed 0); the wave is kept by a small camera that looks at it only while it sounds.
 - `relief.py`: `rim`, the walls of a deep window, drawn over its text.
 - `test.sh`: all tests in a copy of the program, several at once; what fails is tried again alone.
