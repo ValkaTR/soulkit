@@ -113,6 +113,23 @@ def portion(talk):
     return talk[:n]
 
 
+DAYS, MONTHS = 1500, 700  # letters of the diary and of the months before it that a small mind sees
+
+
+def brief(text, most):
+    """The beginning of a text, up to the end of a sentence."""
+    if len(text) <= most:
+        return text
+    cut = text[:most]
+    return cut[:cut.rfind(". ") + 1] if ". " in cut[most // 3:] else cut.rsplit(" ", 1)[0] + "…"
+
+
+def fitting(text, entries, names=(), most=2):
+    """Of these entries the newest that speak of the same thing as the text."""
+    about = stems(text) - stems(" ".join(names))
+    return [x for x in entries if about & stems(x)][-most:] if about else []
+
+
 def same_as(text):
     """Two notes with the same words are one, whatever dots and capitals they have."""
     return " ".join(re.findall(r"\w+", text.casefold())) or text

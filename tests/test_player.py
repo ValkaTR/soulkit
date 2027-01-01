@@ -145,4 +145,8 @@ for kind in ("pwm", "am", "fm"):
 assert strong(synth.modulated("pwm", 8000, 440, 1), 440) > 50 * strong(synth.modulated("pwm", 8000, 440, 1), 600) and abs(synth.modulated("pwm", 200, .5, 2).mean()) < .002
 try: soundlab.built({"parts": [{"kind": "pwm", "hz": 100, "rate": 300}]}, None); assert False
 except soundlab.Wrong: pass
+
+# the analyser and the players belong to the sounds: they are there also for whoever shows no pictures
+for t in ("Достань анализатор.", "Ну, включи его, включи анализатор.", "Что да? Включай анализатор быстро!"): assert showing.WATCH.search(t), t
+g = showing.Gallery; assert g.about_sound(None, ("analyser", [], "")) and g.about_sound(None, ("away", ["meter"], "")) and not g.about_sound(None, ("away", [], "")) and not g.about_sound(None, ("picture", [1], "")) and not g.about_sound(None, None)
 print("PLAYER OK")

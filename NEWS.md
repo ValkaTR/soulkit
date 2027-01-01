@@ -2,6 +2,7 @@
 
 In short, for whoever has just updated and wonders why. The character reads this too: ask "what's new?". The newest stands first; details are in [CHANGELOG.md](CHANGELOG.md).
 
+- A small mind remembers several times more of the present talk, for its own diaries no longer fill its head. And it can show the analyser also when it has no album: "get out the analyser".
 - When a character chirps or plays a sound just for fun, it shows the real player with the analyser, too. It goes by itself after half a minute; take it in your hand to keep it.
 - A small mind keeps all its skills asleep until somebody asks for one, so there is more room for the talk, and a full memory no longer leaves it speechless.
 - "Teleport back and forth" is a jump aside and back, and "chirp something" or "your secret code" always makes real chirping, also with a small mind.

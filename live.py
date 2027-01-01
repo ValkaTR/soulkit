@@ -3416,7 +3416,9 @@ class Life:
         signs, shows, parts, hush = musicbox.Signs(), showing.Signs(), epic.Parts(), master.Hush()
         wish, key = (None, None) if aside or not here or not self.isk.can("music") else (musicbox.wanted(text), self.box.choose(text))  # a recording put on the plate is not a wish for her music box
         # while she sulks she shows nothing unless she wants to
-        asked_for = None if not self.gallery or not self.isk.can("showing") or aside or shot or not here or self.isk.sulks.active(self.isk.people.key(who)) else self.gallery.asked(text, who, self.alone(who), self.box.named(text))
+        shows_ = self.isk.can("showing")
+        asked_for = None if not self.gallery or not (shows_ or self.isk.has("sounds")) or aside or shot or not here or self.isk.sulks.active(self.isk.people.key(who)) else self.gallery.asked(text, who, self.alone(who), self.box.named(text))
+        asked_for = asked_for if shows_ or self.gallery and self.gallery.about_sound(asked_for) else None
         noted = "" if aside or shot or not here or text == chat.NOW or not self.isk.can("reminders") else self.reminder(who, text)
         self.spot, self.placed = "", None
         placed = "" if aside or not here or text == chat.NOW or noted or not self.isk.has("places") else self.place(who, text, bool(shot))
@@ -3512,7 +3514,7 @@ class Life:
                 return out.strip(), self.isk.talk[-1]["secret"]
             if signs.wish == "play" and signs.name and not self.box.named(signs.name):  # she takes one sign for the other
                 shows.wishes.append(("sound", signs.name))
-            sounds = self.gallery and self.isk.can("showing") and self.bring(who, asked_for, shows.wishes)
+            sounds = self.gallery and (shows_ or asked_for) and self.bring(who, asked_for, shows.wishes if shows_ else [])
             wish, key = signs.wish or wish, self.box.choose(signs.name) if signs.name else key
             made = self.isk.lab.take()
             if not made and here and self.gallery and not self.hushed and not sounds and self.isk.can("sounds") and not self.isk.stories.now() and soundlab.chirps(text) and not self.isk.talk[-1]["secret"]:

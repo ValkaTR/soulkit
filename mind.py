@@ -412,7 +412,10 @@ class Soul:
     def system(self, card="", who=None, deep=False, text="", playing=False):
         """playing: in a story she needs less of her life, and the story more room."""
         diary, most = self.written_down() or "(пусто: твоя жизнь только началась)", 2500 if playing else self.cfg.get("diary_letters", 12000)
+        small = bool(self.cfg.get("small_mind"))
+        most = min(most, people.DAYS) if small else most
         if past := not playing and self.can("diary") and self.chronicle.card(text):
+            past = people.brief(past, people.MONTHS) if small else past
             diary, past = diary[-most:], f"## Что было раньше\nТвои записи о прошедших месяцах и годах, короче, чем дневник:\n{past}\n\n"
         elif len(diary) > most:
             diary = "(Здесь только конец дневника. Что было раньше, ты помнишь не сразу: поищи инструментом remember.)\n" + diary[-most:]
@@ -981,6 +984,8 @@ class Soul:
                 past += photo.hint()
         # her secret diary; like the pictures it retells, it stays with her own mind
         confided = [f"{x['date']}: {x['text']}" for x in self.people.confided(who)] if alone and self.mind == "ollama" and not story and not grave else []
+        if self.cfg.get("small_mind"):  # all of them would fill it, and make every answer a secret: only what these words speak of
+            confided = people.fitting(text.partition("] ")[2] or text, confided, [who.name if who else "", character.me.name, *(self.people.load(self.people.key(who))["call"] if confided else ())])
         may = secret or bool(known or hidden or confided)  # with secrets in view an answer may retell them; whether it did is clear afterwards
         self.secrets_near = may
         lately = [t["message"].partition("] ")[2] for t in self.talk[-4:] if t["who"] is not None and (self.same(t["who"], who) or group and not t["private"])]

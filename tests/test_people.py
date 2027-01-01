@@ -139,4 +139,9 @@ for i in range(3): P.heard(L, "[x] " + "слово " * 600, "a")
 asked = []; P.learn(lambda s, t: asked.append(t) or "+ Любит чай\n+ Сбей банку"); assert len(P.pending["U-Long", False][1]) == 2 and asked[0].count("слово") == 600 and people.FEW in asked[0]
 r = P.learn(lambda s, t: "+ любит чай."); assert r["new"] == [] and [x["text"] for x in P.load("U-Long")["facts"]] == ["Любит чай"]; P.learn(lambda s, t: "ничего"); assert not P.pending
 P.fits = None
+
+# a small mind sees of her secret diary only what the words speak of, and of the months only their beginning
+private = ["2026-12-31: Мила рассказала о грушевом саду", "2027-01-01: Анализатор звука висел у пруда", "2027-01-01: Мила кормила уток"]
+assert people.fitting("Достань анализатор", private) == private[1:2] and people.fitting("Привет, Мила!", private, ["Мила"]) == [] and people.fitting("да", private) == []
+assert people.brief("Раз два три. Четыре пять. Шесть семь", 28) == "Раз два три. Четыре пять." and people.brief("коротко", 700) == "коротко"
 print("PEOPLE OK")
