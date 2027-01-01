@@ -1150,6 +1150,8 @@ class Soul:
                     except MindError as e:  # the first answer was one, too
                         print("mind: при проверке ответа:", e, flush=True)
             deed, said = steps.deed(said), guards.tidy(guards.unechoed(said, plain))
+            if not fact and not level and not guards.REPEAT.search(plain):
+                said = guards.unstuck(said, [t["answer"] for t in self.talk[-8:]], plain)
             said = f"{deed} {said}".strip()  # her body does it, see Life.gesture(), and it may be the whole answer
             if not (why := guards.wrong(said, self.sums, level, self.me.he) or ("script" if slips.odd(said, plain, *slips.lately(self.talk)) else None)):
                 if not old or self.sums or guards.HURT.search(said) or (rest := guards.fresh(said, old)) == said:

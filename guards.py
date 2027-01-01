@@ -119,6 +119,18 @@ def fresh(said, before):
     return "".join(p + (parts[2 * i + 1] if 2 * i + 1 < len(parts) else "") for i, p in enumerate(parts[::2]) if not seen[i]).strip()
 
 
+PLAINLY = re.compile(r"^\W*(?:да|нет|ага|угу|привет|пока|спасибо|yes|no|yeah|nope|hi|hello|bye|thanks|thank you)\W*$", re.I)  # a real answer, however often it comes
+
+
+def unstuck(said, before, plain):
+    """An answer without a little word it has begun with again and again («Мяу. Иду.», «Мяу. Курю.»): fresh() looks at longer sentences only. Whoever says the word gets it back."""
+    words = lambda s: " ".join(re.findall(r"\w+", s.casefold()))
+    first = lambda s: re.match(r"\s*([^.!?…\n]{1,30}[.!?…]+)\s+(?=\S)", s)
+    if not (m := first(said)) or not (w := words(m[1])) or len(w.split()) > 3 or PLAINLY.match(m[1]) or HURT.search(m[1]) or w in words(plain):
+        return said
+    return said[m.end():] if sum(words(re.split(r"[.!?…,\n]", t.strip(), maxsplit=1)[0]) == w for t in before) > 1 else said
+
+
 def about_them(said):
     """Whether a person has said anything about themselves. «Тебе нравится, когда тебя бупают» tells nothing about the one who says it."""
     return any(FIRST.search(s) or not YOU.search(s) for s in said)

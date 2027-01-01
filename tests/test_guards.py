@@ -47,6 +47,10 @@ x = types.SimpleNamespace(cfg={}, fact=""); assert mind.Soul.tell(x, "a") == "a"
 # «Я стою у ёлки...» four times in a row, whatever he was asked: what he has said already goes, and if nothing is left he thinks again without seeing it
 A = "Я стою у ёлки. Валька слева, Фокс прямо за спиной. Демонлиса рядом со мной."; B = "Я не знаю, где достать такие модули."
 assert guards.fresh(f"{A} {B}", [A]) == B and guards.fresh(A, [A]) == "" and guards.fresh("Да. Привет, как дела у тебя?", ["Да. Нет."]) == "Да. Привет, как дела у тебя?" and guards.fresh(B, [A]) == B, guards.fresh(f"{A} {B}", [A])
+STUCK = ["Мяу, Мила, Кот.\nТихо играет музыка.", "Мяу. Пройдусь покажу.", "Мяу. Я здесь."]
+for said, before, plain, left in (("Мяу. Иду.", STUCK, "иди к нам", "Иду."), ("Мяу! Иду.", STUCK[:1], "иди", "Мяу! Иду."), ("Мяу. Вот.", STUCK, "скажи мяу", "Мяу. Вот."), ("Мяу.", STUCK, "как дела?", "Мяу."),
+                                  ("Да. Иду.", ["Да. Вот.", "Да. Тут."], "идёшь?", "Да. Иду."), ("Хватит. Мне больно.", ["Хватит. Уйди.", "Хватит. Стой."], "ну", "Хватит. Мне больно."), ("Иду к вам. Мяу.", STUCK, "иди", "Иду к вам. Мяу.")):
+    assert guards.unstuck(said, before, plain) == left, (said, guards.unstuck(said, before, plain))
 def twice(said, plain="что с тобой?", before=A, **more):
     left, seen = list(said), []
     me = types.SimpleNamespace(growth=None, me=types.SimpleNamespace(he=True), fact=more.get("fact", ""), sums=[], toolbox=lambda: [], talk=[{"message": "[ср, гость] где мы?", "answer": before}])
