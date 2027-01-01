@@ -212,7 +212,7 @@ def build(w, title, seconds, url, picture, icons, name, tag, at, turn, scale=(1,
     kit = relief.Kit(w)
     kit.dress(plan["slots"], {"back_i": relief.PANEL, **dict.fromkeys(("live_i", "scope_i", "slide_i"), relief.SUNK), **dict.fromkeys(("loop_on_i", "knob_i"), relief.PLAIN)})
     q = next(c for s in plan["slots"] for c in s["components"] if c["id"] == "board_q")
-    q["type"], q["members"] = kit.board(WIDE + .024, HIGH + .024, .016, .042, .006)
+    q["type"], q["members"] = kit.board(WIDE + .024, HIGH + .024, .016, .034, .006)
     r = w.call("bulk_build", undoable=False, spec=plan)
     ids = r["ids"]
     try:

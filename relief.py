@@ -1,7 +1,7 @@
-"""The relief of her panels: buttons stand out, windows with text lie a little deeper, and the corners are round.
+"""The relief of her panels: buttons stand out, windows with text lie a little deeper, and corners and edges are turned in a few flat facets: round, but one sees how.
 
 Three grey pictures in signs/ do it, cut in nine parts, so that the corners keep their size however large a button is. The colour of a part is multiplied with its picture, so whoever paints a button need not know.
-The board behind a panel is a mesh of its own size with round edges, written here in Resonite's format (MeshX).
+The board behind a panel is a mesh of its own size, written here in Resonite's format (MeshX).
 Without them everything works as well and only looks flat. `python relief.py` draws the pictures anew."""
 import math, pathlib, struct, tempfile, zlib
 
@@ -13,31 +13,30 @@ SIGNS = pathlib.Path(__file__).with_name("signs")
 SIDE, EDGE = 256, 96                       # pixels: of a picture, and of its corners
 RAISED, SUNK, PLAIN, PANEL = "raised", "sunk", "plain", "panel"
 LOOKS = {RAISED: ("raised", 28), SUNK: ("sunk", 28), PLAIN: ("plain", 28), PANEL: ("plain", 44)}  # (the picture, how large its corners are in units of the canvas)
-ROUND = 70 / EDGE                          # the part of a corner that is round
+ROUND = 54 / EDGE                          # the part of a corner that is round
+FACETS = 2                                 # how many flat facets lead over an edge
+TURNS = np.linspace(0, math.pi / 2, 4)     # where the facets of the outline look in a quarter: side, two for the corner, side
 UIX = "FrooxEngine.UIX."
 
 
 def draw(kind):
-    """Grey and alpha, 0 to 1. The light comes from above."""
+    """Grey and alpha, 0 to 1. Flat facets, each of one tone: the light comes from above."""
     y, x = np.mgrid[0:SIDE, 0:SIDE] + .5
     r = ROUND * EDGE
     dx, dy = np.abs(x - SIDE / 2) - (SIDE / 2 - r - 1), np.abs(y - SIDE / 2) - (SIDE / 2 - r - 1)
-    out = np.hypot(np.maximum(dx, 0), np.maximum(dy, 0))
-    deep = r - np.where((dx > 0) | (dy > 0), out, np.maximum(dx, dy))  # how far inside the edge
+    far = np.stack([dx * math.cos(a) + dy * math.sin(a) for a in TURNS])  # how far out, measured across each facet of the outline
+    deep, which = r - far.max(0), far.argmax(0)
     alpha = np.clip(deep + .5, 0, 1)
-    up = np.where((dx > 0) & (dy > 0), dy / np.maximum(out, 1e-6), np.where(dy > dx, 1., 0.)) * np.where(y < SIDE / 2, 1, -1)  # 1: this edge looks up, -1: down
+    up = np.sin(TURNS)[which] * np.where(y < SIDE / 2, 1, -1)  # 1: this facet looks up, -1: down
     if kind == "raised":
-        slope = np.clip(1 - deep / 26, 0, 1) ** .7
-        grey = .86 - .12 * y / SIDE
-        grey = grey + slope * np.where(up > 0, (1 - grey) * up, .50 * up) - .08 * slope * (1 - np.abs(up))
-        grey = np.where(deep < 3, grey * (.72 + .28 * np.clip(deep / 3, 0, 1)), grey)
+        face, cut = .84 - .08 * y / SIDE, np.where(up > 0, .84 + .16 * up, .80 + .34 * up) - .10 * (up == 0)
+        part = np.clip(deep - 19, 0, 1)  # the facet is so many pixels wide, and has a hard edge
     elif kind == "sunk":
-        shadow = np.clip(1 - deep / 60, 0, 1) ** 1.6
-        grey = 1 - shadow * (.36 + .36 * up)
-        grey = np.where(deep < 4, np.where(up > -.3, .45, .80), grey)
+        face, cut = np.ones_like(deep), np.where(up > 0, .74 - .30 * up, .74 - .18 * up)
+        part = np.clip(deep - 15, 0, 1) * (1 - .22 * np.clip(1 - (deep - 15) / 30, 0, 1) * np.clip(up + .4, 0, 1))  # and a short shadow falls in
     else:
-        grey = np.ones_like(deep)
-    return np.clip(grey, 0, 1), alpha
+        face, cut, part = np.ones_like(deep), 1, 1
+    return np.clip(face * part + cut * (1 - part), 0, 1), alpha
 
 
 def save(kind, file):
@@ -47,29 +46,31 @@ def save(kind, file):
     file.write_bytes(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", SIDE, SIDE, 8, 4, 0, 0, 0)) + chunk(b"IDAT", zlib.compress(rows, 9)) + chunk(b"IEND", b""))
 
 
-def slab(wide, high, deep, corner, edge, steps=10, rise=5):
-    """(points, normals, triangles) of a board with round corners and round edges, its middle in 0."""
-    a = np.concatenate([np.linspace(k * 90, k * 90 + 90, steps) for k in range(4)]) * math.pi / 180
-    way = np.stack([np.cos(a), np.sin(a)], 1)  # where the outline looks, all around
-    centre = np.repeat([(1, 1), (-1, 1), (-1, -1), (1, -1)], steps, 0) * (wide / 2 - corner, high / 2 - corner)
-    points, normals = [], []
-    for side in (-1, 1):
-        for t in np.linspace(0, math.pi / 2, rise)[::side * -1]:  # over the front edge, down the side, over the back edge
-            points.append(np.column_stack([centre + way * (corner - edge + edge * math.sin(t)), np.full(len(a), side * (deep / 2 - edge + edge * math.cos(t)))]))
-            normals.append(np.column_stack([way * math.sin(t), np.full(len(a), side * math.cos(t))]))
-    n, rings = len(a), len(points)
-    points, normals, faces = np.concatenate(points), np.concatenate(normals), []
-    for r in range(rings - 1):
+def slab(wide, high, deep, corner, edge):
+    """(points, normals, triangles) of a board with its middle in 0. Corners and edges are turned in a few flat facets, each with points of its own, so that one can see them."""
+    half = TURNS[1] / 2
+    way = np.array([(math.cos(a), math.sin(a)) for k in range(4) for a in TURNS[:-1] + half + k * math.pi / 2]) / math.cos(half)
+    centre = np.repeat([(1, 1), (-1, 1), (-1, -1), (1, -1)], len(TURNS) - 1, 0) * (wide / 2 - corner, high / 2 - corner)
+    ring = lambda inset, z: np.column_stack([centre + way * (corner - inset), np.full(len(way), z)])
+    arc = [(edge * (1 - math.sin(a)), deep / 2 - edge * (1 - math.cos(a))) for a in np.linspace(0, math.pi / 2, FACETS + 1)]
+    rings = [ring(d, -z) for d, z in arc] + [ring(d, z) for d, z in arc[::-1]]
+    n, points, normals, faces = len(way), [], [], []
+
+    def flat(corners):
+        corners = np.array(corners)
+        a = np.cross(corners[1] - corners[0], corners[2] - corners[0])
+        if (a * corners.mean(0)).sum() < 0:
+            corners, a = corners[::-1], -a
+        at = sum(len(p) for p in points)
+        points.append(corners)
+        normals.append(np.tile(a / np.linalg.norm(a), (len(corners), 1)))
+        faces.extend((at, at + i, at + i + 1) for i in range(1, len(corners) - 1))
+    for p, q in zip(rings, rings[1:]):
         for i in range(n):
-            j, p = (i + 1) % n, r * n
-            faces += [(p + i, p + j, p + n + i), (p + j, p + n + j, p + n + i)]
-    for p in (0, (rings - 1) * n):
-        faces += [(p, p + i, p + i + 1) for i in range(1, n - 1)]
-    faces = np.array(faces)
-    a, b, c = (points[faces[:, k]] for k in range(3))
-    wrong = (np.cross(b - a, c - a) * normals[faces].sum(1)).sum(1) < 0
-    faces[wrong] = faces[wrong][:, ::-1]
-    return points, normals, faces
+            flat([p[i], p[(i + 1) % n], q[(i + 1) % n], q[i]])
+    flat(rings[0])
+    flat(rings[-1])
+    return np.concatenate(points), np.concatenate(normals), np.array(faces)
 
 
 def meshx(points, normals, faces):
@@ -95,7 +96,7 @@ class Kit:
         except Exception as e:
             trouble("панели без рельефа:", e, 300)
 
-    def board(self, wide, high, deep, corner=46, edge=14):
+    def board(self, wide, high, deep, corner=36, edge=13):
         """The component of a mesh: (its type, its members)."""
         try:
             with tempfile.TemporaryDirectory(prefix="soulkit_board_") as d:
