@@ -7,7 +7,7 @@ Without Resonite (with the McpLink mod), or with --console, she lives in the ter
 She can only chat: nothing said to her is ever run as a command.
 """
 import argparse, contextlib, datetime, json, math, os, pathlib, queue, random, re, signal, subprocess, sys, threading, time, traceback, types, urllib.error, urllib.request
-import afk, hues, notebook, paint, typeface, album, around, avatar, bedside, blank, board, body, calculator, care, caretaker, character, chat, circle, compass, console, contact, crowd, epic, errand, eyes, facts, flash, font, forget, formula, friends, gaze, gear, grim, gravity, growth, hands, hologram, homeworld, keeper, letters, level, lids, listen, master, messenger, metrics, mind, mini, models, mouth, musicbox, names, orders, outfit, pages, panels, places, rights, roam, curious, service, papers, people, physics, pistol, pitch, plate, player, plot, power, relief, reminders, renew, settings, showing, slips, soundlab, steps, spinner, squeak, sulk, teacher, teleport, things, together, tongue, trail, translator, turntable, wakes, wiki, junk, presence
+import afk, hues, notebook, paint, typeface, album, around, avatar, bedside, blank, board, body, calculator, care, caretaker, character, chat, circle, compass, console, contact, crowd, epic, errand, eyes, facts, flash, font, forget, formula, friends, gaze, gear, grim, gravity, growth, hands, hologram, homeworld, keeper, letters, level, lids, listen, master, messenger, metrics, mind, mini, models, mouth, musicbox, names, orders, outfit, pages, panels, places, rights, roam, curious, service, papers, people, physics, pistol, pitch, plate, player, plot, power, relief, reminders, renew, settings, showing, smoke, slips, soundlab, steps, spinner, squeak, sulk, teacher, teleport, things, together, tongue, trail, translator, turntable, wakes, wiki, junk, presence
 from trouble import trouble
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -881,6 +881,7 @@ class Life:
     gear = None  # what it can take in the paw, see gear.py
     rover = None  # it goes where it wants, see roam.py
     pistol = None  # her own pistol, see pistol.py
+    smoke = None   # a cigarette and a lighter, see smoke.py
     physics = None  # tins, crates and balls with weight, see physics.py
     gravity = None  # she falls when somebody lets go of her in the air, see gravity.py
     talked, met_box = 0, False  # talked: when the last talk was that she has not thought over yet; met_box: whether she knows of her music box
@@ -905,6 +906,13 @@ class Life:
         self.gear = gear.Gear(w, self.flesh.home, lambda t: self.tell(t, polite=True)) if real else None
         if self.gear:
             self.gear.clear()
+            self.smoke = smoke.Smoke(w, self.flesh.home, self.body, lambda: self.stand, lambda t: self.tell(t, polite=True), lambda: not self.busy() and not self.asleep, lambda side: not (self.pistol and self.pistol.ids and self.pistol.side == side) and self.gear.free(side) == side)
+            try:
+                self.smoke.clear()
+            except Exception as e:
+                if getattr(w, "lost", None):
+                    raise
+                trouble("сигарета, прибрать:", e, 300)
         self.felt = self.body.slots.get("CenteredRoot") if real else None  # the body whose touches are felt, see together()
         if self.body:
             self.turn_to(Who("", None, True))
@@ -1893,6 +1901,9 @@ class Life:
         if self.gear and not self.isk.stories.inside(self.isk.people.key(who), text) and (one := gear.asked(text, (*me.cases, me.latin), self.gear.all())):
             self.arms(lambda: self.gear.do(one, self.lang, may))
             return True
+        if self.smoke and not self.isk.stories.inside(self.isk.people.key(who), text) and smoke.asked(text, self.smoke.all()) == "forbidden":
+            self.defies()
+            return True
         let, asker = lambda what: may or self.trusts(who, what), self.whose(who)  # others only what the host has allowed them, see rights.py
         if may and not self.isk.stories.inside(self.isk.people.key(who), text) and (one := rights.asked(text, (*me.cases, me.latin))) and (said := rights.do(self.flesh.home, one, rights.known(self.flesh.home, self.others_known()), self.lang, bool(own))):
             self.tell(said, polite=True)
@@ -1991,6 +2002,39 @@ class Life:
             self.tell({"update": "Обновить мой Resonite? Если есть новая версия, я ненадолго усну. Скажи «да».", "update all": "Обновить и мой Resonite, и мой движок? Я ненадолго усну и вернусь. Скажи «да».", "restart": "Перезапустить мой Resonite? Скажи «да».", "off": "Закрыть мой Resonite? Из этого мира я тогда исчезну и буду ждать в консоли. Скажи «да».",
                        "reboot": "Перезагрузить весь компьютер, на котором я живу? Скажи «да».", "poweroff": "Выключить весь компьютер, на котором я живу? Включить его потом можно только кнопкой на нём самом. Скажи «да»."}[what], polite=True)
         return True
+
+    def idle_paw(self, side):
+        """That paw, or the other one if it holds something."""
+        side = self.gear.free(side) if self.gear else side
+        return (steps.RIGHT if side == steps.LEFT else steps.LEFT) if self.smoke and side in self.smoke.sides and self.smoke.free(steps.RIGHT if side == steps.LEFT else steps.LEFT) else side
+
+    def smokes(self, text, who):
+        """«Закури», «потуши сигарету»; returns what she should know of it."""
+        s, told = self.smoke, smoke.TOLD["en" if self.lang == "en" else "ru"]
+        if not s or not (x := s.all()) or self.isk.stories.inside(self.isk.people.key(who), text):
+            return ""
+        what = smoke.asked(text, x)
+        if what == "off":
+            out = s.busy
+            threading.Thread(target=s.away, daemon=True).start()
+            what = "off" if out else "none"
+        elif what == "on":
+            what = "on" if s.light(self.idle_paw(self.gear.paw())) else "already"
+        else:
+            what = "card" if s.busy else None
+        return character.me.gender(told[what]) if what else ""
+
+    def defies(self):
+        """Somebody says that there is no smoking here. The answer and its music are his own, see smoke.json."""
+        x, s = self.smoke.all()["forbidden"], self.smoke
+        s.light(self.idle_paw(self.gear.paw()))
+        self.tell(x["says"], polite=True)
+        def play():
+            try:
+                s.music()
+            except Exception as e:
+                trouble("музыка:", e, 300)
+        threading.Thread(target=play, daemon=True).start()
 
     def arms(self, what):
         """Something with the things in the paws, beside the talk: it takes seconds."""
@@ -2841,6 +2885,8 @@ class Life:
             who, isk = self.near(), self.isk
             if not who or isk.radio.exam.on(key := isk.people.key(who), time.time()) or isk.school.on(key, time.time()) or isk.sulks.active(key):
                 return
+            if self.smoke and self.smoke.all() and random.random() < .2 and self.smoke.light(self.idle_paw(self.gear.paw())):  # a smoke, and not a word
+                return
             if self.whim(who, busy):
                 return
             words = isk.muse(isk.people.called(key, who.name, who))
@@ -3158,7 +3204,7 @@ class Life:
         if not self.body:
             return None
         side = side if side != steps.BOTH else steps.paw(steps.handed(self.flesh.home), self.pawed)
-        side = self.gear.free(side) if self.gear else side
+        side = self.idle_paw(side)
         try:
             if not self.body.wave(side, steps.WAVE):
                 return None
@@ -3431,7 +3477,7 @@ class Life:
             asked_for = None
         self.isk.aside = ("" if not wish or not key else "Тебя просят остановить музыку, и шкатулка уже замолчала.\n" if wish == "stop" else
                           f"Тебя просят сыграть. Сразу после твоего ответа шкатулка сама заиграет «{self.box.tunes[key]['name']}». Ответь одним коротким предложением, без нот и пения.\n")
-        self.isk.aside += "" if text == chat.NOW else presence.card(self.hearth(), self.lang) + (translator.card(text, self.lang, here and self.isk.can("translator") and not self.interpreter.on())) + (steps.card(steps.handed(self.hearth()), self.lang) if self.body and steps.NEAR_HAND.search(text) else "") + (self.gear.card(self.lang, text) if self.gear else "") + (self.gravity.told(text, who.host, self.lang) if self.gravity else "") + (self.toys(text, who) if here and not shot and not aside else "")
+        self.isk.aside += "" if text == chat.NOW else presence.card(self.hearth(), self.lang) + (translator.card(text, self.lang, here and self.isk.can("translator") and not self.interpreter.on())) + (steps.card(steps.handed(self.hearth()), self.lang) if self.body and steps.NEAR_HAND.search(text) else "") + (self.gear.card(self.lang, text) if self.gear else "") + (self.gravity.told(text, who.host, self.lang) if self.gravity else "") + (self.toys(text, who) + self.smokes(text, who) if here and not shot and not aside else "")
         self.isk.aside += (metrics.feeling(self.vitals) * (not self.isk.stories.inside(self.isk.people.key(who), text)) + metrics.note(text, self.isk.cfg) if not aside and self.isk.can("metrics") else "") + ("" if aside or text == chat.NOW else self.version(text)) + (board.status(self.hands.job, len(self.hands.line)) if self.hands else "") + self.company(who) + self.hour(who) + ("" if aside or text == chat.NOW else (homeworld.about(text, self.lang) if self.isk.cfg.get("world_notes", True) else "") + (self.lesson(who, text) or (self.isk.radio.note(self.isk.people.key(who), text, self.lang) if self.isk.can("radio") else ""))) + noted + placed + aside + (asked_for[2] if asked_for else "") + ("" if aside or not here or not self.gallery or not self.isk.can("showing") else self.gallery.note(text, who))
         lies, self.lying, self.isk.dish = self.lying, None, None
         if lies and not shot and (not lies["before"] or not self.isk.stories.inside(self.isk.people.key(who), text)):
@@ -3765,8 +3811,10 @@ class Life:
             return ""
 
     def holster(self):
-        """Nobody sleeps or leaves with a pistol in the paw."""
+        """Nobody sleeps or leaves with a pistol in the paw, or a cigarette."""
         try:
+            if self.smoke:
+                self.smoke.away()
             if self.pistol:
                 self.pistol.away()
         except Exception as e:  # the world may be gone
@@ -3779,7 +3827,7 @@ class Life:
         turn, (eye, looks) = self.touring, self.looks(u)
         gun = self.pistol = self.pistol or pistol.Pistol(self.w, self.physics, self.body, lambda: self.stand)
         side = steps.paw(steps.handed(self.flesh.home), self.pawed)
-        side = self.gear.free(side) if self.gear else side
+        side = self.idle_paw(side)
         gun.free = lambda paw: not self.gear or not (n := self.gear.held()) or n["side"] != paw
         def head():
             return next((x["headPosition"] for x in self.w.call("users")["users"] if x["id"] == u["id"] and x.get("headPosition")), None)
@@ -3804,7 +3852,7 @@ class Life:
     def pitches(self, at, u):
         """She throws a ball at something, or to this person, in a thread, while she answers. What is missing is set up first."""
         lang, side = "en" if self.lang == "en" else "ru", steps.paw(steps.handed(self.flesh.home), self.pawed)
-        side = self.gear.free(side) if self.gear else side
+        side = self.idle_paw(side)
         self.touring += 1
         turn, (eye, looks) = self.touring, self.looks(u)
         arm = pitch.Pitch(self.w, self.physics, self.body, lambda: self.stand)

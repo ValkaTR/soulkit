@@ -2,6 +2,7 @@
 
 ## Not yet a version: on the way to 1.1
 
+- `smoke.py`: a cigarette and a lighter, packages of Resonite in `smoke/` of the character. Their own logic is used: the program presses what their `CallInput`s press, tries the lighter until its flame is there and brings the flame to the tip; only if that does not light it is the cigarette started directly. Between drags it lies in the paw; the breath is a copy of its particles at the head. `forbidden` in `smoke.json`: an answer said without the mind, and its music.
 - A small mind reads 1500 letters of its diary, 700 of the months, and of the secret diary with a person only what the words speak of (`people.fitting()`); before, private talks alone took a sixth of its room and made every answer a secret. The analyser and the players work with `sounds` although `showing` is off.
 - `showing.py`: a sound nobody has asked for has the large player too; it goes `LINGER`, 30 s, after its last sound, stays if somebody carries it away, and never drives away a player that was asked for.
 - `features.state()`: with `small_mind` whatever is not named in `features` is "auto", so it costs room only while it is needed. `mind.fitted()`: when a question is too long and no talk is left to leave out, the oldest days of the diary go, then the tools; the answer no longer fails.
