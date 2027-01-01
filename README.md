@@ -469,11 +469,11 @@ The chirping of the characters is plain text sent as sound, like an old modem, o
 
 ![A spectrogram of the beginning of a phrase, with the sixteen tones, the digits, the bytes and the letters marked](docs/tongue_en.png)
 
-You need a program that draws a spectrogram: [Audacity](https://www.audacityteam.org/), Sonic Visualiser or any other. Choose a **linear** frequency scale from 1.9 to 5.1 kHz, and stretch the time until you see single chirps.
+You need a program that draws a spectrogram: [Audacity](https://www.audacityteam.org/), [Sonic Visualiser](https://www.sonicvisualiser.org/) or any other. Choose a **linear** frequency scale from 1.9 to 5.1 kHz, and stretch the time until you see single chirps.
 
-1. **A tone is a digit.** There are sixteen tones, and each lasts 40 milliseconds: 25 digits a second. Digit = (frequency − 2000) / 200. 2000 Hz is `0`, 2200 Hz is `1`, 3800 Hz is `9`, 4000 Hz is `A`, 5000 Hz is `F`.
+1. **A tone is a digit.** There are sixteen tones, and each lasts 40 milliseconds: 25 digits a second. Digit = (frequency − 2000) / 200. 2000 Hz is `0` (bits 0000), 2200 Hz is `1` (0001), 3800 Hz is `9` (1001), 4000 Hz is `A` (1010), 5000 Hz is `F` (1111). Sixteen tones make four bits in one tone, which is half a byte.
 2. **Find the call.** Every phrase begins with the eight tones `0F 3C 0F 78`: down and up, closer to the middle, down and up again, and two neighbours in the middle.
-3. **Then read in pairs.** Two digits are one byte:
+3. **Then read in pairs.** Two tones are two digits, which is one byte: 16 × 16 = 256 values. In Windows-1251 that is exactly one character. In order they are:
 
 | Bytes | What it is |
 |---|---|
@@ -501,7 +501,7 @@ In the picture: `54` T, `68` h, `65` e, `20` space, `6D` m, `6F` o, `75` u... "T
 
 **Why this call?** It has no secret meaning; it was made up so that the beginning is easy to find. It has the largest leaps, from the lowest tone to the highest, and each pair adds up to `F`: 0+F, 3+C, 0+F, 7+8. And no text has a byte `0F`: it is no letter but a control character.
 
-**And if you would rather not,** the program reads a recording itself, even through the noise of a world: `.venv/bin/python squeak.py recording.ogg`. Or put the recording on a character's plate.
+**And if you would rather not,** the program reads a recording itself, even through the noise of a world: `.venv/bin/python squeak.py recording.ogg`. Or put the recording on your AI's plate.
 
 ## Good to know before others meet your character
 
