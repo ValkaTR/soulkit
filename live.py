@@ -7,7 +7,7 @@ Without Resonite (with the McpLink mod), or with --console, she lives in the ter
 She can only chat: nothing said to her is ever run as a command.
 """
 import argparse, contextlib, datetime, json, math, os, pathlib, queue, random, re, signal, subprocess, sys, threading, time, traceback, types, urllib.error, urllib.request
-import catchwords, duet, herald, smiley, beatmaker, afk, hues, notebook, paint, typeface, album, around, avatar, bedside, blank, board, body, calculator, care, caretaker, character, chat, circle, compass, console, contact, crowd, epic, errand, eyes, facts, flash, font, forget, formula, friends, gaze, gear, grim, gravity, growth, hands, hologram, homeworld, keeper, letters, level, lids, listen, master, messenger, metrics, mind, mini, models, mouth, musicbox, names, orders, outfit, pages, panels, places, rights, roam, curious, service, papers, people, physics, pistol, pitch, plate, player, plot, power, relief, reminders, renew, settings, showing, smoke, slips, soundlab, steps, spinner, squeak, sulk, teacher, telepathy, teleport, things, together, tongue, trail, translator, turntable, wakes, wiki, junk, presence
+import catchwords, duet, herald, smiley, beatmaker, afk, hues, notebook, paint, typeface, album, around, avatar, bedside, blank, board, body, calculator, care, caretaker, character, chat, circle, compass, console, contact, crowd, epic, errand, eyes, facts, flash, font, forget, formula, friends, gaze, gear, grim, gravity, growth, hands, hologram, homeworld, keeper, letters, level, lids, listen, master, messenger, metrics, mind, mini, models, mouth, musicbox, names, orders, outfit, pages, panels, places, rights, roam, curious, service, papers, people, physics, pistol, pitch, plate, player, plot, power, relief, reminders, renew, settings, showing, smoke, slips, solitude, soundlab, steps, spinner, squeak, sulk, teacher, telepathy, teleport, things, together, tongue, trail, translator, turntable, wakes, wiki, junk, presence
 from trouble import trouble
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -885,6 +885,7 @@ class Life:
     physics = None  # tins, crates and balls with weight, see physics.py
     chirping = False  # the present line is for the tongue of the AIs, see replies()
     herald = None  # who tells the news of an update, see herald.py
+    lonely = None  # see solitude.py
     musing, whispered, glimmer = telepathy.Memory(), 0, None  # thoughts exchanged without a voice, see telepathy.py; when the last began
     duet = partner = None  # her talks with other characters, see duet.py; the one she speaks to just now
     gravity = None  # she falls when somebody lets go of her in the air, see gravity.py
@@ -2841,9 +2842,10 @@ class Life:
         return self.absences.state(u.get("id"), mood) or (None if u.get("present", True) else (afk.ELSEWHERE, 0))
 
     def near(self):
-        """The person nearest to her who is within reach of a quiet word, or None."""
+        """The person nearest to her who is within reach of a quiet word, or None. Another character is none."""
+        kin = self.kindred()
         here = self.w.call("get_slot_transform", id=self.stand)["global"]["position"]
-        them = [(math.dist([here[k] for k in "xyz"], [u["headPosition"][k] for k in "xyz"]), u["id"], u) for u in self.w.call("users")["users"] if self.person(u) and u.get("headPosition") and not self.absent(u)]
+        them = [(math.dist([here[k] for k in "xyz"], [u["headPosition"][k] for k in "xyz"]), u["id"], u) for u in self.w.call("users")["users"] if self.person(u) and u.get("headPosition") and u["id"] not in kin and not self.absent(u)]
         them = [(d, id, u) for d, id, u in them if d < REMIND and not self.isk.limits.left(Who(u["name"], u["id"], u["isLocal"]))]
         return Who((u := min(them, key=lambda t: t[:2])[2])["name"], u["id"], u["isLocal"]) if them else None
 
@@ -4512,7 +4514,7 @@ class Life:
             self.glimmer = telepathy.Glimmer(self.w, lambda: self.stand, self.top_of_her, lambda: telepathy.SAYS["en" if self.lang == "en" else "ru"]["sign"])
             self.whispered = time.time()
             self.duet = duet.Duet(self.w, card, lambda: self.busy() or not self.events.empty(), lambda peer, line: self.events.put((datetime.datetime.now().astimezone(), Who(peer.full, peer.uid or None), "duet", (peer, line))), lambda e: trouble("беседа с искином:", e, 300))
-            self.herald = herald.Herald(card["full"], self.hearth(), renew.LANG, self.duet.wear, lambda: list(self.duet.peers.values()), lambda: self.busy() or not self.events.empty(), lambda began, t: self.proclaims(began, t), lambda began, t: self.proclaims(began, t.partition("\n")[0], t), self.opines)
+            self.herald = herald.Herald(card["full"], self.hearth(), renew.LANG, self.duet.wear, lambda: list(self.duet.peers.values()), lambda: self.busy() or self.dozes() or not self.events.empty(), lambda began, t: self.proclaims(began, t), lambda began, t: self.proclaims(began, t.partition("\n")[0], t), self.opines)
             self.herald.host = card["host"]
             self.duet.also, self.duet.hurry = lambda: (self.herald.join(renew.here), self.herald.step(), self.glimmers()), lambda: bool(self.herald.run)
             self.duet.stopped, self.duet.laughs, self.duet.noted = self.falls_silent, self.bursts, lambda id, peer, text: self.musing.note(id, peer.name, False, text)
@@ -4733,9 +4735,10 @@ class Life:
             return self.tell(duet.SAYS["en" if self.lang == "en" else "ru"]["silent"].format(peer.name), polite=True)
         if not self.duet or not self.duet.on(line["id"]):  # ended meanwhile
             return
-        if self.isk.limits.left(who):
+        if self.isk.limits.left(who) or self.dozes():
             return self.duet.stop()
-        self.last = time.time()
+        if not self.lonely or self.lonely.since is None:  # without people it does not count as company
+            self.last = time.time()
         if line["lang"] in self.selves:
             self.become(line["lang"])
         self.replies(now, who, line["text"], line, peer)
@@ -4762,10 +4765,70 @@ class Life:
             if self.meet(*e):
                 return
 
+    # --- without people, see solitude.py
+
+    def dozes(self):
+        return bool(self.lonely and self.lonely.dozes)
+
+    def solitary(self):
+        """Notices that the last person has left, or that somebody has come. Returns whether she dozes."""
+        if not self.isk.can("doze"):
+            self.lonely = None
+            return False
+        if self.lonely is None:
+            self.lonely, self.alone_at = solitude.Solitude(), 0
+        now = time.time()
+        if now < self.alone_at:
+            return self.lonely.dozes
+        self.alone_at = now + solitude.LOOK
+        try:
+            users = [u for u in self.w.call("users")["users"] if self.person(u)]
+            what = self.lonely.look(solitude.here(users, self.kindred(), self.absent), now)
+        except (Gone, KeyError, TypeError) as e:
+            trouble("одиночество:", e, 300)
+            return self.lonely.dozes
+        if what:
+            self.lonesome(what)
+        return self.lonely.dozes
+
+    def lonesome(self, what):
+        says, me = solitude.SAYS["en" if self.lang == "en" else "ru"], character.me
+        kin = list(self.duet.peers.values()) if self.duet else []
+        first = solitude.leads(me.get("full_name") or me.latin, [p.full for p in kin])
+        say = lambda key: me.gender(random.choice(says[key]))
+        if what == "left":
+            own = [p for p in kin if self.herald and self.herald.host and p.host == self.herald.host]
+            if own and first and not self.duet.now and not self.herald.run and self.isk.mind == "ollama" and self.sociable() and not self.isk.grave and not self.isk.off() and random.randrange(100) < solitude.CHATS:
+                peer = random.choice(own)
+                self.replies(datetime.datetime.now().astimezone(), Who(peer.full, peer.uid or None), says["text"], self.duet.begin(peer, duet.TALK, solitude.LINES, says["topic"]), peer)
+            return
+        print("людей нет, дремлю" if what == "doze" else "люди пришли, просыпаюсь" if what == "wake" else "подглядывают?", flush=True)
+        if what == "doze":
+            if self.duet:
+                self.duet.stop()
+            if first and kin and not self.isk.grave:
+                self.tell(say("night"), polite=True)
+        elif what == "peep":
+            if first:
+                self.bubble(say("peep"), polite=True)
+            return
+        elif random.random() < .5 and not self.isk.grave:
+            self.bubble(say("wake"), polite=True)
+        self.eyelids(what == "doze")
+
+    def eyelids(self, closed):
+        try:
+            if at := self.stand if self.real else self.body and self.body.slots.get("CenteredRoot"):
+                lids.shut(self.w.call, at, closed)
+        except Exception as e:  # not every body can
+            trouble("веки:", e, 300)
+
     def idle(self, busy):
         """Nobody wants anything just now."""
         self.chat_look()  # it may have ended by itself
-        if not self.interpreter.on():  # between two sentences of others she neither chats nor leaves
+        if self.solitary():
+            pass
+        elif not self.interpreter.on():  # between two sentences of others she neither chats nor leaves
             self.peek()
             self.nudge(busy)
             self.chatter(busy)
@@ -5218,6 +5281,9 @@ class Desk(Life):
 
     def near(self):
         return None  # nobody is around where there is no world
+
+    def solitary(self):
+        return False
 
     def start_voice(self):
         pass

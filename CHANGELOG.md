@@ -2,6 +2,8 @@
 
 ## Not yet a version: on the way to 1.1
 
+- An exchange with another character carries `"kin"` in `talk.jsonl` and the logs, and nothing that learns from talk takes it up. `Life.near()` no longer takes another character with an account for a person, so none of them starts whispering to the other in an empty world.
+- `solitude.py`: without people the characters doze after two and a half minutes; feature `doze`.
 - `telepathy.py`: a talk of `duet.py` without a voice (kind `whisper`), with a glimmering sign above both heads and, now and then, laughter at the end. The last talks are kept in memory only, and every line stands in the console. `whisper_minutes` in `config.json` (25; 0: never by themselves), feature `telepathy`. Engines without it talk aloud instead.
 - `captions.py`: subtitles under the player of a chirp, read by `squeak.py` out of the recording itself, with the checksum.
 - `catchwords.py`: the phrases a character is known by, in `catchwords.txt`.

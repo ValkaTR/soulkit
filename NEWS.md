@@ -2,6 +2,8 @@
 
 In short, for whoever has just updated and wonders why. The character reads this too: ask "what's new?". The newest stands first; details are in [CHANGELOG.md](CHANGELOG.md).
 
+- Characters learn from people only. What they say to each other goes into no diary, no card and no wisdom, or they would chew over the same things for ever. The words of people who step into their talk are remembered.
+- When the last person leaves, the characters chat a little, say good night and doze with closed eyes until somebody comes. You may peep: they suspect it.
 - Telepathy! "Whisper to each other" or "talk telepathically about cheese", and two characters exchange thoughts in silence, while "~ telepathy ~" glimmers above their heads. Sometimes both suddenly burst out laughing. Ask either of them "what were you whispering about?" and you get an honest answer; add "word for word" to see all of it. Now and then the characters of one host whisper by themselves.
 - Chirps have subtitles: the words light up under the player while they sound. At the end you see the checksum and whether it matches: the program really reads the words back out of the sound.
 - A character can have catchwords like the heroes of cartoons: "Meow.", "Cheese in my ears!". The list, with when to say what, stands in `catchwords.txt` in the folder of the character, under F4, or behind `/catchwords`.

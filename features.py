@@ -20,6 +20,7 @@ ALL = {"diary": "she writes one, and rereads its end before each answer",
        "metrics": "the button that shows how her computer is, and the numbers when somebody asks",
        "duet": "two characters in one world talk with each other when people ask for it, see duet.py",
        "telepathy": "two characters exchange thoughts without a voice, with a glimmer above their heads, see telepathy.py",
+       "doze": "when the last person has left she chats a little with other characters and then dozes, see solitude.py",
        "smileys": "faces of signs at the end of an answer, see smiley.py",
        "jokes": "the joy of numbers and pieces of Wikipedia she brings up by herself", "chat": "the talk of several people, and the buttons that belong to it", "claims": "she checks big claims before she agrees"}
 

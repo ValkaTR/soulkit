@@ -263,6 +263,10 @@ class Unmarked:
 TOOLS = {calculator.NAME: "calculator", chance.NAME: "dice", rows.NAME: "dice", remember.NAME: "remember", watch.NAME: "watch", letters.NAME: "letters", growth.NAME: "size", typeface.NAME: "fonts", paint.NAME: "colours", wiki.NAME: "wikipedia", web.NAME: "web", plot.NAME: "plots", formula.NAME: "formulas", things.NAME: "inventory", friends.NAME: "friends", guide.NAME: "manual", stories.NAME: "stories", soundlab.NAME: "sounds", notebook.NAME: "notebook"}  # which skill a tool belongs to
 
 
+KIN = {"kin": True, "written": True, "weighed": "обычное", "felt": True, "lived": True, "cared": True, "looked_up": True}  # an exchange with another character: nothing that learns from talk takes it up
+KIN_SEEN = 4  # of these she still knows when a person speaks to her
+
+
 class Soul:
     invite, hosting = None, False  # the same for inviting somebody to her own home
     duet = False  # she answers another character just now, see duet.py: their jokes are no cruelty, no secret and no cry for help
@@ -471,6 +475,8 @@ class Soul:
         """Append one line to logs/<day>.jsonl: every text message, for debugging. Stays on this PC, readable only by its owner."""
         if not self.cfg.get("log_messages", True):
             return
+        if self.duet:
+            data["kin"] = True  # nothing for anybody who wants to learn from people
         if secret:
             data["secret"] = True
             if not self.cfg.get("log_secrets", True):
@@ -762,8 +768,11 @@ class Soul:
 
     def thought(self, prompt):
         """A line for another character that nobody hears, see telepathy.py; or "". It stands in no memory of hers but that one."""
-        quiet = chat.Quiet()
-        words = smiley.drop(guards.tidy(slips.without("".join(quiet.feed(p) for p in self._ask("muse", self.system(), [{"role": "user", "content": prompt}])) + quiet.feed("", final=True))))
+        quiet, was, self.duet = chat.Quiet(), self.duet, True
+        try:
+            words = smiley.drop(guards.tidy(slips.without("".join(quiet.feed(p) for p in self._ask("muse", self.system(), [{"role": "user", "content": prompt}])) + quiet.feed("", final=True))))
+        finally:
+            self.duet = was
         return guards.he(words) if self.cfg.get("small_mind") and self.me.he else words
 
     def translate(self, system, messages, key=None):
@@ -806,8 +815,11 @@ class Soul:
         """The conversation as this person may know it: what others told her in confidence is left out."""
         key, out, story, all_ = self.people.key(who), [], self.heard[0], self.open_to(who)
         last = next((t for t in reversed(self.talk[-3:]) if t.get("picture")), None)  # she still has it before her eyes for a little while
-        room, late = self.cfg.get("turns", MAX_TURNS), []
+        room, late, kin = self.cfg.get("turns", MAX_TURNS), [], 0
         for t in reversed(self.talk):  # what she only listened to takes one place, not two
+            kin += bool(t.get("kin"))
+            if t.get("kin") and not self.duet and kin > KIN_SEEN:  # talk of characters does not push out the words of people
+                continue
             room -= 1 if t.get("quiet") else 2
             if room < 0:
                 break
@@ -1042,7 +1054,7 @@ class Soul:
         card += "\n" + self.paint.card() if self.painting and paint.wanted(plain) else ""
         # in a game, an exam or a task the program judges, and her reasons would give the answer away
         judged = grave or story or self.school.solving(self.people.key(who)) or self.radio.exam.on(self.people.key(who), time.time())
-        claim = 0 if judged or not self.can("claims") else claims.stage(plain, [t for t in self.talk if t["who"] is not None and self.same(t["who"], who)], sure=bool(doubted))
+        claim = 0 if judged or self.duet or not self.can("claims") else claims.stage(plain, [t for t in self.talk if t["who"] is not None and self.same(t["who"], who)], sure=bool(doubted))
         card += (self.stories.card(self.people.key(who), self.heard, lambda key, name: self.people.called(key, name, who), self.people.personas, plain) if self.can("stories") else "") + doubted + (formula.steps(plain, bool(self.drafting), before) if reckons and not judged and not secret and not claim else "") + ("" if judged else claims.card(claim, plain)) + (ALOUD + self.sounds(self.people.key(who), voice, plain, story, grave or care_) if voice is not None else "") + care.card(care_, was, bool(story)) + (guide.note() if self.guiding else "")
         if self.cfg.get("small_mind"):
             card += guards.NAMES if grave else guards.DIGITS if any(t[0] == calculator.NAME for t in self.toolbox()) else ""
@@ -1105,6 +1117,9 @@ class Soul:
             raise MindError("ум вернул пустой ответ")
         now = self.stories.now()  # it may have begun or ended with this answer
         play = now["id"] if self.stories.plays(now, self.people.key(who)) and self.heard[1] != "aside" and not sign.seen else None
+        if self.duet:  # another character: it is never learned from, see solitude.py. She knows it while they talk, and it goes with the night
+            self.talk.append({"at": f"{datetime.datetime.now():%Y-%m-%d %H:%M}", "who": who, "key": self.people.key(who), "message": text, "answer": answer, "secret": False, "private": False, "alone": False, "aloud": False, "touched": False, "picture": None, **KIN, **({"cut": True} if cut else {})})
+            return self.keep()
         touched = not play and self.touches(who, text.partition("] ")[2] or text, answer, known, hidden, confided)
         private = secret or grave or care_ == care.FRIEND or self.opened or bool(known or confided) and about or touched or waited and settled is not False
         if ask and self.wondered(who, answer):
@@ -1524,7 +1539,7 @@ class Soul:
 
     def learn_memes(self, busy=lambda: False):
         """Did anybody teach her a meme? Open talk only. Returns {name: meaning}."""
-        talk = [t for t in self.talk if not t["private"] and not t.get("play") and t["who"] is not None][-MAX_TURNS:]
+        talk = [t for t in self.talk if not t["private"] and not t.get("play") and not t.get("kin") and t["who"] is not None][-MAX_TURNS:]
         talk = [talk[n] for n in memes.Memes.about(talk)][-MAX_TURNS // 2:]
         if self.mind != "ollama" or not self.has("memes") or all("memed" in t for t in talk):
             return {}
