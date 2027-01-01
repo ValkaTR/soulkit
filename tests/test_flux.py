@@ -67,3 +67,21 @@ for k in range(3):
     w.bad = bad; r = fluxkit.arrange(w, {g: "", h: ""}, {"x": 0, "y": 1, "z": 5}); assert r["same"] and r["relays"] == 0 and not any("Relay" in v[1] for v in w.k.values()) and fluxkit.logic(w, (g, h)) == before
 assert fluxkit.arrange(World(), {}, {"x": 0, "y": 0, "z": 0}) is None and fluxkit.full("ValueFieldDrive<float3>").startswith("FrooxEngine.") and fluxkit.full("If") == "If"
 print("all right")
+
+# --- in the world of somebody else a drive node may get two proxies, and may take the empty one
+class Twins:
+    """Drive nodes a and b: a has twins, b has not."""
+    hosting = False
+
+    def __init__(self): self.have, self.field, self.value, self.joined = {"a": ["p1", "p2"], "b": ["p3"]}, {"p1": None, "p2": "f1", "p3": "f2"}, {"na": "v", "nb": "u"}, []
+    def call(self, tool, **a):
+        if tool == "run_batch": return {"results": [{"result": self.call(o["tool"], **o["args"])} for o in a["ops"]]}
+        if tool == "get_slot": return {"id": a["id"], "components": [{"id": "n" + a["id"], "type": "ValueFieldDrive<int>"}, *({"id": p, "type": "Proxy<int>"} for p in self.have[a["id"]])]}
+        if tool == "get_component": i = a["id"]; return {"members": {"Drive": {"target": self.field[i] and {"$ref": self.field[i]}}} if i in self.field else {"Value": {"target": {"$ref": self.value[i]}}}}
+        if tool == "destroy": self.have["a"].remove(a["id"]); return {}
+        if tool == "update_component": self.joined.append((a["id"], a["members"]["Value"])); return {}
+w_ = Twins(); assert fluxkit.untwin(w_, ["a", "b"]) == 1 and w_.have["a"] == ["p2"] and w_.joined == [("na", None), ("na", {"$ref": "v"})] and fluxkit.untwin(w_, ["a", "b"]) == 0
+w_ = Twins(); fluxkit.LATER = .1, .2; fluxkit.settle(w_, ["a"]); fluxkit.settle(w_, ["b"])
+import time
+time.sleep(1.5); assert w_.have["a"] == ["p2"] and not fluxkit.waiting; w_.hosting = True; fluxkit.settle(w_, ["a"]); assert not fluxkit.waiting
+print("TWINS OK")

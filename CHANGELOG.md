@@ -2,6 +2,11 @@
 
 ## Not yet a version: on the way to 1.1
 
+- `mind.py`: `placed`: what is the same from answer to answer stands first, then the talk, and the card of this moment (mood, time, whom she talks to) right before the last words. Ollama can go on from what it has read before: 0.6 s instead of 6.3 s for 14 000 tokens on an RTX 5090. Old exchanges that no longer fit are left out in chunks.
+- `gaze.py`: `senses`: what a remark of the character's own is based on, shown before it in the bubble and on the console
+- `live.py`: the message panel is 1.5 m high, level with the answer; plate, metrics and the board of Claude stand beyond it. All labels share one `FontChain`.
+- `keeper.py`: `found`: a real user whose Resonite shows the empty «Local» after a visit goes home after 30 s
+- `fluxkit.py`: `settle`: in the world of somebody else a drive node could get two proxies, one from the host's computer and one from ours, and then drove nothing: the label of HIGH / MEDIUM / LOW stood still and some bars were dead. The empty twins are taken away and the nodes joined anew.
 - `spinner.py`, `waits` in the tool `change_look`: a spinner beside the words people see while they wait, turned by ProtoFlux on everybody's own computer; kept in `spinner.json`. «Автослух» falls back from «всё» to «мир» when the host sleeps, has taken the headset off or has not moved for 20 minutes.
 - `curious.py`, button «Автослух» (off, world, all): 15 s of listening when a look around would be due; with voices it follows `voice_levels` and records whoever speaks, one after the other. Recordings are deleted once understood; the words of others are neither remembered nor logged. «Автоглаза» and «Автослух» are kept in `curious.json` of the character; voices have to be switched on by hand every time. If a guest switches them off, that holds for six hours.
 - `hues.py`, `paint.py`, tool `change_look`: looks for all panels and buttons, `night` (usual), `steel`, `ember`, `moss`, `violet`, `ocean`, `honey`, `rose`, with textures in `signs/`. Everything is repainted in place. The choice is kept in `paint.json` of the character; a default can stand in `"colours"` of `character.json` or in `paint.json` in the folder of the program.

@@ -198,7 +198,7 @@ def build(slot, canvas, backing, text, col, rect, add, own, buttons):
     """The board, hidden at first. The functions are those of live.build(). own: whether she has a body that it stands beside. buttons: [(title, [(id, words)])], one row each below the numbers; they have to be held, and fill up meanwhile."""
     low = 74 + 108 * len(buttons) if buttons else 0
     high = 80 + 62 * ROWS + low
-    slot("metrics", "Metrics", "side" if own else "face", (-1.42, 1.35, -.52) if own else (-.95, .1, -.06), turn=-50 if own else 0)
+    slot("metrics", "Metrics", "side" if own else "face", (-1.97, 1.35, -.86) if own else (-.95, .1, -.06), turn=-50 if own else 0)
     bg = canvas("metrics_c", "Metrics", (0, 0, 0), 900, high, -600, "metrics")
     backing("metrics_c", 900, high)
     for i in range(ROWS):

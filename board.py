@@ -172,7 +172,7 @@ class Board:
         vec = lambda *a: dict(zip("xyzw", a))
         col = lambda h, a=1.0, g=1.0: hues.made(h, a, g)
         x = "FrooxEngine.UIX."
-        slots = [{"id": "top", "name": "Claude Board", "position": vec(*((-1.38, 1.27, -.42) if own else (.8, 0, -.1))), "rotation": vec(0, *((-.4226, 0, .9063) if own else (0, 0, 1))), "scale": vec(*(.0007,) * 3), "active": False,
+        slots = [{"id": "top", "name": "Claude Board", "position": vec(*((-1.97, 1.3, -.86) if own else (.8, 0, -.1))), "rotation": vec(0, *((-.4226, 0, .9063) if own else (0, 0, 1))), "scale": vec(*(.0007,) * 3), "active": False,
                   "components": [{"id": "c", "type": x + "Canvas", "members": {"Size": vec(820, 940), "StartingOffset": -480}}]}]
 
         def rect(i, parent, x0, y0, x1, y1, tint=None, button=False, name="Part"):

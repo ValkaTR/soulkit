@@ -39,15 +39,15 @@ class Pages:
         self.on = self.day = None  # the page in the window; the day on which it was drawn
         self.scroll = scroll.Scroll(w, *window, self.lock, voice).begin() if window else None
 
-    def add(self, text, passing=False, polite=False, asked="", since=None):
+    def add(self, text, passing=False, polite=False, asked="", since=None, how=""):
         """A new message. asked: what it answers, with the name. polite: do not take the page away from somebody who is reading an older one.
-        since: these words are shown while people wait, see tick(). What comes after them remembers how long that was."""
+        since: these words are shown while people wait, see tick(). What comes after them remembers how long that was. how: what made her say it by herself."""
         with self.lock:
             reading = self.at < len(self.pages) - 1 and time.time() - self.turned < READING
             before = self.pages.pop() if self.pages and self.pages[-1]["passing"] else {}
             began = before.get("since")
             # at: when she began to answer; sent: when the message came, which is when the words while people wait were shown first
-            self.newest = {"text": text, "passing": passing, "asked": asked, "at": time.time(), "sent": before["sent"] if asked and before.get("asked") == asked else time.time(), **({"since": began or since} if since else {"took": int(time.time() - began)} if began else {})}
+            self.newest = {"text": text, "passing": passing, "asked": asked, "how": how, "at": time.time(), "sent": before["sent"] if asked and before.get("asked") == asked else time.time(), **({"since": began or since} if since else {"took": int(time.time() - began)} if began else {})}
             self.pages.append(self.newest)
             if len(self.pages) > KEEP:
                 self.pages.pop(0)
@@ -150,7 +150,7 @@ class Pages:
         page = self.pages[self.at]
         text = self.pages[self.at]["text"].strip().replace("<", "‹").replace(">", "›")[:LONGEST] or "..."  # Resonite reads <...> as formatting
         if "at" in page and (not page["passing"] or page.get("talk")):  # her answers have a time, hints and «Думаю...» have none
-            text = f"{clock(page['at'])} {character.me.tag}: {text}"
+            text = f"{clock(page['at'])} {character.me.tag}: " + (f"({page['how']}) " if page.get("how") else "") + text
         asked = " ".join(self.pages[self.at].get("asked", "").split()).replace("<", "‹").replace(">", "›")
         if asked:
             asked = f"{clock(page['sent'])} {asked if len(asked) <= ROOM else asked[:ROOM].rstrip() + '...'}"

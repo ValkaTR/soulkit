@@ -207,3 +207,12 @@ sent = []; W = types.SimpleNamespace(call=lambda tool, **a: sent.append((tool, a
 ids = {"metrics": "M", **{f"m{i}_{p}": f"{i}{p}" for i in range(metrics.ROWS) for p in ("n", "v", "f_rt", "fi", "ti")}}
 v = metrics.View(W, ids, {}); assert v.toggle() and sent[-1] == ("update_slot", {"id": "M", "active": True}); first = len(sent[0][1]["ops"]); v.paint(); assert first == 5 * metrics.ROWS and len(sent[-1][1]["ops"]) < 12; assert not v.toggle() and not v.shown
 print("ALL OK")
+
+# the world closed where he was a guest, and Resonite shows «Local» while his Home is open: after half a minute he goes home by himself
+k = Played(); k.go(5); front, went, plain = ["Local"], [], k.ask
+def asks(tool, **a):
+    if tool == "focus_world": went.append(a["world"]); front[0] = a["world"]; return {"focused": a["world"]}
+    got = plain(tool, **a); return {**got, "focusedWorld": front[0]} if got and tool == "session_info" else got
+k.ask = asks; k.go(1 / 3); assert not went; k.go(1); assert went == ["Stone Home"] and "домой" in k.heard[-1]; k.go(5); assert went == ["Stone Home"]
+k.worlds, front[0] = [], "Local"; k.go(2); assert len(went) == 1 and k.n("stop") == 0  # his Home is not open yet: that is another matter
+print("FOUND OK")

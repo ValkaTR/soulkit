@@ -87,3 +87,8 @@ assert I.glance("cGlj", "", x) == "Ух ты!" and seen[-1][1]["images"] == ["cG
 assert I.glance(None, "", x) == "Ля-ля!" and "images" not in seen[-1][1] and "Вот что ты видишь" not in seen[-1][1]["content"]; assert I.glance("cGlj", "") == "" and "огляделась своими глазами" in seen[-1][1]["content"] and "уши" not in seen[-1][1]["content"]
 assert [t["message"] for t in I.talk] == ["[Ты сама огляделась вокруг и прислушалась]", "[Ты сама прислушалась к миру]"] and not any("пещеру" in f.read_text() for f in home.rglob("*") if f.is_file())  # the words of others are kept nowhere
 print("CURIOUS OK")
+# --- what a remark is based on stands before it, and is not spoken
+import gaze, pages
+sent = []; P = pages.Pages(types.SimpleNamespace(call=lambda tool, **a: sent.append(a["ops"][0]["args"]["members"]["Content"])), *"tnbfc"); P.add("Снег кружится!", how=gaze.senses("picture", "похоже на музыку", []))
+assert sent[-1].endswith(": (смотрю и слушаю мир) Снег кружится!"); P.add("Привет!"); assert sent[-1].endswith(": Привет!"); assert gaze.senses(None, None, None) == "мысли вслух" and gaze.senses(0, "", [1]) == "слушаю голоса" and P.pages[0]["text"] == "Снег кружится!"
+print("BASIS OK")

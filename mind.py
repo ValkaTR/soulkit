@@ -6,7 +6,7 @@
 
 In the chat: /mind ollama, /mind claude, /bye (writes a diary entry).
 """
-import argparse, contextlib, datetime, itertools, json, os, pathlib, re, sys, threading, time, types, urllib.error, urllib.request
+import argparse, contextlib, datetime, itertools, json, math, os, pathlib, re, sys, threading, time, types, urllib.error, urllib.request
 import models, notebook, paint, typeface, afk, album, around, beliefs, board, calculator, care, chance, character, chat, chronicle, circle, claims, console, dictionary, facts, features, forget, formula, friends, gaze, growth, guards, guide, gulp, ham, healing, letters, limits, looks, manly, master, memes, mistakes, newname, owner, people, photo, places, plot, remember, reminders, roam, rows, state, stories, sulk, teacher, things, tone, wakes, watch, web, wiki, wisdom, renew, slips, soundlab, steps
 from trouble import trouble
 
@@ -70,6 +70,9 @@ def size(cfg, system, messages):
     return len(system) + len(tools) + sum(len(str(m.get("content") or "")) + len(str(m.get("thinking") or "")) + 20 for m in messages), sum(len(m.get("images") or []) for m in messages)
 
 
+CHUNK = 2000  # tokens
+
+
 def shorter(messages, tokens, letters):
     """Without the oldest exchanges, until that many tokens are gone. What was said last, and what came after it, always stays."""
     asked = max((i for i, m in enumerate(messages) if m["role"] == "user"), default=0)
@@ -81,6 +84,20 @@ def shorter(messages, tokens, letters):
             if n >= asked or messages[n]["role"] == "user":
                 break
     return messages[n:]
+
+
+NOW = "\x1e"  # in a prompt: what stands before it stays the same from answer to answer, what comes after it is only for this moment
+
+
+def placed(system, messages):
+    """The question as her own mind reads it: first what stays the same, then the talk, and what is only for this moment right before the last words of a person.
+    Ollama remembers what it has read, but only from the beginning up to the first change: if the time of day stood before the talk, it would read twenty thousand tokens anew for every answer, and that takes ten seconds."""
+    fixed, _, now = system.partition(NOW)
+    last = max((i for i, m in enumerate(messages) if m["role"] == "user"), default=None)
+    if not now.strip() or last is None:
+        return [{"role": "system", "content": fixed + now}, *messages]
+    card = f"[Справка от программы, люди её не видят и не писали. Она верна для этого ответа, отвечай не на неё, а на слова после неё.]\n{now.strip()}\n[Конец справки. Дальше то, на что ты отвечаешь.]\n\n"
+    return [{"role": "system", "content": fixed.rstrip() + "\n"}, *messages[:last], {**messages[last], "content": card + str(messages[last].get("content") or "")}, *messages[last + 1:]]
 
 
 def ask_ollama(cfg, system, messages, exact=False, trace=None):
@@ -97,7 +114,7 @@ def ask_ollama(cfg, system, messages, exact=False, trace=None):
     trace = {} if trace is None else trace  # collects what the log should know besides the answer
     # think: false, "low", "medium" or "xhigh" (longest; this model knows no "high"). "think_for" in config.json: another one for one kind of work, by its name in the log. Without thinking this model is quick but makes silly mistakes.
     body = {"model": cfg["model"], "stream": True, "think": cfg.get("think", "low"), "keep_alive": cfg.get("keep_alive", "30m"),
-            "options": {"num_ctx": cfg["num_ctx"], "num_predict": 4000, **cfg.get("options", {}), **({"temperature": 0.2} if exact else {})}, "messages": [{"role": "system", "content": system}, *messages]}
+            "options": {"num_ctx": cfg["num_ctx"], "num_predict": 4000, **cfg.get("options", {}), **({"temperature": 0.2} if exact else {})}, "messages": placed(system, messages)}
     if cfg.get("tools") and cfg.get("may_call", True):
         body["tools"] = [{"type": "function", "function": {"name": n, "description": d, "parameters": p}} for n, d, p in cfg["tools"]]
     req = urllib.request.Request(cfg["host"] + "/api/chat", json.dumps(body).encode(), {"Content-Type": "application/json"})
@@ -167,7 +184,7 @@ def ask_claude(cfg, system, messages, exact=False, trace=None):
     try:
         with anthropic.Anthropic().beta.messages.stream(
             model=cfg["model"], max_tokens=16000,
-            system=[{"type": "text", "text": system, "cache_control": {"type": "ephemeral"}}],
+            system=[{"type": "text", "text": system.replace(NOW, ""), "cache_control": {"type": "ephemeral"}}],
             output_config={"effort": cfg["effort"]},
             betas=["server-side-fallback-2026-07-01"], fallbacks="default",
             messages=messages,
@@ -373,10 +390,11 @@ class Soul:
         """playing: in a story she needs less of her life, and the story more room."""
         diary, most = self.written_down() or "(пусто: твоя жизнь только началась)", 2500 if playing else self.cfg.get("diary_letters", 12000)
         if past := not playing and self.can("diary") and self.chronicle.card(text):
-            diary = f"{diary[-most:]}\n\n## Что было раньше\nТвои записи о прошедших месяцах и годах, короче, чем дневник:\n{past}"
+            diary, past = diary[-most:], f"## Что было раньше\nТвои записи о прошедших месяцах и годах, короче, чем дневник:\n{past}\n\n"
         elif len(diary) > most:
             diary = "(Здесь только конец дневника. Что было раньше, ты помнишь не сразу: поищи инструментом remember.)\n" + diary[-most:]
         diary = f"## Твой дневник\n{diary}\n\n" if self.can("diary") else ""
+        past = past or ""
         learned = self.can("wisdom") and self.wisdom.card(self.people.key(who), lambda key, name: self.people.called(key, name, who))
         learned = f"## Чему ты научилась\n{learned}\n\n" if learned and not playing else ""
         if own := not playing and self.can("beliefs") and self.beliefs.card(self.people.key(who), self.people.host_name, deep):
@@ -387,12 +405,12 @@ class Soul:
         he = "О себе ты говоришь в мужском роде: «я рад», «я пришёл», даже если в заметках ниже о тебе написано иначе.\n" if self.me.he else "О себе ты говоришь в женском роде: «я рада», «я пришла», даже если в заметках ниже о тебе написано иначе.\n" if self.me.either else ""
         soul, note, aside = self.me.soul(self.home), self.note, self.aside
         if self.me.he:  # see manly.py
-            diary, learned, note, aside = manly.mine(diary), manly.mine(learned), manly.told(note), manly.told(aside)
+            diary, past, learned, note, aside = manly.mine(diary), manly.mine(past), manly.mine(learned), manly.told(note), manly.told(aside)
             if self.murine(soul):
                 soul, he = manly.mouse(soul), he + manly.LINE
         whose = "" if playing else self.me.gender(owner.card(self.people.host_name, self.mind == "claude" or owner.PAID.exists()))
-        return (f"{soul}\n{he}{whose}{diary}{learned}## Прямо сейчас\n"
-                f"Твои мысли работают на модели {self.cfg[self.mind].get('called') or self.cfg[self.mind]['model']}.{self.seers()} Скажи об этом, если спросят.\n{self.me.born()}{note}{aside}\n{mood}## Твой собеседник\n{owner.speaker(who.host) if who and not playing else ''}{card}")
+        return (f"{soul}\n{he}{whose}## Где ты и что умеешь\n{self.me.born()}{note}\n{diary}{NOW}{past}{learned}## Прямо сейчас\n"
+                f"Твои мысли работают на модели {self.cfg[self.mind].get('called') or self.cfg[self.mind]['model']}.{self.seers()} Скажи об этом, если спросят.\n{aside}\n{mood}## Твой собеседник\n{owner.speaker(who.host) if who and not playing else ''}{card}")
 
     def murine(self, soul=None):
         """Whether he is a mouse, and a he: then he has a word of his own for it, see manly.py."""
@@ -524,7 +542,7 @@ class Soul:
             return
         room, whole = cfg["num_ctx"] - cfg.get("spare", THINKING), len(messages)
         letters, pictures = size(cfg, system, messages)
-        messages = shorter(messages, letters / self.per_token + PICTURE * pictures - room, self.per_token)
+        messages = shorter(messages, math.ceil((letters / self.per_token + PICTURE * pictures - room) / CHUNK) * CHUNK, self.per_token)  # many at once, and then none for a while: see placed()
         while True:
             letters, pictures = size(cfg, system, messages)
             if len(messages) < whole:

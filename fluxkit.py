@@ -1,9 +1,10 @@
 """Puts the ProtoFlux that Claude built into order: fluxlay.py draws the scheme, this file reads the nodes from Resonite, moves them, adds relays and headings, and makes sure that the logic is the same as before.
 
 The nodes are packed (no windows). Whoever unpacks them with the ProtoFlux tool finds them in this order."""
-import math, re
+import math, re, threading, time
 
 import fluxlay
+from trouble import trouble
 
 SHAPES = {}  # type -> (width, height without rows, rows it was seen with, whether it is a relay, rows of references)
 CORE = "FrooxEngine.FrooxEngine.ProtoFlux.CoreNodes."
@@ -251,3 +252,65 @@ def drive(w, node, target, field):
     slot = w.call("get_component", id=node)["slot"]["$ref"]
     proxy = next(c["id"] for c in w.call("get_slot", id=slot, depth=0)["components"] if "Proxy" in c["type"])
     w.call("update_component", id=proxy, members={"Drive": {"$ref": f}})
+    settle(w, [slot])
+
+
+LATER = 1.5, 5  # seconds after the last new drive: then she looks for twins, twice, for a slow host
+waiting = {}  # world object -> the slots of its new drive nodes, and since when
+
+
+def settle(w, slots):
+    """In the world of somebody else a drive node may get two proxies: the computer of the host makes one, and so does ours at the same moment. Only one of them knows the field, and a node that has taken the other one drives nothing:
+    the word on a button stands still, or some bars are dead. So a little later the empty twins are taken away, and the nodes are joined anew, for then they look for their proxy once more."""
+    if getattr(w, "hosting", True) is not False or not slots:
+        return
+    with SETTLES:
+        new = w not in waiting
+        have = waiting.setdefault(w, {"slots": [], "at": 0})
+        have["slots"] += slots
+        have["at"] = time.time()
+    if new:
+        threading.Thread(target=settles, args=(w,), daemon=True).start()
+
+
+SETTLES = threading.Lock()
+
+
+def settles(w):
+    while time.time() - waiting[w]["at"] < LATER[0]:
+        time.sleep(.2)
+    with SETTLES:
+        slots = waiting.pop(w)["slots"]
+    for wait in (0, LATER[1]):
+        time.sleep(wait)
+        try:
+            if n := untwin(w, slots):
+                print(f"protoflux: лишних посредников убрано {n}", flush=True)
+        except Exception as e:  # the thing may be gone by now
+            return trouble("protoflux, посредники:", e)
+
+
+def untwin(w, slots):
+    """Returns how many twins there were."""
+    def batch(ops, size=100):
+        return [x.get("result") or {} for n in range(0, len(ops), size) for x in w.call("run_batch", ops=ops[n:n + size])["results"]]
+    get = lambda i: {"tool": "get_component", "args": {"id": i}}
+    put = lambda i, **m: {"tool": "update_component", "args": {"id": i, "members": m}}
+    found = []
+    for s in batch([{"tool": "get_slot", "args": {"id": i, "depth": 0}} for i in dict.fromkeys(slots)]):
+        proxies = [c["id"] for c in s.get("components", ()) if "Proxy" in c["type"]]
+        node = next((c["id"] for c in s.get("components", ()) if re.search(r"Drive<", c["type"]) and "Proxy" not in c["type"]), None)
+        if len(proxies) > 1 and node:
+            found.append((node, proxies))
+    if not found:
+        return 0
+    all_ = [p for _, ps in found for p in ps]
+    knows = {i: bool(((x.get("members") or {}).get("Drive") or {}).get("target")) for i, x in zip(all_, batch([get(i) for i in all_]))}
+    found = [(node, [p for p in ps if not knows[p]]) for node, ps in found if sum(knows[p] for p in ps) == 1]
+    batch([{"tool": "destroy", "args": {"id": p, "undoable": False}} for _, ps in found for p in ps])
+    giver = [((x.get("members") or {}).get("Value") or {}).get("target") for x in batch([get(node) for node, _ in found])]
+    joined = [(node, v["$ref"]) for (node, _), v in zip(found, giver) if v]
+    batch([put(node, Value=None) for node, _ in joined])
+    time.sleep(.3)
+    batch([put(node, Value={"$ref": v}) for node, v in joined])
+    return sum(len(ps) for _, ps in found)

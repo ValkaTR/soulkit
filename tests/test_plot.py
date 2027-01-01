@@ -158,8 +158,8 @@ with contextlib.redirect_stdout(io.StringIO()) as console:
     assert abs(top["scale"]["y"] * showing.WIDE * 2 - showing.TALL) < 1e-9 and top["position"]["y"] - showing.TALL / 2 >= showing.FLOOR - 1e-9
     seen[0] = False; G._pin(f, "narrow", False, (560, 300), home); top = w.slots[G.plots[-1]["id"]]; assert top["position"]["x"] < showing.ASIDE[0] - .3 and abs(G.plots[-1]["wide"] - 560 * showing.GRAIN * showing.LARGE) < 1e-9
     import pathlib; G.away(plots=True); board, chart = pathlib.Path("/x/boards/a.png"), pathlib.Path("/x/plots/b.png"); at = lambda: {p["title"]: (p["kind"], round(p["at"][0], 2)) for p in G.plots}
-    G._pin(board, "formulas", False, size, home); G._pin(chart, "tea", False, size, home); right = showing.ASIDE[0]; assert at() == {"formulas": ("boards", right), "tea": ("plots", -right)}, at()  # both stay, on both sides of her
-    G._pin(chart, "tea 2", False, size, home); assert at() == {"formulas": ("boards", right), "tea 2": ("plots", -right)}; G._pin(board, "formulas 2", False, size, home); assert at() == {"tea 2": ("plots", -right), "formulas 2": ("boards", right)}
+    G._pin(board, "formulas", False, size, home); G._pin(chart, "tea", False, size, home); right = showing.ASIDE[0]; assert at() == {"formulas": ("boards", right), "tea": ("plots", -showing.BEYOND[0])}, at()  # both stay, on both sides of her
+    G._pin(chart, "tea 2", False, size, home); assert at() == {"formulas": ("boards", right), "tea 2": ("plots", -showing.BEYOND[0])}; G._pin(board, "formulas 2", False, size, home); assert at() == {"tea 2": ("plots", -showing.BEYOND[0]), "formulas 2": ("boards", right)}
     seen[0] = True; G.aside(); assert {x for _, x in at().values()} == {showing.BEYOND[0], -showing.BEYOND[0]}; seen[0] = False; G.aside()
     pin("four"); G.clear(); assert not w.slots
 assert "показывает график: one" in console.getvalue() and "не вышел" not in console.getvalue()

@@ -536,7 +536,7 @@ def build(w, real=True, ears=False, dish=False, lang=None, chatty=True, sees=Tru
 
     def text(sid, parent, content, color, size, null=None, align="Center", up="Middle", gap=(.03, .06)):
         rect(sid + "_s", "Text", parent, gap[0], gap[1], 1 - gap[0], 1 - gap[1])
-        m = dict(Content=content, Color=color, Size=float(size), HorizontalAlign=align, VerticalAlign=up,
+        m = dict(Font="@fonts", Content=content, Color=color, Size=float(size), HorizontalAlign=align, VerticalAlign=up,
                  HorizontalAutoSize=True, VerticalAutoSize=True, AutoSizeMin=12.0, AutoSizeMax=float(size))
         if null:
             m["NullContent"] = null
@@ -576,7 +576,6 @@ def build(w, real=True, ears=False, dish=False, lang=None, chatty=True, sees=Tru
     rect("asked", "Message to her", bubble, .03, .802, .893, .985)
     add("asked", "asked_i", "FrooxEngine.UIX.Image", Tint=col("0a0f2a"))  # above: what she was asked, below: her answer
     text("asked_t", "asked", "", col("99ccff"), 46, align="Left", up="Top", gap=(40 / 949, 26 / 274))
-    slots[-1]["components"][-1]["members"]["Font"] = "@fonts"  # the same letters as in the answer; its rows begin above those of the answer
     rim("asked")
     rect("hole", "Window", bubble, .03, .1, .97, .79)
     wall = relief.WALL
@@ -611,13 +610,14 @@ def build(w, real=True, ears=False, dish=False, lang=None, chatty=True, sees=Tru
     more = .0007 * (page - 59)
     up = .0007 * (52 + (0 if EXTRA else low)) / 2 + more / 2  # it grows upwards
     if own:  # on the other side, a little towards the one she looks at
-        panel = canvas("pan", panels.names(NAME)[1], (-.75, 1.1 + up, -.15), 900, high, -500, "side", -25)
+        unit = min(.0015, 1.5 / high)  # as tall as her answer, and level with it above; ValkaTR has drawn it out like this
+        panel = canvas("pan", panels.names(NAME)[1], (-.5 - 450 * unit * math.cos(math.radians(28)), 1.67 - unit * high / 2, -.25), 900, high, -500, "side", -28, unit)
     else:
         panel = canvas("pan", panels.names(NAME)[1], (0, -.41 + up - more, -.06), 900, high, -500)  # under her it has to grow downwards
     backing("pan", 900, high)
     add("pan", "pan_grab", "Grabbable", Scalable=True, ReparentOnRelease=False)
     if user:  # Resonite writes his name above his head, see outfit.py; here is only the place over his panel
-        slot("tag", "Over the panel", "side", (-.75, 1.18 + up + .00035 * high, -.15), turn=-25)
+        slot("tag", "Over the panel", "side", (-1.08, 1.75, -.25), turn=-28)
     else:
         add(slot("tag", "Name tag", "face", (0, 1.56, 0) if own else (0, .235, 0)), "tag_text", "TextRenderer", Text=character.me.tag, Size=.8, Color=col("ffb45a"))
     rows = lambda top, height: (1 - (top + height) / high, 1 - top / high)  # from the top of the panel, in its units
@@ -638,7 +638,7 @@ def build(w, real=True, ears=False, dish=False, lang=None, chatty=True, sees=Tru
     add("entry", "f_bt", "FrooxEngine.UIX.Button", PassThroughVerticalMovement=True)
     add("entry", "f_tf", "FrooxEngine.UIX.TextField")
     rect("msg_s", "Text", "entry", 0, 0, 1, 1)
-    add("msg_s", "msg", "FrooxEngine.UIX.Text", Color=col("10163a"), Size=42., NullContent=plate.HINT, HorizontalAlign="Left", VerticalAlign="Top", HorizontalAutoSize=False, VerticalAutoSize=False)
+    add("msg_s", "msg", "FrooxEngine.UIX.Text", Font="@fonts", Color=col("10163a"), Size=42., NullContent=plate.HINT, HorizontalAlign="Left", VerticalAlign="Top", HorizontalAutoSize=False, VerticalAutoSize=False)
     rim("field")
     y0, y1 = rows(18 + page + 15, 94)
     rect("count", "Letters", panel, .03, y0, .6, y1)
@@ -684,7 +684,7 @@ def build(w, real=True, ears=False, dish=False, lang=None, chatty=True, sees=Tru
             add(f"k{v}_v", f"k{v}_vi", "FrooxEngine.UIX.Image", Tint=col("10163a", 1, .78))
 
     if dish:  # in the whole space under the panel; the simple body floats, and has less of it
-        plate.build(vec, col, slot, add, painted, slot("plate_at", "Plate place", "side" if own else "face", (-.75, plate.FLOOR, -.15) if own else (0, -.97, -.06), (1 if own else .4,) * 3, -25 if own else 0), (0, 0, 0))
+        plate.build(vec, col, slot, add, painted, slot("plate_at", "Plate place", "side" if own else "face", (-2.05, plate.FLOOR, -.95) if own else (0, -.97, -.06), (1 if own else .4,) * 3, -45 if own else 0), (0, 0, 0))
         plate.sign(slot, canvas, backing, text, col, rect, add)
     if gauges:
         metrics.build(slot, canvas, backing, text, col, rect, add, own, [(title, [(v, LABELS[v]) for v in those]) for title, those in gauges])
@@ -1488,9 +1488,9 @@ class Life:
             self.move("talk", True)
             self.quiet_at = time.time() + min(2 + len(words) / 16, 20)
 
-    def bubble(self, t, keep=False, polite=False, asked="", since=None):
+    def bubble(self, t, keep=False, polite=False, asked="", since=None, how=""):
         """Show something. Only what is to be kept gets a page of its own in her last answers."""
-        self.pages.add(t, not keep, polite, asked, since)
+        self.pages.add(t, not keep, polite, asked, since, how)
 
     def waits(self, words, asked="", going=None):
         """Words for as long as people have to wait, with the seconds counting up. While she answers they also say which of her tools she has taken."""
@@ -2024,13 +2024,13 @@ class Life:
             console.heard(self.said(x["now"], x["who"], x["text"], x["voice"]), x["who"].name, x["text"], x["voice"] is not None, friend=self.called(x["who"]))
         return f"{x['who'].name}: {x['text']}" if self.may_show(x["who"], x["text"]) else ""
 
-    def tell(self, t, keep=False, page=False, polite=False, hidden=False):
-        """Show and say something that is not an answer from her mind. keep: its sound will be used again; page: it stays in her last answers; hidden: not on the console."""
+    def tell(self, t, keep=False, page=False, polite=False, hidden=False, how=""):
+        """Show and say something that is not an answer from her mind. keep: its sound will be used again; page: it stays in her last answers; hidden: not on the console; how: what made her say it, see gaze.senses(), which stands before the words and is not spoken."""
         asked = self.obeyed()
-        console.spoke(character.me.name, "···" if hidden and not self.isk.cfg.get("console_sees_all") else t, answer=False)
+        console.spoke(character.me.name, "···" if hidden and not self.isk.cfg.get("console_sees_all") else f"({how}) {t}" if how else t, answer=False)
         if not self.busy():
             self.carry(VOICE)
-        self.bubble(t, page, polite, asked)
+        self.bubble(t, page, polite, asked, **({"how": how} if how else {}))
         self.gesture(t)
         if self.mouth:
             said = mouth.sentences(t, final=True)[0]
@@ -2764,7 +2764,7 @@ class Life:
             print("огляделась:" if picture else "прислушалась:", words and "есть что сказать" or "(молча)", flush=True)
             if words and (self.gazing or self.hearing != curious.OFF) and not self.busy() and self.events.empty():
                 self.turn_to(who)
-                self.tell(words, page=True)
+                self.tell(words, page=True, how=gaze.senses(picture, caught and caught["report"], caught and caught["said"]))
                 self.remarked = time.time()
         except (Gone, mind.MindError, OSError, KeyError, TypeError, ValueError) as e:
             trouble("огляделась, не вышло:", e)
@@ -2794,7 +2794,7 @@ class Life:
             print("общительность:", "есть что сказать" if words else "(молча)", flush=True)
             if words and not self.busy() and not busy() and self.sociable():
                 self.turn_to(who)
-                self.tell(words, page=True)
+                self.tell(words, page=True, how=gaze.senses(False, False, False))
                 self.remarked = time.time()
         except (Gone, mind.MindError, OSError, KeyError, TypeError, ValueError) as e:
             trouble("общительность:", e, 300)

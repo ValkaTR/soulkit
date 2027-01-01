@@ -32,3 +32,9 @@ def shoot(w, root, high, head, way, leave=()):
         file = pathlib.Path(d) / "gaze.jpg"
         w.call("render_view", position=[at[k] for k in "xyz"], lookAt=[to[k] for k in "xyz"], fov=FOV, width=SIZE[0], height=SIZE[1], nearClip=.05, path=str(file), exclude=[root, *leave])
         return base64.b64encode(file.read_bytes()).decode()
+
+
+def senses(eyes, world, voices):
+    """What a remark of her own is based on, in the words that stand before it in the bubble and on the console; they are not spoken."""
+    return {(True, True, True): "смотрю, слушаю мир и голоса", (True, True, False): "смотрю и слушаю мир", (True, False, True): "смотрю и слушаю голоса", (True, False, False): "смотрю вокруг",
+            (False, True, True): "слушаю мир и голоса", (False, True, False): "слушаю мир", (False, False, True): "слушаю голоса"}.get((bool(eyes), bool(world), bool(voices)), "мысли вслух")

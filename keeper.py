@@ -37,6 +37,7 @@ WAITS = 12 * 3600    # so long a new version waits for a moment when he is alone
 WARNING = 120        # seconds between the warning and the restart
 BACK = 900           # so long after a restart he still goes back to the host he was visiting
 NAKED, COMES = 25, 300  # seconds without his body in a foreign world before he gets a new one; so long after «приходи ко мне» he still goes to the host once he is there
+STRAY = 30  # seconds in the empty world «Local» after which he goes home, see Keeper.found()
 SETTLES = 20         # seconds with his body there, so that his mind can come in first
 YOUNG = 2            # hours: before that no restart because of its size
 LOW_MB = 1500        # so little free memory cannot wait
@@ -628,6 +629,7 @@ class Keeper(threading.Thread):
             self.keep(trying=False, update="fresh")
         self.visit(now, info)
         self.tidy(now, info)
+        self.found(now, info)
         self.rejoin(now)
         self.renewed(now)
         own = [w["name"] for w in info.get("worlds") or () if w.get("isAuthority") and w["name"] not in caretaker.NOT_HIS]
@@ -661,6 +663,19 @@ class Keeper(threading.Thread):
             self.say("в этом мире со мной больше никого, иду домой")
             self.keep(back=0, friend="")
             self.ask("contact_leave", world=home)
+
+    stray = None  # since when he stands in the empty world «Local»
+
+    def found(self, now, info):
+        """When the world closes where he was a guest, Resonite may show its empty «Local» while his own Home stays open behind it. There he would wait for a world for ever, and people at home see a body that does nothing."""
+        home = next((w["name"] for w in info.get("worlds") or () if w.get("isAuthority") and w["name"] not in caretaker.NOT_HIS), None)
+        if info.get("focusedWorld") not in caretaker.NOT_HIS or not home:
+            self.stray = None
+            return
+        self.stray = self.stray or now
+        if now - self.stray >= STRAY:  # before that Resonite may still be on its way
+            self.stray = now
+            self.say("я застрял в пустом мире, возвращаюсь домой" if self.ask("focus_world", world=home) else "я застрял в пустом мире, и домой пока не выходит")
 
     def tidy(self, now, info):
         """He went on from a world where he was a guest, home or to another: it stays open for a quarter of an hour, in case the host goes back there, and then it is closed, so that it costs no memory. His own worlds stay."""

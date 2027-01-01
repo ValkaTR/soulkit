@@ -464,7 +464,7 @@ class Gallery:
 
     def easel(self, high, wide=WIDE * LARGE, side=1):
         """Where a plot of this size belongs now: (position, rotation). A narrow one begins at the same edge, near her. side: 1 is the usual one, -1 its mirror image."""
-        x, y, z, turn = BEYOND if self.bubble() else ASIDE
+        x, y, z, turn = BEYOND if side < 0 or self.bubble() else ASIDE  # the panel with the message is always as large as the bubble
         near = max(0, WIDE * LARGE - wide) / 2
         x, z = x - near * math.cos(math.radians(turn)), z + near * math.sin(math.radians(turn))
         return self.spot(x * side, max(y, high / 2 + FLOOR), z, turn * side)
@@ -597,7 +597,7 @@ class Gallery:
 
     def shelf(self, side, level):
         """Where a player hangs: its near edge is beside her or her speech bubble, the second above it, the third farther out."""
-        x, y, z, turn = NEAR[bool(self.bubble())]
+        x, y, z, turn = NEAR[side < 0 or bool(self.bubble())]
         out = LOUDER * player.WIDE * (1.5 if level == 2 else .5) + (.1 if level == 2 else 0)
         return self.spot((x + out * math.cos(math.radians(turn))) * side, y + (level == 1) * (player.HIGH * LOUDER + .08), z - out * math.sin(math.radians(turn)), turn * side)
 

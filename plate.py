@@ -13,7 +13,7 @@ import hues
 from trouble import trouble
 
 HERE = pathlib.Path(__file__).resolve().parent
-FLOOR = .05      # so high the plate floats above the floor, under the panel
+FLOOR = .05      # so high the plate floats above the floor, beside the panel
 NEAR = .5        # metres from the middle of the space above the plate, see turntable.MIDDLE
 BIG = 1.5        # and so far may the middle of a picture be that stands on it
 PLAYER = .6       # half the height of a media player at its usual size

@@ -10,7 +10,7 @@ import math, pathlib, struct, subprocess, time, zlib
 
 import numpy as np
 
-import hues, relief
+import fluxkit, hues, relief
 
 UIX, CORE, NODE = "FrooxEngine.UIX.", "FrooxEngine.FrooxEngine.ProtoFlux.CoreNodes.", "FrooxEngine.ProtoFlux.Runtimes.Execution.Nodes."
 RELAY = NODE + "ContinuouslyChangingValueRelay"  # a stored value tells nobody that it has changed; through this it is looked at in every frame
@@ -398,6 +398,7 @@ def build(w, title, seconds, url, picture, icons, name, tag, at, turn, scale=(1,
         if room:
             at_ = w.call("reflect_get", target=ids["wave_w"], path="Mesh.Points")["value"]["$ref"]
             batch([put(proxy(w.call("get_slot", id=ids["pace_dots"], depth=0)), Drive={"$ref": at_})])
+        fluxkit.settle(w, [h["id"] for h in homes] + [ids["pace_dots"]] * room)
         hues.remember(plan["slots"], ids)
         hues.WAVES[ids["top"]] = ids["wave_w"]
     except Exception:
