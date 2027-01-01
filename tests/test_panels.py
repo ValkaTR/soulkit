@@ -1,5 +1,5 @@
 """Checks the two panels that people take away one by one, and the zoom of the analyser, without Resonite: every wire of the plans ends somewhere, the number of letters is a good format, they are brought home before she goes, and the analyser comes when it is asked for."""
-import pathlib, sys
+import pathlib, re, sys
 sys.path[:0] = [str(pathlib.Path(__file__).resolve().parent.parent), str(pathlib.Path(__file__).resolve().parent)]
 import standin
 import panels as P, player, showing, tongue
@@ -30,6 +30,12 @@ assert ("pan_w0", "Source", "IValue<string>", "msg.Content") in p.links and [s f
 w.calls.clear(); P.home(w, ids); assert not any(t in ("update_slot", "set") for t, _ in w.calls)
 w.up["bub"] = "Root"; P.home(w, ids); moved = [a for t, a in w.calls if t == "update_slot"]
 assert len(moved) == 1 and moved[0]["id"] == "bub" and moved[0]["parentId"] == "side" and moved[0]["position"] == {"x": 9} and moved[0]["scale"] == {"x": .5} and any(t == "set" and a.get("Value") is False for t, a in w.calls)
+# the board, as large as ValkaTR likes it, ends where the message begins, and the pedestal stands beyond it
+import math, metrics, pathlib
+put = {}; metrics.build(lambda sid, name, parent=None, pos=(0, 0, 0), scale=(1, 1, 1), turn=0, tip=0: put.update({sid: (pos, scale, turn)}), lambda *a: "bg", lambda *a: None, lambda *a, **k: None, lambda c: c, lambda *a: None, lambda *a, **k: None, True, [("Сон", [(1, "ночь")])], "Soul")
+(x, y, z), (k, *_), turn = put["metrics"]; half = 900 * .0007 * k / 2; c, s = math.cos(math.radians(turn)), math.sin(math.radians(turn))
+near, far = (x + half * c, z - half * s), (x - half * c, z + half * s); assert 1.2 < 2 * half < 1.4 and math.dist(near, (-1.69, -.57)) < .15, near
+at = re.search(r"\((-[\d.]+), plate\.FLOOR, (-[\d.]+)\)", pathlib.Path(P.__file__).with_name("live.py").read_text()); assert .7 < math.dist(far, (float(at[1]), float(at[2]))) < 1.1, far
 P.home(w, {}); those = P.names("Soul"); assert len(set(those)) == len(P.ALL) == 3 and all("Soul" in x for x in those)
 
 # the board with the numbers has a handle of its own, too, and nothing that scrolls

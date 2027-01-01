@@ -2,6 +2,7 @@
 
 ## Not yet a version: on the way to 1.1
 
+- `metrics.py`: `LARGE`, the board is 1.3 m wide and 2.7 m high beside a body; the place of the pedestal is 0.9 m further out.
 - `live.py`: `Ears.anew` was never connected, `player` never imported; `keeper.py`: `sleep`, `wake`, `status` from the console failed on a local name. `tests/test_words.py` looks through every module for names that do not exist.
 - `console.py`: what did not work stands there as «предупреждение», with its subject in the text.
 - `physics.py`: `brake`, `halts`: no steps are reckoned while it is on; hands are still followed, and what is let go keeps its speed until it goes on.

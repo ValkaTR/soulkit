@@ -684,7 +684,7 @@ def build(w, real=True, ears=False, dish=False, lang=None, chatty=True, sees=Tru
             add(f"k{v}_v", f"k{v}_vi", "FrooxEngine.UIX.Image", Tint=col("10163a", 1, .78))
 
     if dish:  # in the whole space under the panel; the simple body floats, and has less of it
-        plate.build(w, vec, col, slot, add, painted, slot("plate_at", "Plate place", "side" if own else "face", (-2.7, plate.FLOOR, -1.3) if own else (0, -.97, -.06), (1 if own else .4,) * 3, -45 if own else 0), (0, 0, 0), NAME)
+        plate.build(w, vec, col, slot, add, painted, slot("plate_at", "Plate place", "side" if own else "face", (-3.4, plate.FLOOR, -1.9) if own else (0, -.97, -.06), (1 if own else .4,) * 3, -45 if own else 0), (0, 0, 0), NAME)
         plate.sign(slot, canvas, backing, text, col, rect, add)
     if gauges:
         metrics.build(slot, canvas, backing, text, col, rect, add, own, [(title, [(v, LABELS[v]) for v in those]) for title, those in gauges], NAME)

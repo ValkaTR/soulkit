@@ -7,6 +7,7 @@ import character, models, panels, renew
 
 BUTTON = "Метрики"
 SWITCH = "/метрики", "/metrics"  # typed in the console
+LARGE = 2.04  # beside a body: 1.3 m wide and 2.7 m high, next to her message; ValkaTR has drawn it out like this
 ROWS, ABOVE, EVERY = 19, 7, 2  # lines there is room for; so many of them above the numbers; seconds between two looks
 FINE, HIGH, BAD = "3fae7a", "e0a030", "d8403a"
 HOT = {"cpu": 85, "gpu": 84, "disk": 70}  # degrees from which on it is written in red
@@ -198,7 +199,7 @@ def build(slot, canvas, backing, text, col, rect, add, own, buttons, name=""):
     """The board, hidden at first. The functions are those of live.build(). own: whether she has a body that it stands beside. buttons: [(title, [(id, words)])], one row each below the numbers; they have to be held, and fill up meanwhile."""
     low = 74 + 108 * len(buttons) if buttons else 0
     high = 80 + 62 * ROWS + low
-    slot("metrics", panels.names(name)[2], "side" if own else "face", (-1.97, 1.35, -.86) if own else (-.95, .1, -.06), turn=-50 if own else 0)
+    slot("metrics", panels.names(name)[2], "side" if own else "face", (-2.25, 1.58, -1.01) if own else (-.95, .1, -.06), (LARGE if own else 1,) * 3, -44 if own else 0)
     bg = canvas("metrics_c", "Metrics", (0, 0, 0), 900, high, -600, "metrics")
     backing("metrics_c", 900, high)
     add("metrics", "metrics_grab", "Grabbable", Scalable=True, ReparentOnRelease=False)  # by itself, without her, see panels.py
