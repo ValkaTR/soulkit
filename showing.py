@@ -15,7 +15,8 @@ MOST, SIZE = 3, .6     # pictures at a time; the longer side of one, in metres
 PLAYERS, CARRIED, MADE = 3, 10, "made:"  # beside her at a time; with those that people have carried away; how the tag of a player begins whose sound she has made herself
 PLOTS, WIDE = 3, 1.1   # the same for her plots and boards with formulas, see plot.py
 GRAIN = .0011     # metres for a pixel: a board with little on it is smaller, but its letters are larger
-LOUDER = 1.1    # the same for a player
+NEAR = (1.05, 1.05, -.1, 25), (1.78, 1.05, -.55, 25)  # the near edge of a player: beside her, and beyond her speech bubble
+LOUDER = 2.4    # the same for a player: ValkaTR has pulled one to this size
 LARGE, TALL, FLOOR = 1.62, 1.5, .25  # how much larger they hang than that; the highest one, and how far above the ground it ends, in metres
 ASIDE, BEYOND = (1.49, 1.02, -.37, 25), (2.24, 1.02, -1.19, 45)  # x, y, z, turned by degrees: beside her, where ValkaTR has put one, and beyond her speech bubble, when that is there
 PLACES = ((0, 0, 0), (-.7, -.1, -15), (.7, -.1, 15))  # above her head, for her answers are on one side of her and her panel on the other: to the side, forward, turned by degrees
@@ -578,9 +579,10 @@ class Gallery:
         return self.urls[file]
 
     def shelf(self, side, level):
-        """Where a player hangs: beside her like a plot, the next ones above it."""
-        x, y, z, turn = BEYOND if self.bubble() else ASIDE
-        return self.spot(x * side, y + level * (player.HIGH * LOUDER + .06), z, turn * side)
+        """Where a player hangs: its near edge is beside her or her speech bubble, the second above it, the third farther out."""
+        x, y, z, turn = NEAR[bool(self.bubble())]
+        out = LOUDER * player.WIDE * (1.5 if level == 2 else .5) + (.1 if level == 2 else 0)
+        return self.spot((x + out * math.cos(math.radians(turn))) * side, y + (level == 1) * (player.HIGH * LOUDER + .08), z - out * math.sin(math.radians(turn)), turn * side)
 
     def panel(self, file, url, e, title, home):
         """A player for this sound beside her, or the one that is there already. Returns its entry."""

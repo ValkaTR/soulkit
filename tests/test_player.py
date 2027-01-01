@@ -19,13 +19,13 @@ P.png(pic, home / "p.png"); raw = (home / "p.png").read_bytes(); at = raw.index(
 assert raw[:8] == b"\x89PNG\r\n\x1a\n" and np.frombuffer(zlib.decompress(raw[at + 4:at + 4 + n]), np.uint8).reshape(pic.shape[0], -1)[:, 1:].tobytes() == pic.tobytes()
 
 # what the bars show, worked out as Resonite does it: every tone is seen, and in its own place
-L_ = P.lines(); assert len(L_) == P.BARS and all(max(k) < n // 2 for n, k in L_)
+L_ = P.lines(); assert len(L_) == P.BARS and all(max(k) < n // 2 for n, k, _ in L_)
 t = np.arange(P.WINDOWS[0]) / P.RATE
 for f in np.geomspace(60, 19500, 400):
     wave = np.sin(2 * math.pi * f * t); got = {n: abs(np.fft.fft(wave[-n:] * np.hamming(n))) / n for n in P.WINDOWS}
-    bars = [1 + 20 * math.log10(max(got[n][k].max(), 1e-9) / P.FULL) / P.LIVELY for n, k in L_]
+    bars = [1 + 20 * math.log10(max(got[n][k].max() if b is None else got[n][k[0]] * (1 - b) + got[n][k[1]] * b, 1e-9) / P.FULL) / P.LIVELY for n, k, b in L_]
     should = math.log(f / P.LOW) / math.log(P.HIGHEST / P.LOW) * P.BARS - .5
-    assert max(bars) > .85 and abs(np.argmax(bars) - should) < 2.6, (f, max(bars), np.argmax(bars), should)
+    assert max(bars) > .85 and abs(np.argmax(bars) - should) < 4, (f, max(bars), np.argmax(bars), should)
 
 # the plan: nothing is named twice, and every reference leads somewhere
 plan, wires = P.parts("Ля", 2.5, "u", "p", {k: k for k in P.ICONS}, "Soul Player", "made:x", [0, 0, 0], [0, 0, 0, 1], (1, 1, 1))
@@ -34,7 +34,11 @@ assert len(names) == len(set(names)) and plan["slots"][0]["persistent"], [n for 
 def refs(v): return [v[1:]] if isinstance(v, str) and v.startswith("@") else [r for x in (v.values() if isinstance(v, dict) else v if isinstance(v, list) else ()) for r in refs(x)]
 missing = {r for s in plan["slots"] for r in refs({"p": s.get("parent", ""), "c": s["components"]})} - set(names); assert not missing, missing
 assert all(a in comps and b in comps for a, _, b, _ in wires) and all((P.SIGNS / f"{k}.png").exists() for k in P.ICONS)
-assert [comps[k]["members"]["OnPress"] for k in ("play_a", "pause_a", "stop_a")] == ["Resume", "Pause", "Stop"] and len(names) < 1000, len(names)
+assert [comps[k]["members"]["OnPress"] for k in ("play_a", "pause_a", "stop_a")] == ["Resume", "Pause", "Stop"] and len(names) < 2600, len(names)
+
+
+parts_ = P.pieces(plan["slots"]); assert len(parts_) > 1 and sum(parts_, []) == plan["slots"] and all(sum(1 + len(s["components"]) for s in x) < 2000 for x in parts_); there = set()
+for x in parts_: there |= {s["id"] for s in x} | {c["id"] for s in x for c in s["components"]}; assert not {r for s in x for r in refs({"p": s.get("parent", ""), "c": s["components"]})} - there, "nothing refers to what comes later"
 
 
 class World:

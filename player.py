@@ -1,10 +1,10 @@
 """The player: a panel in the world for one sound, with which anybody can play, pause, stop, wind and repeat it, and see what is in it. It stays until somebody closes it, and can be kept in an inventory.
 
-Above, while it sounds: a spectrum of 64 bars, from 50 Hz to 20 kHz, and an oscilloscope. Below: the whole sound as a spectrogram with its loudness under it, and a needle; whoever presses there winds to that place.
+Above, while it sounds: a spectrum of 160 thin bars, from 50 Hz to 20 kHz, and an oscilloscope. Below: the whole sound as a spectrogram with its loudness under it, and a needle; whoever presses there winds to that place.
 Everything in it is made of Resonite's own components and a little ProtoFlux, so that it works for everybody, also while she sleeps. The playback is the same for all.
 
 Learned from an analyser that a friend of ValkaTR made and gave away (CC0, thank you!): FFT_RealAnalyzer and bars driven by ProtoFlux. There 512 bars with 22 nodes each show the linear spectrum. Here the scale is logarithmic in both directions, four bars share their nodes, and each bar takes its value from the analyser whose lines are as wide as the bar: long windows for the low tones, short ones for the high, so no tone can fall between two bars."""
-import math, pathlib, struct, subprocess, zlib
+import math, pathlib, struct, subprocess, time, zlib
 
 import numpy as np
 
@@ -16,7 +16,7 @@ ICONS = "play", "pause", "stop", "loop", "volume"
 SIZE, UNIT = (1000, 640), .0009  # of the canvas, and metres for one of its units
 WIDE, HIGH = SIZE[0] * UNIT, SIZE[1] * UNIT
 RATE, LOW, HIGHEST = 48000, 50., 20000.
-BARS, WINDOWS = 64, (4096, 2048, 1024, 512, 256, 128)
+BARS, WINDOWS = 160, (8192, 4096, 2048, 1024, 512, 256, 128)
 FLOOR = 72       # decibels from the bottom of the picture to a sine at full volume
 FULL = .27       # what FFT_RealAnalyzer gives for such a sine: a half, times the mean of the Hamming window
 LIVELY = 56      # the same for the bars: below that the analyser shows mostly what its own window does
@@ -75,14 +75,17 @@ def png(picture, file):
 
 
 def lines():
-    """For each bar: (which window, its lines there). The lines of an analyser are two of its steps wide on either side; the smallest step is taken with which a tone between two bars is still seen."""
+    """For each bar: (which window, its lines there, None: the loudest of them counts, or how far from the first to the second it looks). The lines of an analyser are two of its steps wide on either side; the smallest step is taken with which a tone between two bars is still seen."""
     out, r = [], (HIGHEST / LOW) ** (1 / BARS)
     for b in range(BARS):
         low, high = LOW * r ** b, LOW * r ** (b + 1)
         n = next((n for n in WINDOWS if RATE / n * 1.8 >= high - low), WINDOWS[-1])
         step, f = RATE / n, math.sqrt(low * high)
         many = max(1, math.ceil((high - low) / (step * 1.8)))
-        out.append((n, sorted({max(1, round((low + (high - low) * (k + .5) / many if many > 1 else f) / step)) for k in range(many)})))
+        if many == 1:  # between two lines, so that neighbours do not stand there in steps
+            out.append((n, [max(1, int(f / step)), max(1, int(f / step)) + 1], f / step % 1))
+        else:
+            out.append((n, sorted({max(1, round((low + (high - low) * (k + .5) / many) / step)) for k in range(many)}), None))
     return out
 
 
@@ -129,7 +132,7 @@ def parts(title, seconds, url, picture, icons, name, tag, at, turn, scale):
     rect("shut_s", "Text", "shut", .1, .05, .9, .95, part("shut_t", UIX + "Text", Content="✕", Color=col("fff2e0"), Size=30., HorizontalAlign="Center", VerticalAlign="Middle"))
 
     # what sounds just now: the bars, and the wave. Both are drawn again and again, so each is a piece of its own
-    area("live", "Spectrum", 24, 400, 660, 572, fill("live", "050818"), part("live_g", UIX + "GraphicChunkRoot"))
+    area("live", "Spectrum", 24, 400, 724, 572, fill("live", "050818"), part("live_g", UIX + "GraphicChunkRoot"))
     for f, label in ((100, "100"), (1000, "1k"), (10000, "10k")):
         x = math.log(f / LOW) / math.log(HIGHEST / LOW)
         rect(f"grid{f}", label, "live", x - .0012, 0, x + .0012, 1, fill(f"grid{f}", "2a3580"))
@@ -137,8 +140,8 @@ def parts(title, seconds, url, picture, icons, name, tag, at, turn, scale):
     warm, cold = (255, 168, 64), (72, 196, 255)
     for b in range(BARS):
         t = b / (BARS - 1)
-        rect(f"bar{b}", "Bar", "live", (b + .1) / BARS, 0, (b + .9) / BARS, .004, fill(f"bar{b}", "".join(f"{round(p + (q - p) * t):02x}" for p, q in zip(warm, cold))))
-    area("scope", "Oscilloscope", 676, 400, 976, 572, fill("scope", "050818"), part("scope_g", UIX + "GraphicChunkRoot"))
+        rect(f"bar{b}", "Bar", "live", (b + .18) / BARS, 0, (b + .82) / BARS, .004, fill(f"bar{b}", "".join(f"{round(p + (q - p) * t):02x}" for p, q in zip(warm, cold))))
+    area("scope", "Oscilloscope", 740, 400, 976, 572, fill("scope", "050818"), part("scope_g", UIX + "GraphicChunkRoot"))
     rect("zero", "Zero", "scope", 0, .496, 1, .504, fill("zero", "2a3580"))
     rect("wave", "Wave", "scope", .01, .04, .99, .96, part("wave_w", UIX + "RectMesh<FrooxEngine.AudioSourceWaveformMesh>"))
 
@@ -190,10 +193,12 @@ def parts(title, seconds, url, picture, icons, name, tag, at, turn, scale):
     for g in range(0, BARS, 4):
         c = []
         for b in range(g, g + 4):
-            n, ks = those[b]
+            n, ks, between = those[b]
             for j, line in enumerate(ks):
                 c += [number(f"i{b}_{j}", line, "int"), part(f"v{b}_{j}", NODE + "Collections.GetAtValue<RawArray<float>,float>", Collection=f"@list{n}", Index=f"@i{b}_{j}")]
-                if j:
+                if j and between is not None:
+                    c += [number(f"b{b}", between), part(f"m{b}_1", NODE + "Math.ValueLerp<float>", From=f"@v{b}_0", To=f"@v{b}_1", Lerp=f"@b{b}")]
+                elif j:
                     c.append(part(f"m{b}_{j}", NODE + "Math.ValueMax<float>", A=f"@v{b}_{j}", B=f"@{'m' if j > 1 else 'v'}{b}_{j - 1}"))
         ends = [f"@{'m' if len(those[b][1]) > 1 else 'v'}{b}_{len(those[b][1]) - 1}" for b in range(g, g + 4)]
         c += [part(f"all{g}", NODE + "Operators.Pack_Float4", **dict(zip("XYZW", ends))), part(f"log{g}", NODE + "Math.Log10_Float4", N=f"@all{g}"), part(f"mul{g}", NODE + "Operators.ValueMul<float4>", A=f"@log{g}", B="@by"),
@@ -201,7 +206,7 @@ def parts(title, seconds, url, picture, icons, name, tag, at, turn, scale):
               part(f"un{g}", NODE + "Operators.Unpack_Float4", V=f"@soft{g}")]
         slot(f"group{g}", f"Bars {g + 1}-{g + 4}", "ears", *c)
         for b, axis in zip(range(g, g + 4), "XYZW"):
-            slot(f"drive{b}", f"Bar {b + 1}", f"group{g}", number(f"x{b}", (b + .9) / BARS), part(f"top{b}", NODE + "Operators.Pack_Float2", X=f"@x{b}"), part(f"d{b}", CORE + "ValueFieldDrive<float2>", Value=f"@top{b}"))
+            slot(f"drive{b}", f"Bar {b + 1}", f"group{g}", number(f"x{b}", (b + .82) / BARS), part(f"top{b}", NODE + "Operators.Pack_Float2", X=f"@x{b}"), part(f"d{b}", CORE + "ValueFieldDrive<float2>", Value=f"@top{b}"))
             wires.append((f"top{b}", "Y", f"un{g}", axis))
     return {"slots": slots}, wires
 
@@ -213,19 +218,30 @@ def build(w, title, seconds, url, picture, icons, name, tag, at, turn, scale=(1,
     kit.dress(plan["slots"], {"back_i": relief.PANEL, **dict.fromkeys(("live_i", "scope_i", "slide_i"), relief.SUNK), **dict.fromkeys(("loop_on_i", "knob_i"), relief.PLAIN)})
     q = next(c for s in plan["slots"] for c in s["components"] if c["id"] == "board_q")
     q["type"], q["members"] = kit.board(WIDE + .024, HIGH + .024, .016, .034, .006)
-    r = w.call("bulk_build", undoable=False, spec=plan)
-    ids = r["ids"]
-    try:
+    first, *more = pieces(plan["slots"])
+    ids = {}
+
+    def put_up(slots):
+        known = lambda v: {"$ref": ids[v[1:]]} if isinstance(v, str) and v[:1] == "@" and v[1:] in ids else {k: known(x) for k, x in v.items()} if isinstance(v, dict) else v
+        r = w.call("bulk_build", undoable=False, spec={"slots": [{**s, **({"parent": ids[s["parent"][1:]]} if s.get("parent", "")[1:] in ids else {}), "components": [{**c, "members": known(c["members"])} for c in s["components"]]} for s in slots]})
+        ids.update(r["ids"])
         if r.get("memberErrors"):
             raise RuntimeError(f"{r['memberErrors']}"[:600])
+    try:
+        for slots in (first, *more):
+            put_up(slots)
         drives = [(f"d{b}", f"drive{b}", f"bar{b}_rt", "AnchorMax") for b in range(BARS)]
         # the wires go from field to field, and those have names of their own, which have to be asked for
         want = list(dict.fromkeys([c for _, _, c, _ in [*wires, *drives]]))
         batch = lambda ops: [x["result"] for x in checked(w.call("run_batch", ops=ops))]
         got = batch([{"tool": "get_component", "args": {"id": ids[c], "includeMemberIds": True}} for c in want])
         field = {c: m["members"] for c, m in zip(want, got)}
-        homes = batch([{"tool": "get_slot", "args": {"id": ids[s], "depth": 0}} for s in [*[d[1] for d in drives], "lit", "loop_on"]])
-        proxy = lambda s: next(c["id"] for c in s["components"] if "Proxy" in c["type"])
+        proxy = lambda s: next((c["id"] for c in s["components"] if "Proxy" in c["type"]), None)
+        for _ in range(40):  # Resonite adds the proxies of the drives a moment later
+            homes = batch([{"tool": "get_slot", "args": {"id": ids[s], "depth": 0}} for s in [*[d[1] for d in drives], "lit"]])
+            if all(map(proxy, homes)):
+                break
+            time.sleep(.05)
         active = w.call("reflect_get", target=ids["loop_on"], path="ActiveSelf_Field")["value"]["$ref"]
         put = lambda c, **m: {"tool": "update_component", "args": {"id": c, "members": m}}
         batch([*(put(ids[a], **{m: {"$ref": field[b][n]["id"]}}) for a, m, b, n in wires), *(put(proxy(h), Drive={"$ref": field[c][m]["id"]}) for h, (_, _, c, m) in zip(homes, drives)), put(proxy(homes[BARS]), Drive={"$ref": active}),
@@ -233,9 +249,23 @@ def build(w, title, seconds, url, picture, icons, name, tag, at, turn, scale=(1,
         batch([{"tool": "reflect_set", "args": {"target": ids["wave_w"], "path": f"Mesh.{path}", "value": v}} for path, v in (  # a thing within a component
             ("Source.Target", {"$ref": ids["player"]}), ("Width.Value", 3.), ("Points.Value", 400), ("HistoryLength.Value", .02), ("Color.Value", {"baseColor": {"r": .35, "g": .85, "b": 1, "a": 1}, "profile": "sRGB"}))])
     except Exception:
-        w.call("destroy", id=ids["top"], undoable=False)
+        if "top" in ids:
+            w.call("destroy", id=ids["top"], undoable=False)
         raise
     return ids
+
+
+def pieces(slots, most=1500):
+    """bulk_build tells the ids of two thousand things at most, so a large plan goes in parts. What comes later may refer to what came before, not the other way round."""
+    out, n = [[]], 0
+    for s in slots:
+        size = 1 + len(s["components"])
+        if n + size > most and s["id"].startswith("group"):  # the bars: they need only what stands already
+            out.append([])
+            n = 0
+        out[-1].append(s)
+        n += size
+    return out
 
 
 def checked(r):
