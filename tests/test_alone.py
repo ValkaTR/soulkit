@@ -99,7 +99,7 @@ def talk(secret_near, private, come):
         if (who := L.whispering) and not L.alone(who): L.interrupted()
         L.pages.guard(L.alone)
     L.isk.people = types.SimpleNamespace(zones={}, zone=lambda k: None, label=lambda who: "x", names=lambda who: [], key=lambda who: "k"); L.isk.reminders = types.SimpleNamespace(wanted=lambda *a: False); L.isk.sulks = types.SimpleNamespace(active=lambda k: None); L.isk.watch = types.SimpleNamespace(drop=lambda: None, go=lambda *a: False); L.isk.joy = types.SimpleNamespace(card=lambda t: ""); L.isk.wiki = types.SimpleNamespace(card=lambda t: "", begin=lambda: None); L.isk.web = types.SimpleNamespace(begin=lambda: None); L.pieces = pieces
-    L.turn_to = lambda who: None; L.box = types.SimpleNamespace(choose=lambda t: None, tunes={}); L.music = None
+    L.isk.lab = types.SimpleNamespace(take=lambda: None); L.turn_to = lambda who: None; L.box = types.SimpleNamespace(choose=lambda t: None, tunes={}); L.music = None
     L.answer(datetime.datetime.now(), H, "где сундук?")
     if come == 9:
         w.users = [SERVER, VALKA, user("Kot", 3)]; check()

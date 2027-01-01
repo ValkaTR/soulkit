@@ -2,6 +2,8 @@
 
 ## Not yet a version: on the way to 1.1
 
+- «Стоп» on the panel and on the small button is held for three seconds; `/stop` in the console works at once.
+- Sound workshop (`soundlab.py`, `synth.py`, `soundpic.py`): the mind fills in a form of parts, NumPy makes the sound, and it plays after the answer. SSTV in Robot 36 and Martin M1; pictures for spectrograms with a logarithmic frequency axis. Switch: `"sounds"` in `"features"`. `squeak.py`: text as chirps, sixteen tones, with a checksum; whoever listens to a recording of it reads the words.
 - `power.py`: the rows about power at the end of the first page under F4: engine, Resonite, computer, and switches for the start with the computer and for automatic updates.
 - `level.py`: panels stay upright while the character is carried and follow its heading softly, reckoned with ProtoFlux by everybody's own Resonite. For a character with an account of its own a panel is a grip of its seat and cannot be taken away alone; the second sign with the name over its panel is gone.
 - `SOULKIT_FROM=<folder with the history, or a git bundle> ./update.sh` updates without internet.

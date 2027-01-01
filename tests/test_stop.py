@@ -9,7 +9,7 @@ home = pathlib.Path(tempfile.mkdtemp()); character.me.home = home; (home / "conf
 
 # --- the panel: which press counts
 E = live.Ears.__new__(live.Ears); E.records = lambda: rec[0]; rec = [None]; E.on, E.since, busy, stopped, bars, noted, speaks = False, 0, [False], [], [], [], []
-E.taken, E.halt, E.bar, E.note = lambda: busy[0], stopped.append, bars.append, lambda *a: None
+E.taken, E.halt, E.bar, E.note = lambda: busy[0], lambda who, k: stopped.append(who), bars.append, lambda *a: None
 E.both = types.SimpleNamespace(speaking=lambda who: who in speaks); E.eyes = types.SimpleNamespace(quietly=lambda do: do(), note=noted.append)
 press = lambda k, who=KOT: E.barred(None, who, k)
 E.guard(); assert not any(map(press, (*live.SENDS, live.SNAP_VOICE)))  # she is free
@@ -30,6 +30,21 @@ def pressed_(k, before, after):
     X.talk = lambda who, quiet=False: state.__setitem__(0, after); X.w = types.SimpleNamespace(set=lambda *a, **m: None); X.who = lambda r: KOT; X.note = lambda now, who, action: got.append(action)
     looks = iter([({"members": {"Value": 0}}, {"members": {"Value": k}}, {"members": {"Content": ""}})]); X.look = lambda: (next(looks), {"boops": [], "choice": []}); X.run(); return got[0]
 assert [pressed_(live.TALK, None, {live.TALK}), pressed_(live.TALK, {live.TALK}, {live.TALK}), pressed_(live.TALK, {live.TALK}, None), pressed_(live.TELL, None, {live.TELL}), pressed_(live.TALK, None, None)] == ["talk", "talk, done", "talk, done", "talk, no reply", "talk, not now"]
+
+# --- «Стоп» has to be held for three seconds, on the panel and on the small button, while she thinks and while she speaks; let go sooner, and she goes on
+def hold(k, lasts, taken=lambda: True):
+    X = live.Life.__new__(live.Life); X.quiet, X.touring, X.answering, X.aloud, X.mouth, X.asleep, X.isk, X.halted = threading.RLock(), 0, True, False, None, False, types.SimpleNamespace(halt=False), False
+    X.ids, X.mini, drawn, t0 = {"power": "power", "k100_t": "t", "k100_f_rt": "f"}, types.SimpleNamespace(held=0), [], time.time(); X.taken_up = lambda: taken() and not X.halted
+    X.w = types.SimpleNamespace(lost=False, members=lambda id: {"Value": {"value": k if time.time() - t0 < lasts else 0}}, call=lambda tool, ops: drawn.append(ops[0]["args"]["members"]["Content"]))
+    X.halts(KOT, k); first = X.stopping; X.halts(MILA, k); assert first and X.stopping is first, "one hold at a time"
+    while X.stopping: time.sleep(.01)
+    time.sleep(.05); return X, drawn
+live.bedside.HOLD, live.bedside.STEP = .4, .02
+X, drawn = hold(live.SEND, 9); assert X.halted and X.isk.halt and drawn[0].startswith("Держи: ") and drawn[-1] == "Отправить"
+X, drawn = hold(live.SEND, .1); assert not X.halted and drawn[-1] == "Держи 3 с"
+X, _ = hold(live.MINI, 9); assert X.halted and X.mini.held == 0
+X, _ = hold(live.MINI, .1); assert not X.halted
+over = time.time() + .15; X, drawn = hold(live.SEND, 9, lambda: time.time() < over); assert not X.halted and drawn[-1] == "Отправить", "she has finished by herself"
 
 # --- how it looks
 class W:

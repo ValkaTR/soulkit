@@ -116,6 +116,9 @@ There are no commands to learn. Talk as you would to somebody, in your own words
 | You say or do | What happens |
 |---|---|
 | *How much is 17% of 2350?* | Calculates exactly. Equations, integrals and days between dates, too |
+| *Make a 440 Hz sine* · *First noise, then a square wave, with an echo* · *Invent a wild sound* | The sound is made of formulas and everybody hears it. *Stop the sound* ends it |
+| *Send this picture by SSTV* · *Hide the word MOUSE in the spectrum* | An SSTV app on a phone receives the picture; what is hidden can be seen in a spectrogram |
+| *Say it in the language of the AIs* | Chirps that another character can read if you press «Послушать мир» (listen to the world) on its panel |
 | *Plot y = x^2* | The plot hangs beside you as a hologram |
 | *Show the formula for wavelength on the board* | Writes it on a glowing board |
 | *How long will my tea take to cool down?* | Formulas on one side, the curve on the other |

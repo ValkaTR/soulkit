@@ -7,13 +7,13 @@ Without Resonite (with the McpLink mod), or with --console, she lives in the ter
 She can only chat: nothing said to her is ever run as a command.
 """
 import argparse, contextlib, datetime, json, math, os, pathlib, queue, random, re, signal, subprocess, sys, threading, time, traceback, types, urllib.error, urllib.request
-import afk, album, around, avatar, bedside, blank, board, body, calculator, care, caretaker, character, chat, circle, compass, console, contact, crowd, epic, errand, eyes, facts, flash, font, forget, formula, friends, gaze, gear, grim, growth, hands, hologram, homeworld, keeper, letters, level, lids, listen, master, messenger, metrics, mind, mini, models, mouth, musicbox, names, orders, outfit, pages, places, rights, roam, service, papers, people, plate, plot, power, reminders, renew, settings, showing, slips, steps, sulk, teacher, teleport, things, together, tongue, trail, translator, turntable, wakes, wiki, junk, presence
+import afk, album, around, avatar, bedside, blank, board, body, calculator, care, caretaker, character, chat, circle, compass, console, contact, crowd, epic, errand, eyes, facts, flash, font, forget, formula, friends, gaze, gear, grim, growth, hands, hologram, homeworld, keeper, letters, level, lids, listen, master, messenger, metrics, mind, mini, models, mouth, musicbox, names, orders, outfit, pages, places, rights, roam, service, papers, people, plate, plot, power, reminders, renew, settings, showing, slips, soundlab, steps, sulk, teacher, teleport, things, together, tongue, trail, translator, turntable, wakes, wiki, junk, presence
 from trouble import trouble
 
 HERE = pathlib.Path(__file__).resolve().parent
 URL = "http://localhost:7357/mcp"
 NAME = "Soul Spirit"  # see dress()
-WORKS = {"calculate": "Считаю на калькуляторе...", "roll": "Бросаю кости...", "row": "Составляю ряд...", "remember": "Вспоминаю...", "picture_info": "Изучаю картинку...", "formula": "Пишу формулы на доске...", "plot": "Рисую график...", "ask_claude": "Зову Claude на помощь...", "wikipedia": "Ищу в Википедии...", "web_search": "Гуглю...", "watch": "Завожу секундомер...", "story": "Открываю книгу историй...", "change_size": "Меняю размер...", "pass_on": "Записываю, что передать...", "look_around": "Оглядываюсь...", "wake_skill": "Вспоминаю, что я умею...", "look_at_plate": "Смотрю на тарелку...", "inventory": "Роюсь в инвентаре...", "read_manual": "Листаю инструкцию..."}  # what the bubble says while she uses a tool: see waits()
+WORKS = {"calculate": "Считаю на калькуляторе...", "roll": "Бросаю кости...", "row": "Составляю ряд...", "remember": "Вспоминаю...", "picture_info": "Изучаю картинку...", "formula": "Пишу формулы на доске...", "plot": "Рисую график...", "ask_claude": "Зову Claude на помощь...", "wikipedia": "Ищу в Википедии...", "web_search": "Гуглю...", "watch": "Завожу секундомер...", "story": "Открываю книгу историй...", "change_size": "Меняю размер...", "pass_on": "Записываю, что передать...", "look_around": "Оглядываюсь...", "wake_skill": "Вспоминаю, что я умею...", "look_at_plate": "Смотрю на тарелку...", "inventory": "Роюсь в инвентаре...", "make_sound": "Собираю звук...", "read_manual": "Листаю инструкцию..."}  # what the bubble says while she uses a tool: see waits()
 SEND, SHOW, CAMERA, SWITCH, SLEEP, FORGET, BACK, FORTH, CLOSE, TALK, TOUCH, PLATE, CHAT, ADD, REPLY, AROUND, LANG, TELL, GAZE, SNAP_VOICE, HOLD, TIMER, FLASH, MIRROR, MINI, METRICS, RESTART, REBOOT, UPDATE, ENGINE, ENGINE_OFF, RESTART_OFF, REBOOT_OFF, ENGINE_NEW, ENGINE_BRANCH, ENGINE_AUTO = 100, 101, 4, 1, 2, 3, 5, 6, 7, 8, 9, 10, 12, 103, 104, 13, 14, 15, 16, 105, 17, 106, 107, 108, 109, 18, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39  # 20 to 26 belong to board.py
 POWER = {SLEEP: "sleep", ENGINE: "engine", ENGINE_NEW: "engine new", ENGINE_BRANCH: "engine branch", ENGINE_AUTO: "engine auto", ENGINE_OFF: "engine off", RESTART: "restart", RESTART_OFF: "off", UPDATE: "update", REBOOT: "reboot", REBOOT_OFF: "poweroff"}  # the buttons on the board of metrics.py that one has to hold, and what each asks for
 LOOKS, QUIET = 6 * 3600, 1800  # seconds between two looks for a new version of SoulKITx; so long nobody has spoken to her: a good moment to take it
@@ -203,7 +203,7 @@ class Ears(threading.Thread):
         self.gauge = lambda who, k: None  # the button «Метрики» and those on its board
         self.work = lambda now, who, k, text: False  # the buttons of the task board, see Life.work()
         self.hold = lambda: None  # holds her voice, or lets it go on
-        self.taken, self.halt, self.bar = lambda: False, lambda who: None, lambda on: None  # whether an answer is on its way; ends it; how the buttons look meanwhile
+        self.taken, self.halt, self.bar = lambda: False, lambda who, k: None, lambda on: None  # whether an answer is on its way; ends it once the button k has been held long enough; how the buttons look meanwhile
         self.records = lambda: None  # the buttons that end the present recording, or None if there is none
         self.twice = lambda who: None  # a double click on her body
         self.pats, self.pat = 0, (None, 0)  # how often her body was touched; who did it last, and when
@@ -235,14 +235,14 @@ class Ears(threading.Thread):
             self.on, self.since = on, time.time()
         self.bar(on)
 
-    def barred(self, now, who, k):
-        """Whether this press counts for nothing, because she is answering or recording. While she answers «Отправить» stops her, and «Готово» is shut too: a recording that began before goes on, and can be ended after «Стоп» or after her answer.
+    def barred(self, now, who, k, small=False):
+        """Whether this press counts for nothing, because she is answering or recording. small: it was the button of the small interface. While she answers «Отправить», held for three seconds, stops her, and «Готово» is shut too: a recording that began before goes on, and can be ended after «Стоп» or after her answer.
         While she records, only the buttons that end the recording are open."""
         for_, ends = time.time() - self.since, self.records()
         if k == SEND and self.on:
             if for_ > TWICE:
                 self.note(now, who, "stop")
-                self.halt(who)
+                self.halt(who, MINI if small else SEND)
             return True
         if k == SEND and for_ < LATE:
             return True
@@ -304,7 +304,7 @@ class Ears(threading.Thread):
                     if k in (BACK, FORTH):  # here, so that pages turn while she thinks
                         self.turn(-1 if k == BACK else 1)
                         continue
-                    text = (value(m["members"]["Content"]) or "").strip()[:2000]
+                    text, small = (value(m["members"]["Content"]) or "").strip()[:2000], False
                     who, sees = timed or self.who(users["choice"]), self.eyes and self.eyes.on
                     if k in board.BUTTONS:  # at once, too: «Стоп» above all
                         self.note(now, who, f"claude {k}")
@@ -321,7 +321,7 @@ class Ears(threading.Thread):
                     if k == MINI:  # the only button of the small interface: what it means depends on what she does
                         if self.records() is None and self.calm():
                             continue
-                        k = SEND if self.on else TALK
+                        k, small = SEND if self.on else TALK, True
                     if k == TIMER:  # at once, too, and while she answers: ten seconds are long
                         if sees and not self.resting(who):
                             self.put(now, who, "timer", self.eyes.timer(who))
@@ -336,7 +336,7 @@ class Ears(threading.Thread):
                         continue
                     voiced = k == SNAP_VOICE  # the second shutter of the camera
                     k = SHOW if voiced else k
-                    if not timed and self.barred(now, who, SNAP_VOICE if voiced else k):  # what is written on the panel stays there
+                    if not timed and self.barred(now, who, SNAP_VOICE if voiced else k, small):  # what is written on the panel stays there
                         continue
                     if k == SHOW and not timed and self.both.done(who, "camera"):  # they press it again: the recording ends, and nothing new is taken
                         continue
@@ -628,7 +628,7 @@ def build(w, real=True, ears=False, dish=False, lang=None, chatty=True, sees=Tru
         rect(f"k{v}", "Language" if v == LANG else t, panel, x0, y0, x1, y1)
         add(f"k{v}", f"k{v}_i", "FrooxEngine.UIX.Image", Tint=col(c))
         add(f"k{v}", f"k{v}_b", "FrooxEngine.UIX.Button")
-        if v == SLEEP:  # fills up while it is held
+        if v in (SLEEP, SEND):  # fills up while it is held
             rect(f"k{v}_f", "Fill", f"k{v}", 0, 0, .001, 1)
             add(f"k{v}_f", f"k{v}_fi", "FrooxEngine.UIX.Image", Tint=col("d2641c"))
         text(f"k{v}_t", f"k{v}", t, col("ffffff"), 44)
@@ -735,7 +735,7 @@ def wire(w, ids, field, shutter=None):
     node, core = "FrooxEngine.ProtoFlux.Runtimes.Execution.Nodes.", "FrooxEngine.FrooxEngine.ProtoFlux.CoreNodes."
     nodes = [{"id": "me", "type": node + "FrooxEngine.Users.LocalUser"}, {"id": "choice", "type": core + "ValueSource<int>"},
              *({"id": k, "type": core + "ReferenceSource<User>"} for k in ("booper", "chooser"))]
-    lasting = [v for v in POWER if not shutter and f"k{v}_b" in ids]
+    lasting = [v for v in (*POWER, SEND, MINI) if not shutter and ("mini_b" if v == MINI else f"k{v}_b") in ids]  # what has to be held
     links = [("choice", "Source", "IValue<int>", field("choice", "Value")),
              *((k, "Source", "SyncRef<User>", field(k, "Reference")) for k in ("booper", "chooser"))]
     joins = []
@@ -905,6 +905,7 @@ class Life:
             mine.hangs = bool(self.eyes)
             mine.befriend = (lambda name, who: self.befriends(name, who)) if self.real else None
             mine.invite = (lambda name, who: self.invites(name, who)) if self.real and self.kept() else None
+            mine.picture_of = lambda words, mine=mine: self.gallery.one(words, mine.shown_now)
             mine.easel = lambda picture, title, change: self.gallery.pin(picture, title, change, plot.size(picture))
         self.know()
         if self.body:
@@ -1171,6 +1172,8 @@ class Life:
                 return None if self.growth else ""
             case "music":
                 return musicbox.note(self.box.tunes) if self.met_box else ""
+            case "sounds":
+                return soundlab.note() if self.gallery else ""
             case "showing":  # the album is not for a mind in the cloud
                 return showing.note(self.eyes, self.plate) if self.gallery and self.isk.mind == "ollama" else ""
 
@@ -1212,7 +1215,7 @@ class Life:
                      f"Не выдумывай того, что не видно. Все снимки остаются в твоём альбоме на компьютере {character.HOST}, секретные тоже. Скажи об этом, если спросят.\n" if self.eyes else "Глаз у тебя сейчас нет, вокруг ты ничего не видишь.\n")
         if self.mouth:
             out += (character.me.get("voice_note") or "У тебя есть настоящий голос. Всё, что ты отвечаешь, люди слышат.") + "\n" + told("epic")
-        out += told("music") + told("showing")
+        out += told("music") + told("showing") + told("sounds")
         if self.ears:
             out += ("У тебя есть слух: кнопка «Говорить» на панели. Ты слышишь только того, кто её нажал, и только пока идёт запись, не дольше минуты; в остальное время ты ничего не слышишь. «Говорить без ответа» только даёт тебе услышать: ты запоминаешь и молчишь. Кнопка «Снять + голос» на камере делает снимок, и ты сразу слушаешь того, кто её нажал. "
                           + (f"Записи голоса пока остаются на компьютере {character.HOST}. Скажи об этом, если спросят.\n" if self.isk.cfg.get("keep_recordings", True) else "\n"))
@@ -1435,6 +1438,42 @@ class Life:
             return True
         self.aloud = bool(self.aloud and not self.counting and self.mouth and self.mouth.busy and not self.mouth.dead)
         return self.aloud
+
+    stopping = None  # the present hold of «Стоп»
+
+    def halts(self, who, k):
+        """«Стоп» on the panel, or the small button: nobody shuts her up with a mere touch. Meanwhile the button fills up and counts down."""
+        if not self.stopping:
+            self.stopping = object()
+            threading.Thread(target=self.held_down, args=(who, k), daemon=True).start()
+
+    def held_down(self, who, k):
+        def paint(part, words):
+            if k == MINI:
+                if self.mini:
+                    self.mini.held = part
+                return
+            self.w.call("run_batch", ops=[{"tool": "update_component", "args": {"id": self.ids[f"k{k}_t"], "members": {"Content": words}}},
+                                          {"tool": "update_component", "args": {"id": self.ids[f"k{k}_f_rt"], "members": {"AnchorMax": {"x": max(.001, min(1, part)), "y": 1}}}}])
+        begun = time.time()
+        try:
+            try:
+                while self.taken_up() and value(self.w.members(self.ids["power"])["Value"]) == k:
+                    if (gone := time.time() - begun) >= bedside.HOLD:
+                        self.halt(who)
+                        break
+                    paint((gone + bedside.STEP) / bedside.HOLD, f"Держи: {math.ceil(bedside.HOLD - gone)}")
+                    time.sleep(bedside.STEP)
+            finally:
+                self.stopping = None  # the next press counts at once
+            if self.taken_up():  # let go too soon
+                paint(0, "Держи 3 с")
+                time.sleep(1.5)
+            if not self.stopping:
+                paint(0, HALT if self.taken_up() else LABELS[SEND])
+        except Exception as e:  # the world may be gone by then
+            if not self.asleep and not self.w.lost:
+                trouble("стоп:", e, 300)
 
     def halt(self, who):
         """«Стоп», or /stop in the console: she falls silent at once, and does not think or write any further. Everybody may do it. Returns whether there was something to stop."""
@@ -3084,6 +3123,9 @@ class Life:
         placed = "" if aside or not here or text == chat.NOW or noted or not self.isk.has("places") else self.place(who, text, bool(shot))
         if asked_for and asked_for[0] in ("sound", "choose") or noted:
             wish, key = None, None
+        self.isk.lab.take()  # what an answer that broke off has left
+        if here and not shot and self.gallery and self.isk.can("sounds") and soundlab.wanted(text) and wish != "stop" and (not asked_for or asked_for[0] not in ("away", "quiet")):  # a sound to be made, not one she remembers
+            wish, key, asked_for = None, None, None
         if noted:  # «напомни включить музыку» is no wish for music
             asked_for = None
         self.isk.aside = ("" if not wish or not key else "Тебя просят остановить музыку, и шкатулка уже замолчала.\n" if wish == "stop" else
@@ -3171,6 +3213,10 @@ class Life:
                 shows.wishes.append(("sound", signs.name))
             sounds = self.gallery and self.isk.can("showing") and self.bring(who, asked_for, shows.wishes)
             wish, key = signs.wish or wish, self.box.choose(signs.name) if signs.name else key
+            if (made := self.isk.lab.take()) and self.gallery and not self.hushed and not sounds:
+                self.box.stop()
+                self.gallery.sing(made)
+                sounds = True
             if not self.hushed:
                 self.count()
             if self.gallery and (wish == "play" and key and not sounds or signs.wish == "stop"):
@@ -3947,7 +3993,7 @@ class Life:
                                  lambda who: self.dish(who), lambda who: self.turn_to(who, exactly=True), lambda who: self.chat_mode(who), self.both, self.listen_around)
         ears.twice = self.veil
         ears.gauge = self.gauge
-        ears.work, ears.taken, ears.halt, ears.bar = self.work, self.taken_up, lambda who: self.halt(who), lambda on: self.bar(on)
+        ears.work, ears.taken, ears.halt, ears.bar = self.work, self.taken_up, lambda who, k: self.halts(who, k), lambda on: self.bar(on)
         ears.records, ears.hold = self.records, self.hold
         self.events = ears.events  # what she hears comes in here too
         ears.start()
@@ -4353,7 +4399,7 @@ class Desk(Life):
         self.last, self.rested, self.later = time.time(), datetime.datetime.now(), 0
         self.quiet, self.answered = threading.RLock(), datetime.datetime.now().astimezone()
         for mine in self.minds():  # what only the world has
-            mine.live, mine.others, mine.builder, mine.apart, mine.show_picture, mine.easel, mine.gaze, mine.hangs = False, lambda: [], None, None, None, None, None, False
+            mine.live, mine.others, mine.builder, mine.apart, mine.show_picture, mine.easel, mine.picture_of, mine.gaze, mine.hangs = False, lambda: [], None, None, None, None, None, None, False
         self.know()
 
     def nowhere(self, tool, **_):

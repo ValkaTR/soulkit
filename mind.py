@@ -7,7 +7,7 @@
 In the chat: /mind ollama, /mind claude, /bye (writes a diary entry).
 """
 import argparse, contextlib, datetime, itertools, json, os, pathlib, re, sys, threading, time, types, urllib.error, urllib.request
-import models, afk, album, beliefs, board, calculator, care, chance, character, chat, chronicle, circle, claims, console, dictionary, facts, features, forget, formula, friends, gaze, growth, guards, guide, gulp, ham, healing, letters, limits, looks, manly, master, memes, mistakes, newname, owner, people, photo, places, plot, remember, reminders, roam, rows, state, stories, sulk, teacher, things, tone, wakes, watch, web, wiki, wisdom, renew, slips, steps
+import models, afk, album, beliefs, board, calculator, care, chance, character, chat, chronicle, circle, claims, console, dictionary, facts, features, forget, formula, friends, gaze, growth, guards, guide, gulp, ham, healing, letters, limits, looks, manly, master, memes, mistakes, newname, owner, people, photo, places, plot, remember, reminders, roam, rows, state, stories, sulk, teacher, things, tone, wakes, watch, web, wiki, wisdom, renew, slips, soundlab, steps
 from trouble import trouble
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -221,7 +221,7 @@ class Unmarked:
         return out
 
 
-TOOLS = {calculator.NAME: "calculator", chance.NAME: "dice", rows.NAME: "dice", remember.NAME: "remember", watch.NAME: "watch", letters.NAME: "letters", growth.NAME: "size", wiki.NAME: "wikipedia", web.NAME: "web", plot.NAME: "plots", formula.NAME: "formulas", things.NAME: "inventory", friends.NAME: "friends", guide.NAME: "manual", stories.NAME: "stories"}  # which skill a tool belongs to
+TOOLS = {calculator.NAME: "calculator", chance.NAME: "dice", rows.NAME: "dice", remember.NAME: "remember", watch.NAME: "watch", letters.NAME: "letters", growth.NAME: "size", wiki.NAME: "wikipedia", web.NAME: "web", plot.NAME: "plots", formula.NAME: "formulas", things.NAME: "inventory", friends.NAME: "friends", guide.NAME: "manual", stories.NAME: "stories", soundlab.NAME: "sounds"}  # which skill a tool belongs to
 
 
 class Soul:
@@ -270,6 +270,7 @@ class Soul:
         self.dish = None  # (a tool, what it does): once more what lies on her plate, lent by live.py for one answer
         self.inquiring = False  # whether the talk is about where a picture comes from or what its file tells
         self.plots, self.easel, self.drafting, self.curving = plot.Plots(self.home), None, "", False  # easel(picture, title, change): hangs a plot in the world, lent by live.py; drafting: what was said, if the talk is about a plot
+        self.lab, self.picture_of, self.sounding = soundlab.Lab(self.home), None, False  # picture_of(words): a picture she may show as (file, title), lent by live.py; sounding: whether the talk is about sounds she could make
         self.owing = ""  # what still belongs to her answer: "board", then "plot"
         self.school, self.boards, self.writing, self.lesson_hangs = teacher.School(self.home), formula.Boards(self.home), False, False  # writing: whether the talk is about formulas; lesson_hangs: whether what hangs in the world last is the board of a lesson
         self.show_picture, self.spoken, self.shown_now = None, "", None  # show_picture(entry, lines): hangs one from her album with these lines under it, lent by live.py; spoken: what has just been said; shown_now: the picture that came with it
@@ -334,6 +335,8 @@ class Soul:
                 self.drafting = self.spoken
             case "formulas":
                 self.writing = True
+            case "sounds":
+                self.sounding = bool(self.easel)
             case "stories":
                 self.heard = self.heard[0], "wants", self.heard[2]
         more = {"wisdom": lambda: self.wisdom.card(self.people.key(who), lambda key, name: self.people.called(key, name, who)),
@@ -537,6 +540,7 @@ class Soul:
         out = [*([calculator.tool()] if self.can("calculator") and calculator.ready() and not solving else []), *([formula.tool()] if self.writing and not solving else []), *([chance.tool(), rows.tool()] if self.can("dice") else []), *([remember.tool()] if self.can("remember") else []), *([wiki.tool()] if self.wiki.on() else []), *([web.tool()] if self.can("web") and self.web.ready() else []), *([watch.tool()] if self.live and self.can("watch") else []), *([letters.tool()] if self.live and self.can("letters") else []), *([board.tool()] if self.builder else []), *([plot.tool()] if self.drafting else []), *([facts.tool()] if self.inquiring else []), *([self.dish[0]] if self.dish else [])]
         out += [growth.tool(self.growth.now)] if self.live and self.growth and self.can("size") else []
         out += [things.tool()] if self.keeping and self.things else []
+        out += [soundlab.tool()] if self.sounding else []
         out += [guide.tool()] if self.guiding else []
         out += [friends.tool()] if self.befriend and self.friendly else []
         out += [friends.home_tool()] if self.invite and self.hosting else []
@@ -590,6 +594,8 @@ class Soul:
                     if self.owing in ("plot", "plot again") and found.startswith("Готово"):
                         self.owing = ""
                     return found
+                case soundlab.NAME:
+                    return self.lab.use(given, secret, self.picture_of)
                 case board.NAME:
                     return self.builder(given.get("task"), who, secret, given.get("keep"))
                 case wiki.NAME:
@@ -856,6 +862,7 @@ class Soul:
         self.writing = reckons or bool(self.can("formulas") and self.easel and not story and not care_ and formula.ready() and (formula.wanted(plain) or formula.WORK_OUT.search(plain) or any(formula.wanted(t["answer"]) for t in self.talk[-1:] if not t["private"])))
         self.owing = "board" if reckons else ""  # her calculator reminds her of it
         self.curving = bool(self.drafting and reckons and (formula.course(plain) or formula.course(before)))  # formulas and a plot belong together then
+        self.sounding = bool(self.can("sounds") and self.easel and not story and not care_ and not grave and (soundlab.wanted(plain) or self.lab.fresh() or any(soundlab.wanted(t["answer"]) for t in self.talk[-1:] if not t["private"])))
         pictures = self.mind == "ollama" and self.can("album")
         self.guiding = bool(self.can("manual") and not story and not care_ and not grave and self.guide.on(self.people.key(who) or who and who.name, plain, time.time()))
         self.hosting = bool(self.invite and self.can("friends") and not story and not care_ and not grave and (circle.ASKS.search(plain) or any(circle.ASKS.search(t["message"].partition("] ")[2]) and self.same(t["who"], who) for t in self.talk[-1:])))
@@ -921,6 +928,7 @@ class Soul:
             for line in self.rule(story, who, plain):
                 yield line
         doubted = self.plots.doubted(plain) if self.drafting else ""
+        card += soundlab.ASKED if self.sounding and soundlab.wanted(plain) else ""
         # in a game, an exam or a task the program judges, and her reasons would give the answer away
         judged = grave or story or self.school.solving(self.people.key(who)) or self.radio.exam.on(self.people.key(who), time.time())
         claim = 0 if judged or not self.can("claims") else claims.stage(plain, [t for t in self.talk if t["who"] is not None and self.same(t["who"], who)], sure=bool(doubted))

@@ -1,7 +1,7 @@
 """The small interface: one round button beside her instead of the panel and the bubble. You press it, speak, and hear the answer; nothing is written.
 
 A double click on her body goes from everything to this button and back. Her name above her head stays, and so does the plate, if it is out.
-Its colour and its icon say what she does. Green: press and speak. Red: she listens, and it swells with the voice; press when you are done. Amber: she thinks or speaks; press for «Стоп». Grey with a crossed microphone: she cannot hear now. Grey with dots, for a moment: she has got it, and a press does nothing yet.
+Its colour and its icon say what she does. Green: press and speak. Red: she listens, and it swells with the voice; press when you are done. Amber: she thinks or speaks; hold it for three seconds for «Стоп», it turns red and grows meanwhile. Grey with a crossed microphone: she cannot hear now. Grey with dots, for a moment: she has got it, and a press does nothing yet.
 A blue dot: there is something she has only written and not said, so open the panel. Plots, pictures and Claude's questions still appear beside her."""
 import pathlib
 import listen, plate
@@ -10,7 +10,7 @@ from trouble import trouble
 SIGNS = pathlib.Path(__file__).resolve().parent / "signs"
 ALL, SMALL, NONE = "all", "small", "none"  # NONE: only while a photo is taken
 NEXT = {ALL: SMALL, SMALL: ALL}
-BUSY, AROUND = "c07a1e", "2e6fd6"  # amber; the blue of «Послушать мир»
+BUSY, STOPS, AROUND = "c07a1e", "e0142c", "2e6fd6"  # amber; red; the blue of «Послушать мир»
 LOOKS = {"idle": (listen.IDLE, "mic"), "listens": (listen.LISTENS, "mic"), "muted": (listen.LISTENS, "mic_off"), "busy": (BUSY, "dots"), "around": (AROUND, "mic"), "deaf": (listen.DEAF, "mic_off"), "wait": (listen.DEAF, "dots")}
 CALM = 3  # seconds after a recording in which the button does nothing: whoever presses once too often must not stop her
 QUIET = "Молчу."  # what she writes after «Стоп» is nothing to be read
@@ -44,6 +44,8 @@ def build(vec, col, slot, add, painted, parent):
 
 
 class Mini:
+    held = 0  # how far «Стоп» is held down, 0 to 1
+
     def __init__(self, w, ids):
         self.w, self.ids, self.shown, self.read = w, ids, {}, None  # read: the last page of hers that was there to be read
         try:
@@ -71,6 +73,8 @@ class Mini:
             return
         colour, icon = LOOKS[state]
         size = 1 + SWELL * min(1, max(0, level)) ** .5 if state == "listens" else 1
+        if self.held and state == "busy":
+            colour, size = STOPS, 1 + SWELL * min(1, self.held)
         now = {"look": (colour, icon), "dot": state in ("idle", "deaf") and self.unread(page, voice), "size": 1 + round((size - 1) / STEP) * STEP}
         ops = []
         if now["look"] != self.shown.get("look"):

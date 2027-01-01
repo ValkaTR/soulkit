@@ -233,10 +233,11 @@ There is a Russian Шорох (`characters/shoroh_ru`) and an English one (`char
 | `hologram.py`, `holo_paint.py` | her plots and boards as holograms that unfold and draw themselves |
 | `scroll.py` | a long answer glides along with her voice, and people can scroll it |
 | `showing.py` | hangs pictures from her album beside her and plays sounds she remembers, for everybody |
+| `soundlab.py`, `synth.py`, `soundpic.py`, `squeak.py` | her sound workshop: waves, noises, SSTV, pictures in the spectrum, and the tongue of the AIs |
 | `musicbox.py` | plays her melodies in the world when asked, and lets her unwrap new ones marked `"gift"` |
 | `characters/shoroh_ru/music/happy_birthday.json` | her first melody |
 
-Private, and never in git, in the folder of each character: `profiles/`, `logs/`, `diary.md`, `state.json`, `tone.json`, `wisdom.json`, `beliefs.json`, `healing.json`, `sulks.json`, `stories.json`, `album/`, `recordings/`, `sounds/`, `dictionary.json`, `memes.json`, `places.json`, `talk.jsonl` (the talk since she last slept), `rights.json`, `guests.json`, `clicks.jsonl`, `forgotten.jsonl`. **There is no other copy of them**: to keep them safe, copy the folder `characters/` to another disk while she sleeps. It is not encrypted.
+Private, and never in git, in the folder of each character: `profiles/`, `logs/`, `diary.md`, `state.json`, `tone.json`, `wisdom.json`, `beliefs.json`, `healing.json`, `sulks.json`, `stories.json`, `album/`, `recordings/`, `sounds/`, `noises/`, `dictionary.json`, `memes.json`, `places.json`, `talk.jsonl` (the talk since she last slept), `rights.json`, `guests.json`, `clicks.jsonl`, `forgotten.jsonl`. **There is no other copy of them**: to keep them safe, copy the folder `characters/` to another disk while she sleeps. It is not encrypted.
 
 When she wakes up, those that are missing are made, so you can open them before anything has happened. Each list in them starts with one empty example that shows all fields. She passes over it, and it goes when she first writes there. To add something by hand, do it while she sleeps. `profiles/` gets a file for each person she meets.
 
@@ -253,6 +254,7 @@ When she wakes up, those that are missing are made, so you can open them before 
     python tests/test_red.py                # no model needed
     python tests/test_claims.py             # no model needed
     python tests/test_formula.py            # no model needed
+    python tests/test_soundlab.py           # no model needed, but ffmpeg
     python tests/test_plot.py               # no model needed, but gnuplot, bwrap and SciPy
     python tests/test_calculator.py         # no model needed, but SymPy
     python tests/test_powers.py             # no model needed
@@ -318,7 +320,7 @@ When she wakes up, those that are missing are made, so you can open them before 
 - While she thinks or speaks, a boop makes its sound and is counted, but she does not reply to it.
 - Touch or click any part of her body, and she turns to you, even while she is busy. Otherwise she turns only to those who stand outside the sector in front of her (120 degrees, `"still_angle"` in `config.json`), so that her panel does not swing away from your hand. Only the nose counts as a boop.
 - A double click on her body switches between two interfaces, for everybody: everything, or one small round button. Her name above her head stays, and so does the plate, if it is out. (On the nose it only boops.)
-- The small button is for talking without reading. Green: press and speak. Red: she listens, and it swells with your voice; press when you are done, or just fall silent. Amber: she thinks or speaks; press for «Стоп». Grey with dots, for about three seconds after a recording: she has got it, and a press does nothing yet. Grey with a crossed microphone: she cannot hear now. A blue dot: there is something she has only written, like a hint, the dice of a game or an answer without a voice, so go back to the panel. Plots, hung pictures, the plate and Claude's questions stay. See `mini.py`.
+- The small button is for talking without reading. Green: press and speak. Red: she listens, and it swells with your voice; press when you are done, or just fall silent. Amber: she thinks or speaks; hold it for three seconds for «Стоп». Grey with dots, for about three seconds after a recording: she has got it, and a press does nothing yet. Grey with a crossed microphone: she cannot hear now. A blue dot: there is something she has only written, like a hint, the dice of a game or an answer without a voice, so go back to the panel. Plots, hung pictures, the plate and Claude's questions stay. See `mini.py`.
 - «Сменить ум» and «Забудь это» are off the panel for now: `EXTRA` in `live.py` brings them back.
 
 ## Speaking to her
@@ -367,6 +369,15 @@ When she wakes up, those that are missing are made, so you can open them before 
 - Curves with another quantity get a field of their own below, not a second axis on the right. `limit` curves and `table(t, t0,y0, ...)` make tolerance envelopes.
 - Every plot stays in `characters/<id>/plots/`: `.png`, the script `.gp`, the points `.dat` and her form `.json`. `gnuplot <name>.gp` draws it again, so you can finish one by hand. Nothing is deleted by itself.
 - Needs gnuplot and bubblewrap on the PC and NumPy and SciPy (`requirements.txt`); without them she is not told of plots.
+
+## Her sound workshop
+
+- «Сделай синус 440 Гц», «сначала белый шум, потом меандр, потом синус», «придумай дикий звук», "make a wild sound". Her mind fills in a form (`soundlab.py`), a list of parts, one after another or on top of each other; `synth.py` makes them with NumPy: sine, square, triangle, saw, glides, white, pink and brown noise, bell, siren, laser, Geiger clicks, melodies, Morse, telephone keys. It plays once she has finished speaking; «хватит» ends it. At most three minutes.
+- Every wave is made equally loud for the ear, and the whole stays below a limit, so a square wave does not hurt. Above 12 kHz it is much quieter still.
+- «Отправь снимок с котом по SSTV»: Robot 36 (37 s) or Martin M1 (nearly two minutes), for any SSTV receiver. Only pictures she may show to everybody.
+- «Спрячь мышь в спектре», «напиши МЫШЬ в спектре»: to be seen in a spectrogram with a logarithmic frequency axis and 25 columns a second. If it is dark there, make the program brighter or the sound louder.
+- «Скажи это на языке ИИ»: chirps between 2 and 5 kHz that carry text (`squeak.py`). Another character reads them when somebody presses «Послушать мир» there, or puts a recording on its plate; `python squeak.py FILE` does it by hand. It is no secret code.
+- What she has made stays in `characters/<id>/noises/`, the newest two hundred. In a secret talk she makes no sounds, for everybody would hear them.
 
 ## Her other tools
 
@@ -439,7 +450,7 @@ Anybody can ask Шорох to have something built or changed in the world: «п
 
 - While she records (a voice, or «Послушать мир») only the button that ends the recording works. All others on the panel are dark, for everybody. Text can still be typed.
 - From her first thought to her last spoken word all buttons that send her something are dark and do nothing: «Говорить», «Отправить без ответа», «Ответь сейчас», the camera's, «Послушать мир». Text typed meanwhile stays in the field. Whoever was already speaking goes on being recorded, but «Готово» is shut as well: press «Стоп» first, or wait until she has ended. A recording that ends by itself meanwhile (silence, or its minute is over) is not lost: she hears it after her answer.
-- «Отправить» is a red «Стоп» for that time. Anybody may press it. She falls silent at once, her words so far stay in the bubble with «…», and she remembers that she was cut off.
+- «Отправить» is a red «Стоп» for that time. Anybody may hold it for three seconds, so a mere touch does not shut her up; the button fills up and counts down. Then she falls silent at once, her words so far stay in the bubble with «…», and she remembers that she was cut off.
 - «Пауза» at the bottom of her answer holds her voice in the middle of a word, «Продолжить» lets it go on from there. It is there while she speaks. «Стоп» works in a pause too; after ten minutes she drops the rest.
 - When she is silent the same button says «Повторить»: she reads the page that is shown once more, so older answers can be repeated as well. An answer that touches a secret is repeated only while its person is alone with her.
 - When she starts she appears 1.7 m in front of the host, or to the left if a wall or a mirror is in the way.

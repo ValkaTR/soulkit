@@ -201,7 +201,7 @@ class Gallery:
         """Take down what may no longer be seen, and forget what people have closed."""
         with self.lock:
             home, may = self.isk().home, {e["file"] for e in self.pictures()} | {e["file"] for e in self.sounds().entries() if e.get("secret") is False}
-            for p in [*self.pieces, *([self.sound] if self.sound else [])]:
+            for p in [*self.pieces, *([self.sound] if self.sound and not self.sound.get("made") else [])]:
                 if p["home"] == home and p["file"] not in may:
                     self.drop(p)
 
@@ -499,6 +499,24 @@ class Gallery:
         self.hush()
         threading.Thread(target=self._play, args=(self.sounds().folder / pathlib.Path(e["file"]).name, e, self.isk().home, self.turn), daemon=True).start()
 
+    def sing(self, made):
+        """A sound she has made herself, see soundlab.py."""
+        self.hush()
+        e = {"file": made["file"].name, "title": made["title"], "measured": {"seconds": made["seconds"]}, "made": True}
+        threading.Thread(target=self._play, args=(made["file"], e, self.isk().home, self.turn), daemon=True).start()
+
+    def one(self, words, shot=None):
+        """The picture these words name, if everybody may see it, as (file, title) for a sound made of it; without words the one that is being shown, hangs there, or came last."""
+        isk, may = self.isk(), self.pictures()
+        named = re.search(r"№\s*(\d+)|^\W*(\d+)\W*$", words)
+        found = [e for e in may if e["n"] == int(named[1] or named[2])] if named else fit(words, may)
+        if found is None:
+            if shot and shot.get("file") and not shot.get("private") and not ("given" in shot and (facts.barred(shot) or facts.adult(shot))):
+                return pathlib.Path(shot["file"]), plain(shot.get("given")) or "то, что мне дали"
+            hang = [p["file"] for p in self.pieces if p["home"] == isk.home]
+            found = [e for e in may if hang and e["file"] == hang[-1]] or may[-1:]
+        return (isk.album.folder / found[0]["file"], (plain(found[0].get("title")) or found[0]["at"]) if isk.mind == "ollama" else "из альбома") if found else None
+
     def imported(self, file):
         if file not in self.urls:
             if file.suffix.lower() in GOOD:
@@ -524,7 +542,7 @@ class Gallery:
                     part_("out", "AudioOutput", Source="@player", Volume=.5, MinDistance=1.0, MaxDistance=25.0, DistanceSpace="Global", DopplerLevel=0.0)],
                     lambda slot, part, col: [slot("shell", "Shell", (0, 0, -.02), part("ball", "IcoSphereMesh", Radius=1.0, Subdivisions=3), part("glow", "PBS_Metallic", AlbedoColor=col(1, .54, .16), EmissiveColor=col(1, .54, .16, .9), Smoothness=.6),
                                                   part("shell_r", "MeshRenderer", Mesh="@ball"), scale=(.035, .035, .02))], [("shell_r", "glow")])
-                piece = self.sound = {"id": ids["top"], "file": e["file"], "title": title, "home": home}
+                piece = self.sound = {"id": ids["top"], "file": e["file"], "title": title, "home": home, "made": bool(e.get("made"))}
             for _ in range(200):
                 if self.w.call("reflect_get", target=ids["clip"], path="IsAssetAvailable")["value"]:
                     break
