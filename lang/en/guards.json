@@ -1,5 +1,5 @@
 {
-"^\\W*(?:да|нет|ага|угу|привет|пока|спасибо|yes|no|yeah|nope|hi|hello|bye|thanks|thank you)\\W*$": "^\\W*(?:yes|no|yeah|nope|hi|hello|bye|thanks|thank you)\\W*$",
+"^\\W*(?:да|нет|ага|угу|привет|пока|спасибо|(?:мяу|мяв|мям|мур+|мр+|пи+к?|пии+|чирик|гав|ня|фыр|р+)(?:\\W+(?:мяу|мур+|пи+к?|чирик|гав|ня|фыр))*|yes|no|yeah|nope|hi|hello|bye|thanks|thank you|me+ow|mew|pur+|squeak|chirp|woof|nya+|gr+)\\W*$": "^\\W*(?:yes|no|yeah|nope|hi|hello|bye|thanks|thank you|me+ow|mew|pur+|squeak|chirp|woof|nya+|gr+)\\W*$",
 "сколько будет|посчита|сосчита|вычисл|умнож|раздел|процент|how much is|calculate|\\btimes\\b|divided|percent|\\d\\s*[-+*/×÷^x]\\s*\\d": "how much is|calculate|work out|\\btimes\\b|divided|multiply|percent|\\d\\s*[-+*/×÷^x]\\s*\\d",
 "жреби|монет|кубик|наугад|случайн|выбери за|брос|\\bcoin|\\bdice\\b|\\brandom|\\broll\\b|\\bpick\\b|\\bdraw\\b": "\\bcoin|\\bdice\\b|\\brandom|\\broll\\b|\\bpick\\b|\\bdraw\\b|choose for",
 "помни|вспомн|запомн|забыл|раньше|вчера|недавно|тогда|говорил|рассказывал|в прошл|дневник|remember|forg[eo]t|yesterday|earlier|\\bbefore\\b|\\blast\\b|told you|\\bsaid\\b|diary": "remember|forg[eo]t|yesterday|earlier|\\bbefore\\b|\\blast\\b|told you|\\bsaid\\b|diary",
