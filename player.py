@@ -8,6 +8,8 @@ import math, pathlib, struct, subprocess, zlib
 
 import numpy as np
 
+import relief
+
 UIX, CORE, NODE = "FrooxEngine.UIX.", "FrooxEngine.FrooxEngine.ProtoFlux.CoreNodes.", "FrooxEngine.ProtoFlux.Runtimes.Execution.Nodes."
 SIGNS = pathlib.Path(__file__).resolve().parent / "signs"
 ICONS = "play", "pause", "stop", "loop", "volume"
@@ -207,6 +209,10 @@ def parts(title, seconds, url, picture, icons, name, tag, at, turn, scale):
 def build(w, title, seconds, url, picture, icons, name, tag, at, turn, scale=(1, 1, 1)):
     """Puts it into the world. Returns the ids of its parts."""
     plan, wires = parts(title, seconds, url, picture, icons, name, tag, at, turn, scale)
+    kit = relief.Kit(w)
+    kit.dress(plan["slots"], {"back_i": relief.PANEL, **dict.fromkeys(("live_i", "scope_i", "slide_i"), relief.SUNK), **dict.fromkeys(("loop_on_i", "knob_i"), relief.PLAIN)})
+    q = next(c for s in plan["slots"] for c in s["components"] if c["id"] == "board_q")
+    q["type"], q["members"] = kit.board(WIDE + .024, HIGH + .024, .016, .042, .006)
     r = w.call("bulk_build", undoable=False, spec=plan)
     ids = r["ids"]
     try:

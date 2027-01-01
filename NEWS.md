@@ -2,6 +2,7 @@
 
 In short, for whoever has just updated and wonders why. The character reads this too: ask "what's new?". The newest stands first; details are in [CHANGELOG.md](CHANGELOG.md).
 
+- Buttons stand out, panels have round corners, and the window with the text lies a little deeper.
 - A little notebook: "write down: buy cheese", "what's in my notebook?", "cross the cheese off". Everybody has a page of their own, and it is a plain text file.
 - "Restart" beside "Pause": the character reads the answer out from the beginning again.
 - The panels no longer hang over the character's head in somebody else's world.

@@ -223,7 +223,7 @@ def build(slot, canvas, backing, text, col, rect, add, own, buttons):
             rect(f"k{v}", f"{title}: {words}", bg, .26 + k * w, (y1 - 94) / high, .26 + (k + 1) * w - .02, y1 / high)
             add(f"k{v}", f"k{v}_i", "FrooxEngine.UIX.Image", Tint=col("3a4690"))
             add(f"k{v}", f"k{v}_b", "FrooxEngine.UIX.Button")
-            rect(f"k{v}_f", "Fill", f"k{v}", 0, 0, .001, 1)
+            rect(f"k{v}_f", "Fill", f"k{v}", 0, 0, 0, 1)
             add(f"k{v}_f", f"k{v}_fi", "FrooxEngine.UIX.Image", Tint=col("d2641c"))
             text(f"k{v}_t", f"k{v}", words, col("ffffff"), 38)
 

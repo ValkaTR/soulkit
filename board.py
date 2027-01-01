@@ -4,7 +4,7 @@ The board is there while there is something to show. A small light flies to the 
 Also here: what Soul knows about Claude, and the tool by which she passes a wish on."""
 import re, threading, time
 
-import character
+import character, relief
 from trouble import trouble
 
 YES, NO, EDIT, STOP, UNDO, KEEP, SAVE = 20, 21, 22, 23, 24, 25, 26
@@ -189,6 +189,7 @@ class Board:
             rect(f"k{k}", "bg", x0, .025, x1, .145, tint, True, LABELS[k])
             slots[-1]["active"] = False
             text(f"k{k}_t", f"k{k}", 42, "ffffff", "Center", "Middle", LABELS[k])
+        relief.Kit(self.w).dress(slots, {"bg_i": relief.PANEL, "body_i": relief.SUNK})
         r = self.w.call("bulk_build", undoable=False, parentId=side, spec={"slots": slots})
         if r.get("memberErrors"):
             raise RuntimeError(f"board: {r['memberErrors']}")

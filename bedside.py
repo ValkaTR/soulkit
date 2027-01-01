@@ -176,7 +176,7 @@ def press(w, ids, k, label, done, rest=6, words=HELD):
 
     def paint(part, text):
         w.call("run_batch", ops=[{"tool": "update_component", "args": {"id": ids[f"k{k}_t"], "members": {"Content": text}}},
-                                 {"tool": "update_component", "args": {"id": ids[f"k{k}_f_rt"], "members": {"AnchorMax": {"x": max(.001, min(1, part)), "y": 1}}}}])
+                                 {"tool": "update_component", "args": {"id": ids[f"k{k}_f_rt"], "members": {"AnchorMax": {"x": max(0, min(1, part)), "y": 1}}}}])
     begun = time.time()
     while value(w.members(ids["power"])["Value"]) == int(k):
         if (gone := time.time() - begun) >= HOLD:

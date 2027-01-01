@@ -234,6 +234,7 @@ There is a Russian Шорох (`characters/shoroh_ru`) and an English one (`char
 | `hologram.py`, `holo_paint.py` | her plots and boards as holograms that unfold and draw themselves |
 | `scroll.py` | a long answer glides along with her voice, and people can scroll it |
 | `showing.py` | hangs pictures from her album beside her and plays sounds she remembers, for everybody |
+| `relief.py` | raised buttons, sunken windows and round corners for all panels; draws its three pictures itself |
 | `player.py` | the player for a sound: buttons, the bars of a spectrum, an oscilloscope, and the whole sound as a picture |
 | `soundlab.py`, `synth.py`, `soundpic.py`, `squeak.py` | her sound workshop: waves, noises, SSTV, pictures in the spectrum, and the tongue of the AIs |
 | `musicbox.py` | plays her melodies in the world when asked, and lets her unwrap new ones marked `"gift"` |
@@ -258,6 +259,7 @@ When she wakes up, those that are missing are made, so you can open them before 
     python tests/test_claims.py             # no model needed
     python tests/test_formula.py            # no model needed
     python tests/test_soundlab.py           # no model needed, but ffmpeg
+    python tests/test_relief.py             # no model needed
     python tests/test_player.py             # the same
     python tests/test_plot.py               # no model needed, but gnuplot, bwrap and SciPy
     python tests/test_calculator.py         # no model needed, but SymPy

@@ -7,7 +7,7 @@ Without Resonite (with the McpLink mod), or with --console, she lives in the ter
 She can only chat: nothing said to her is ever run as a command.
 """
 import argparse, contextlib, datetime, json, math, os, pathlib, queue, random, re, signal, subprocess, sys, threading, time, traceback, types, urllib.error, urllib.request
-import afk, notebook, album, around, avatar, bedside, blank, board, body, calculator, care, caretaker, character, chat, circle, compass, console, contact, crowd, epic, errand, eyes, facts, flash, font, forget, formula, friends, gaze, gear, grim, growth, hands, hologram, homeworld, keeper, letters, level, lids, listen, master, messenger, metrics, mind, mini, models, mouth, musicbox, names, orders, outfit, pages, places, rights, roam, service, papers, people, plate, plot, power, reminders, renew, settings, showing, slips, soundlab, steps, sulk, teacher, teleport, things, together, tongue, trail, translator, turntable, wakes, wiki, junk, presence
+import afk, notebook, album, around, avatar, bedside, blank, board, body, calculator, care, caretaker, character, chat, circle, compass, console, contact, crowd, epic, errand, eyes, facts, flash, font, forget, formula, friends, gaze, gear, grim, growth, hands, hologram, homeworld, keeper, letters, level, lids, listen, master, messenger, metrics, mind, mini, models, mouth, musicbox, names, orders, outfit, pages, places, rights, roam, service, papers, people, plate, plot, power, relief, reminders, renew, settings, showing, slips, soundlab, steps, sulk, teacher, teleport, things, together, tongue, trail, translator, turntable, wakes, wiki, junk, presence
 from trouble import trouble
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -450,7 +450,7 @@ def build(w, real=True, ears=False, dish=False, lang=None, chatty=True, sees=Tru
         if not at:
             at, to = beside(w, me, False)
 
-    slots = []
+    slots, kit = [], relief.Kit(w)
     vec = lambda a: dict(zip("xyzw", a))
     col = lambda h, g=1.0, a=1.0: {"baseColor": {**{c: int(h[i:i + 2], 16) / 255 * g for c, i in (("r", 0), ("g", 2), ("b", 4))}, "a": a}, "profile": "sRGB"}
 
@@ -551,7 +551,8 @@ def build(w, real=True, ears=False, dish=False, lang=None, chatty=True, sees=Tru
     def backing(sid, width, height):
         """A canvas has no back: 3 cm of board behind it, in the units of the canvas."""
         b = sid + "_board"
-        add(slot(b, "Board", sid, (0, 0, 24)), b + "_mesh", "BoxMesh", Size=vec((width + 30, height + 30, 44)))
+        kind, size = kit.board(width + 30, height + 30, 44)
+        add(slot(b, "Board", sid, (0, 0, 24)), b + "_mesh", kind, **size)
         add(b, b + "_m", "PBS_Metallic", AlbedoColor=col("1a2150"), EmissiveColor=col("1a2150", .15), Smoothness=.5)
         add(b, b + "_r", "MeshRenderer", Mesh=f"@{b}_mesh")
         painted.append((b + "_r", b + "_m"))
@@ -634,7 +635,7 @@ def build(w, real=True, ears=False, dish=False, lang=None, chatty=True, sees=Tru
         add(f"k{v}", f"k{v}_i", "FrooxEngine.UIX.Image", Tint=col(c))
         add(f"k{v}", f"k{v}_b", "FrooxEngine.UIX.Button")
         if v in (SLEEP, SEND):  # fills up while it is held
-            rect(f"k{v}_f", "Fill", f"k{v}", 0, 0, .001, 1)
+            rect(f"k{v}_f", "Fill", f"k{v}", 0, 0, 0, 1)
             add(f"k{v}_f", f"k{v}_fi", "FrooxEngine.UIX.Image", Tint=col("d2641c"))
         text(f"k{v}_t", f"k{v}", t, col("ffffff"), 44)
         if v in PANEL:  # lies over the button while it is shut; so whoever paints it need not know
@@ -649,6 +650,8 @@ def build(w, real=True, ears=False, dish=False, lang=None, chatty=True, sees=Tru
     if own:
         slot("little", "Front small", base, scale=slots[[s["id"] for s in slots].index("side")]["scale"].values(), turn=180)
         mini.build(vec, col, slot, add, painted, "little")
+    names = [c["id"] for s in slots for c in s["components"]]
+    kit.dress(slots, {**{i: relief.PLAIN for i in names if i.endswith(("_fi", "_vi"))}, **{f"{i}_im": relief.PANEL for i in ("bub", "pan", "metrics_c", "sign_c")}, "words_i": relief.SUNK, "f_im": relief.SUNK})
     r = w.call("bulk_build", spec={"slots": slots}, undoable=False)
     ids = r["ids"]
     if r.get("memberErrors"):
@@ -1464,7 +1467,7 @@ class Life:
                     self.mini.held = part
                 return
             self.w.call("run_batch", ops=[{"tool": "update_component", "args": {"id": self.ids[f"k{k}_t"], "members": {"Content": words}}},
-                                          {"tool": "update_component", "args": {"id": self.ids[f"k{k}_f_rt"], "members": {"AnchorMax": {"x": max(.001, min(1, part)), "y": 1}}}}])
+                                          {"tool": "update_component", "args": {"id": self.ids[f"k{k}_f_rt"], "members": {"AnchorMax": {"x": max(0, min(1, part)), "y": 1}}}}])
         begun = time.time()
         try:
             try:
