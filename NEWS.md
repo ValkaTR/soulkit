@@ -2,6 +2,7 @@
 
 In short, for whoever has just updated and wonders why. The character reads this too: ask "what's new?". The newest stands first; details are in [CHANGELOG.md](CHANGELOG.md).
 
+- You decide how often the character puts a face or says a catchword: "use smileys less often", "use catchwords more often", `/smileys never`, or F4. Otherwise it decides for itself, as before.
 - Faces and catchwords can be added in the menu: in F4 open their list, Insert adds, Delete (twice) takes away, Ctrl+Z brings back.
 - Everything can be set in four ways, and it is the same everywhere: in the chat ("setting chatter 15"), aloud, in the console (`/setting chatter 15`) and in F4. The commands of the console work everywhere, too: `/sleep` in the chat, "command sleep" aloud, and a page in F4. In the world they obey the host only, and ask before they switch anything off. All of them: `/commands`.
 - Characters learn from people only. What they say to each other goes into no diary, no card and no wisdom, or they would chew over the same things for ever. The words of people who step into their talk are remembered.

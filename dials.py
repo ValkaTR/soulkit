@@ -9,7 +9,7 @@ Skills, paw, gender, status, rights, name and models have words of their own. Wh
 A new setting() in live.py needs a line here: tests/test_dials.py looks for it."""
 import json, os, pathlib, re
 
-import amounts, catchwords, character, font, herald, hologram, presence, rights, smiley
+import amounts, catchwords, character, font, herald, hologram, often, presence, rights, smiley
 
 SWITCH = "/настройка", "/настройки", "/setting", "/settings"
 MINUTES, PERCENT, CLOCK, CHOICE = "min", "%", "clock", "choice"
@@ -31,6 +31,8 @@ ALL = {d.key: d for d in (
     Dial("chatter_minutes", "Болтовня", "Chatter", r"болтовн\w+|болтливост\w+|chatter", MINUTES, 0, 240, 8, "как часто заговаривает сама, если тихо и статус «Общительный»", "how often it starts talking by itself", says=r"(?:болтай|заговаривай)(?: сам\w?)?|start talking"),
     Dial("glance_minutes", "Взгляды", "Glances", r"взгляд\w*|осмотр\w*|glances?", MINUTES, 1, 240, 10, "как часто сама осматривается и прислушивается", "how often it looks around by itself", off=False),
     Dial("whisper_minutes", "Шёпот", "Whispers", r"ш[её]пот\w*|телепати\w+|whispers?|whispering|telepathy", MINUTES, 0, 240, 25, "как часто сама шепчется с другим искином", "how often it whispers with another AI by itself", says=r"шепчитесь(?: сами)?|whisper"),
+    Dial(often.FACES, "Смайлы", "Faces", r"(?:частот\w+ )?смайл\w*|(?:how often )?(?:faces|smileys?)", CHOICE, usual=often.OWN, hint="как часто ставит смайл; сами смайлы: «Любимые смайлы»", hint_en="how often it puts a face", choices=often.CHOICES),
+    Dial(often.WORDS, "Частота словечек", "Catchwords", r"(?:частот\w+ )?словеч\w+|(?:how often )?catch ?words?", CHOICE, usual=often.OWN, hint="как часто говорит коронную фразу; сами фразы: «Словечки»", hint_en="how often it says a catchword", choices=often.CHOICES),
     Dial("whim_chance", "Причуды", "Whims", r"причуд\w*|прихот\w+|whims?", PERCENT, 0, 100, .3, "как часто вместо слов чирикает или играет звук", "how often it chirps or plays a sound instead of words", step=10),
     Dial("joy_chance", "Радость числам", "Joy of numbers", r"радост\w+ числ\w+|числ\w+|joy of numbers|numbers", PERCENT, 0, 100, .4, "как часто рассказывает забавное о числах", "how often it tells funny things about numbers", step=10),
     Dial("sulk_chance", "Обидчивость", "Sulkiness", r"обидчивост\w+|sulkiness", PERCENT, 0, 100, .5, "как часто понарошку дуется на пустые просьбы", "how often it sulks in play", step=10),
@@ -74,7 +76,7 @@ def get(home, key):
         x = character.settings(home).get(key, d.usual)
     except (OSError, ValueError):
         return d.usual
-    good = isinstance(x, str) if d.unit == CLOCK else isinstance(x, (int, float)) and not isinstance(x, bool)
+    good = x in d.choices if d.unit == CHOICE else isinstance(x, str) if d.unit == CLOCK else isinstance(x, (int, float)) and not isinstance(x, bool)
     return x if good else d.usual
 
 
@@ -122,11 +124,13 @@ def shown(key, x, lang="ru"):
     return f"{x} {s['units'].get(d.unit, d.unit)}".strip() if d.unit not in ("°", PERCENT) else f"{x}{d.unit}"
 
 
-def parse(key, words):
-    """The value these words mean, or ValueError."""
+def parse(key, words, now=None):
+    """The value these words mean, or ValueError. now: how it stands, for «чаще» and «реже»."""
     d, t = ALL[key], re.sub(r"^(?:(?:на|в|до|раз в|кажды[ей]|=|:|to|at|every)\s+)+", "", amounts.digits(words.strip().casefold()).replace("ё", "е")).strip(" .!")
     if re.fullmatch(r"(?:по умолчанию|обычн\w+|как (?:раньше|было)|сброс\w*|default|usual|reset)", t):
         return d.usual
+    if key in (often.FACES, often.WORDS) and (m := re.fullmatch(f"({often.MORE})|{often.LESS}", t)):
+        return often.step(now or d.usual, bool(m[1]))
     if d.unit == CHOICE:
         for value, (_, _, pattern) in d.choices.items():
             if re.fullmatch(pattern.replace("ё", "е"), t, re.I) or t in (d.choices[value][0].replace("ё", "е"), str(d.choices[value][1]).casefold()):
@@ -182,6 +186,10 @@ LIST = re.compile(r"(?:(?:какие|покажи|перечисли|what|which|
 PHRASES = ((catchwords, r"(?:словеч\w+|коронн\w+ фраз\w+|catch ?(?:word|phrase)s?)"), (smiley, r"(?:смайл\w*|smileys?)"))
 
 
+HOW = rf"(?:{often.MORE}|{often.LESS}|часто|редко|иногда|всегда|often|rarely|sometimes|always|never|никогда)"
+OFTEN = re.compile(rf"(?:(?P<a>{HOW}) |(?P<no>не |больше не |don't ))?(?:ставь|ставить|используй|пиши|говори|вставляй|use|put|say)(?: (?:мне|свои|your|the))* (?P<what>(?:корон\w+ )?(?:смайл\w*|словеч\w+|faces|smileys|catch ?words))(?(a)|(?(no)| (?P<b>{HOW})))")
+
+
 def bare(text, names=()):
     """The words without tags, her name and politeness; the marks within stay, for 4:30 and 1.5."""
     t = re.sub(r"<[^>]*>", "", str(text or "")).strip()
@@ -210,6 +218,10 @@ def asked(text, names=()):
     if LIST.fullmatch(t.rstrip("?.! ")):
         return "list",
     question, t = t.endswith("?"), t.rstrip("?.! ")
+    if not question and (m := OFTEN.fullmatch(t)):
+        how = m["a"] or m["b"] or "никогда"
+        k = often.FACES if re.search(r"смайл|face|smiley", m["what"]) else often.WORDS
+        return "dial", k, how, ALL[k].title
     for d in ALL.values():
         if d.says and not question and (m := re.fullmatch(rf"(?:{d.says})\s+((?:{TO}).+)", t)) and re.match(r"(?:на|в|раз|кажд|at|every|никогда|never)", m[1]):
             return ("dial", d.key, m[1], d.title) if value(d.key, m[1]) else None
@@ -251,7 +263,7 @@ def do(home, one, lang="ru", console=False, put=put):
     if d.typed and not console:
         return s["typed"].format(**x)
     try:
-        new = parse(key, words)
+        new = parse(key, words, get(home, key))
     except ValueError:
         return s["bad"].format(**x, need=need(key, lang))
     was = get(home, key)

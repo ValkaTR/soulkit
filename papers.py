@@ -800,7 +800,7 @@ class Desk:
             return self.run(text.strip()) if text.strip().startswith("/") else setattr(self, "said", "ничего не сделано")
         if self.dials():
             try:
-                new = dials.parse(r.path[0], text)
+                new = dials.parse(r.path[0], text, r.value)
             except ValueError:
                 self.said = f"здесь нужно {dials.need(r.path[0])}"
                 return self.line.put(text)

@@ -7,7 +7,7 @@ Without Resonite (with the McpLink mod), or with --console, she lives in the ter
 She can only chat: nothing said to her is ever run as a command.
 """
 import argparse, contextlib, datetime, json, math, os, pathlib, queue, random, re, signal, subprocess, sys, threading, time, traceback, types, urllib.error, urllib.request
-import catchwords, commands, dials, duet, herald, smiley, beatmaker, afk, hues, notebook, paint, typeface, album, around, avatar, bedside, blank, board, body, calculator, care, caretaker, character, chat, circle, compass, console, contact, crowd, epic, errand, eyes, facts, flash, font, forget, formula, friends, gaze, gear, grim, gravity, growth, hands, hologram, homeworld, keeper, letters, level, lids, listen, master, messenger, metrics, mind, mini, models, mouth, musicbox, names, orders, outfit, pages, panels, places, rights, roam, curious, service, papers, people, physics, pistol, pitch, plate, player, plot, power, relief, reminders, renew, settings, showing, smoke, slips, solitude, soundlab, steps, spinner, squeak, sulk, teacher, telepathy, teleport, things, together, tongue, trail, translator, turntable, wakes, wiki, junk, presence
+import catchwords, commands, dials, often, duet, herald, smiley, beatmaker, afk, hues, notebook, paint, typeface, album, around, avatar, bedside, blank, board, body, calculator, care, caretaker, character, chat, circle, compass, console, contact, crowd, epic, errand, eyes, facts, flash, font, forget, formula, friends, gaze, gear, grim, gravity, growth, hands, hologram, homeworld, keeper, letters, level, lids, listen, master, messenger, metrics, mind, mini, models, mouth, musicbox, names, orders, outfit, pages, panels, places, rights, roam, curious, service, papers, people, physics, pistol, pitch, plate, player, plot, power, relief, reminders, renew, settings, showing, smoke, slips, solitude, soundlab, steps, spinner, squeak, sulk, teacher, telepathy, teleport, things, together, tongue, trail, translator, turntable, wakes, wiki, junk, presence
 from trouble import trouble
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -5436,6 +5436,8 @@ class House:
         first, _, rest = words.strip().partition(" ")
         if first.casefold() in commands.ALL[0].names:
             return print("команды:\n" + commands.listed(self.real), flush=True)
+        if first.casefold() in (*catchwords.SWITCH, *smiley.SWITCH) and often.typed(rest):  # «/смайлы чаще»
+            first, rest = dials.SWITCH[0], f"{dials.ALL[often.WORDS if first.casefold() in catchwords.SWITCH else often.FACES].title} {rest}"
         if first.casefold() in dials.SWITCH:
             home = self.selves["ru"].home
             if not rest.strip():

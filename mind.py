@@ -7,7 +7,7 @@
 In the chat: /mind ollama, /mind claude, /bye (writes a diary entry).
 """
 import argparse, contextlib, datetime, itertools, json, math, os, pathlib, re, sys, threading, time, types, urllib.error, urllib.request
-import catchwords, smiley, models, notebook, paint, typeface, afk, album, around, beliefs, board, calculator, care, chance, character, chat, chronicle, circle, claims, console, dictionary, facts, features, forget, formula, friends, gaze, growth, guards, guide, gulp, ham, healing, letters, limits, looks, manly, master, memes, mistakes, newname, owner, people, photo, places, plot, remember, reminders, roam, rows, state, stories, sulk, teacher, things, tone, wakes, watch, web, wiki, wisdom, renew, slips, soundlab, steps
+import catchwords, often, smiley, models, notebook, paint, typeface, afk, album, around, beliefs, board, calculator, care, chance, character, chat, chronicle, circle, claims, console, dictionary, facts, features, forget, formula, friends, gaze, growth, guards, guide, gulp, ham, healing, letters, limits, looks, manly, master, memes, mistakes, newname, owner, people, photo, places, plot, remember, reminders, roam, rows, state, stories, sulk, teacher, things, tone, wakes, watch, web, wiki, wisdom, renew, slips, soundlab, steps
 from trouble import trouble
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -1064,19 +1064,22 @@ class Soul:
         own = None if story or grave else self.radio.exam.words(self.people.key(who)) or self.school.words(self.people.key(who))
         if not story and not care_:
             self.chalk(self.people.key(who), secret)
+        tongue_ = "en" if pathlib.Path(self.home).name.endswith("_en") else "ru"
+        manner = "" if grave or story or care_ or judged else often.hint(self.home, tongue_, self.can("smileys") and bool(smiley.faces(self.home)), bool(catchwords.load(self.home)))
+        bare = often.Without(often.bans(manner, tongue_))
         self.sums = []
         self.slip, drop = "", slips.Drop(plain, *slips.lately(self.talk))  # words in Chinese letters are taken out, see slips.py
         card += slips.note(plain, [t.get("slip") or t["answer"] for t in self.talk[-slips.RECENT:]], self.cfg[self.mind].get("called") or "", renew.LANG)
         mouth = self._ask if not self.cfg.get("small_mind") else lambda kind, system, messages, **more: self.steadied(plain, theirs, care_, was, system, messages, **more)
-        for p in mouth("said", self.system(card, who, any(beliefs.DEEP.search(x) for x in (*lately, text.partition("] ")[2] or text)), text.partition("] ")[2] or text, bool(story)), [*self.messages(who), {"role": "user", "content": text + shown + known_already, **({"images": images} if images else {})}], secret=may, of=[self.people.key(who)]):
-            piece = silly.feed(sign.feed(quiet.feed(drop.feed(p))))
+        for p in mouth("said", self.system(card, who, any(beliefs.DEEP.search(x) for x in (*lately, text.partition("] ")[2] or text)), text.partition("] ")[2] or text, bool(story)), [*self.messages(who), {"role": "user", "content": text + shown + known_already + manner, **({"images": images} if images else {})}], secret=may, of=[self.people.key(who)]):
+            piece = silly.feed(sign.feed(quiet.feed(bare.feed(drop.feed(p)))))
             piece = own.feed(piece) if own else piece
             parts.append(spot.feed(piece) if spot else piece)
             yield "" if grave else parts[-1]  # that she reads through first
             if self.halt or own and own.done:
                 break
         cut = self.halt
-        piece = silly.feed(sign.feed(quiet.feed(drop.feed("", final=True)) + quiet.feed("", final=True)) + sign.feed("", final=True), final=True)
+        piece = silly.feed(sign.feed(quiet.feed(bare.feed(drop.feed("", final=True), final=True)) + quiet.feed("", final=True)) + sign.feed("", final=True), final=True)
         piece = own.feed(piece, final=True) if own else piece
         parts.append(spot.feed(piece, final=True) if spot else piece)
         if grave:
@@ -1111,7 +1114,7 @@ class Soul:
         if answer and shot and not story and not said_no and (more := facts.owed(shot.get("facts") or {}, answer)):
             answer += more
             yield more
-        if not answer and cut:
+        if not answer and (cut or bare.on):  # it may have been a face alone
             answer = "…"
         if not answer:
             raise MindError("ум вернул пустой ответ")
