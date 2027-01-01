@@ -1447,7 +1447,7 @@ class Life:
 
     def taken_up(self):
         """Whether an answer is on its way: she thinks, writes, or is still saying it. A countdown is none."""
-        if self.answering:
+        if self.answering or self.around and self.around.thinks and not self.around.dropped:
             return True
         self.aloud = bool(self.aloud and not self.counting and self.mouth and self.mouth.busy and not self.mouth.dead)
         return self.aloud
@@ -1496,6 +1496,8 @@ class Life:
                 return False
             if self.answering:
                 self.halted = self.isk.halt = True
+            elif self.around:
+                self.around.drop()
             self.aloud = False
             if self.mouth:
                 self.mouth.hush()
@@ -1506,7 +1508,7 @@ class Life:
         """While a microphone or her ear for the world is open: the buttons that end it. Otherwise None."""
         if self.ears and self.ears.who:
             return {TELL if self.ears.quiet else TALK} | {"camera": {SHOW, SNAP_VOICE}}.get(self.both.about(), set())
-        return {AROUND} if self.around and self.around.who else None
+        return {AROUND} if self.around and self.around.who and not self.around.thinks else None
 
     def repeatable(self):
         """The page that is shown, if she may say it again now: she is silent, and nobody records."""

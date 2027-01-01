@@ -59,7 +59,7 @@ L.bar(True); s = seen(); assert s["k100_t"] == {"Content": "Стоп"} and all(s
 def open_(): s = seen(); assert all(s[f"k{k}_b"]["Enabled"] is not s[f"k{k}_v"] for k in live.PANEL); return {k for k in live.PANEL if not s[f"k{k}_v"]}
 L.w.ops = []; L.bar(True); assert not L.w.ops; L.ears = types.SimpleNamespace(who=KOT, quiet=False); L.bar(True); assert open_() == {live.SEND}  # somebody is speaking as well: only «Стоп»
 L.bar(False); assert open_() == {live.TALK} and seen()["k100_t"] == {"Content": "Отправить"}; L.ears.quiet = True; L.bar(False); assert open_() == {live.TELL}
-L.ears, L.around = None, types.SimpleNamespace(who=KOT); L.bar(False); assert open_() == {live.AROUND}; L.around = None; L.bar(False); assert open_() == set(live.PANEL); L.bar(True)
+L.ears, L.around = None, types.SimpleNamespace(who=KOT, thinks=False); L.bar(False); assert open_() == {live.AROUND}; L.around = None; L.bar(False); assert open_() == set(live.PANEL); L.bar(True)
 L.bar(False); s = seen(); assert s["k100_t"] == {"Content": "Отправить"} and s["k100_i"] == {"Tint": live.plate.tint(live.SENDING)} and not any(s[f"k{k}_v"] for k in live.SENDS[1:])
 # «Пауза» is there while she speaks, and says what a press would do
 L = life(); page = [None]; L.pages = types.SimpleNamespace(current=lambda: page[0], newest={}); L.quiet_at = 0; L.ids |= {f"k{live.HOLD}{x}": f"h{x}" for x in ("", "_t", "_i")}; L.held = 0; L.mouth.held = 0; L.mouth.pause = lambda: L.mouth.busy and (setattr(L.mouth, "held", not L.mouth.held), L.mouth.held)[1] or (None if not L.mouth.busy else False)

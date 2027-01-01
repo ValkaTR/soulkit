@@ -541,7 +541,7 @@ Anybody can ask Шорох to have something built or changed in the world: «п
 
 ## Letting her hear the world
 
-- «Послушать мир» opens her ears for 15 seconds to everything that sounds around her: a thing somebody has brought, music, a media player, the weather. The button is blue and counts down; press it again to end sooner. It is never red, because no microphone is involved.
+- «Послушать мир» opens her ears for 15 seconds to everything that sounds around her: a thing somebody has brought, music, a media player, the weather. The button is blue and counts down; press it again to end sooner, and she answers to what she has heard so far; within the first second it counts as a mistake, and nothing happens. Once she thinks about it, only «Стоп», held for three seconds, calls it off. It is never red, because no microphone is involved.
 - She never hears people this way: no voices, no music or desktop somebody streams, no footsteps or other sounds of an avatar. Nor herself, her music box or her camera. A thing somebody holds in a hand she does hear. The filter is in the mod (`ToolsWorldSound.cs`) and lets through only sound clips and media players.
 - She hears it from where she stands: what is far away is quiet, and what does not reach her she does not hear. Your own volume sliders in Resonite for sounds and multimedia count too: at zero she hears nothing of that kind.
 - Then it goes the way of a sound from the plate: the tagger guesses, her mind reads the report. What you wrote on the panel goes along. She is not told the name of what made the sound.

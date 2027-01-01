@@ -52,6 +52,14 @@ assert not A.press(KOT)  # it rests
 # a second press ends it sooner
 new(lasts=30); A.press(KOT); time.sleep(.25); A.press(KOT); wait(); assert names() == ["start", "stop"] and given
 
+# while she works out what it was, «Стоп» held for three seconds forgets it: no answer, nothing kept, the words are back
+quick = plate.study; plate.study = lambda *a: (time.sleep(.4), quick(*a))[1]
+L = live.Life.__new__(live.Life); L.quiet, L.answering, L.ears, L.mouth, L.aloud = live.threading.RLock(), False, None, None, False
+new(lasts=.1); L.around = A; n = len((home / "sounds/sounds.jsonl").read_text()); A.press(KOT, "привет"); assert L.records() == {live.AROUND} and not L.taken_up() and not A.drop()
+time.sleep(.55); assert A.thinks and L.taken_up() and L.records() is None and not A.press(KOT); assert L.halt(KOT) and not L.taken_up() and not L.halt(KOT)
+wait(); assert not given and not said and w.field == "привет" and len((home / "sounds/sounds.jsonl").read_text()) == n and not A.thinks
+time.sleep(.3); A.press(KOT); wait(); assert given; plate.study = quick  # the next time counts again
+
 # whatever goes wrong: her ears close, the words stay, and nothing reaches her
 # only touched: nothing happened, and the words are back in their field
 new(lasts=30, seconds=.7); A.press(KOT, "привет"); time.sleep(.25); A.press(KOT); wait(); assert not given and not said and w.field == "привет" and w.look[-1][0] == around.LISTEN and names()[-1] == "stop"

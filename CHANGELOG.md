@@ -2,6 +2,7 @@
 
 ## Not yet a version: on the way to 1.1
 
+- `around.py`: «Стоп» works as soon as the recording is over, not only once the mind answers.
 - `relief.py`: raised buttons, sunken windows, round corners; boards behind the panels are meshes written in MeshX.
 - `notebook.py`: a notebook, one plain text file for each person, written and read with a tool of its own; removed lines are kept in `<who>.old`.
 - «Сначала» / "Restart" under the answer while the character speaks.

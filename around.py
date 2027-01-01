@@ -16,6 +16,7 @@ READY, OPEN, BUSY, DEAF = "2f7f86", "2e6fd6", "3a4690", "3b3f55"  # colours; nev
 
 class Around:
     swap = plate.Plate.swap
+    thinks = dropped = False  # she works out what she has heard; somebody has held «Стоп» meanwhile
 
     def __init__(self, w, ids, at, leave, home, given, say, hear=lambda wav: ""):
         """ids: "msg", the message field, and the button's text and colour, "t" and "i". at: the slot where her ears are. leave(): the ids of the slots she does not hear, herself above all.
@@ -82,7 +83,12 @@ class Around:
                         self.swap("", text)
                     return
                 self.draw(THINKS, BUSY)
+                self.dropped, self.thinks = False, True
                 r, kind, told = plate.study(wav, self.hear)
+                if self.dropped:
+                    if taken and not self.closed:
+                        self.swap("", text)
+                    return
                 got = {"name": "", "kind": kind, "report": told, "file": self.keep(wav, who, {"name": "", "around": True, "kind": kind, "report": told, "measured": r}), "text": text, "around": True, "measured": r}
         except Exception as e:
             trouble("мир, не вышло:", e, 400)
@@ -92,10 +98,15 @@ class Around:
                 self.say(f"Мир сейчас беззвучен для меня: {character.HOST} смотрит в другой." if "not focused" in str(e) else "Ой, прислушаться не получилось. Попробуй ещё раз.")
         finally:
             with self.lock:
-                self.who, self.over = None, time.time()
+                self.who, self.over, self.thinks = None, time.time(), False
             self.idle()
         if got and not self.closed:
             self.given(who, got)
+
+    def drop(self):
+        """«Стоп» was held while she works out what it was: she forgets it and says nothing."""
+        self.dropped = self.thinks
+        return self.dropped
 
     def record(self, wav):
         """Until the time is up or somebody presses again. Returns whether it counts."""
