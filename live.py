@@ -4984,8 +4984,11 @@ class House:
             other.limits.all = isk.limits.all  # a break from somebody cruel holds for both
         self.keys = console.able_to_type()
         self.grim = grim.Grim(pathlib.Path(isk.home) / "grim.json", lambda: getattr(self.life, "w", None))  # one switch for both of her selves
-        for x in self.selves.values():
+        for tongue_, x in self.selves.items():
             x.stories.grim = self.grim
+            if x.has("smileys"):
+                with contextlib.suppress(OSError):
+                    smiley.begin(x.home, tongue_)  # so that the list can be seen and changed
         self.events, self.waiting, self.lock = None, [], threading.Lock()  # events: the queue of the present life, None while there is none; waiting: what was typed meanwhile
         self.real = isk.cfg.get("body") == "user"  # see avatar.py; such a one stands only in a world of his own
         self.vitals = metrics.Vitals(self.selves["ru"].cfg) if self.selves["ru"].has("metrics") else None
@@ -5068,6 +5071,14 @@ class House:
             if not new:
                 return print("имя: от 2 до 24 букв, можно с пробелом или дефисом внутри. Например: /имя Облачко", flush=True)
             return self.give((datetime.datetime.now().astimezone(), Who(console.WHO, people.CONSOLE), "paper", lambda: self.life.christen(Who(console.WHO, people.CONSOLE), new)))
+        if first.casefold() in smiley.SWITCH:
+            try:
+                for tongue_, one in self.selves.items():
+                    said = smiley.typed(one.home, rest, tongue_)
+                    print(f"смайлы ({one.me.name}): {said}" if len(self.selves) > 1 else f"смайлы: {said}", flush=True)
+            except OSError as e:
+                trouble("смайлы:", e)
+            return None
         if first.casefold() in font.SWITCH:
             life = self.life if self.outside else None
             try:

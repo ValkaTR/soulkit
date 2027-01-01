@@ -78,8 +78,7 @@ def figures(text):
 
 def tidy(text):
     """What can be said aloud: no stage directions, marks or emoji, and no look-alike letters inside a word of the other alphabet."""
-    text = smiley.kept(text.split("</think>")[-1], lambda t: MARKS.sub("", t))
-    text = re.sub(r"\w+", lambda m: m[0].translate(TWINS) if MIXED.search(m[0]) else m[0], text)
+    text = smiley.kept(text.split("</think>")[-1], lambda t: re.sub(r"\w+", lambda m: m[0].translate(TWINS) if MIXED.search(m[0]) else m[0], MARKS.sub("", t)))
     return re.sub(r"[ \t]*\n\s*", "\n", re.sub(r"[ \t]{2,}", " ", text)).strip()
 
 

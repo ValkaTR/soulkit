@@ -4,7 +4,7 @@ In short, for whoever has just updated and wonders why. The character reads this
 
 - Every character composes music: "write a track for a club", "make a hip-hop beat", "piano, please", also techno, drum and bass, chill and 8-bit. Each track is a new one.
 - Repaired: the player with buttons and bars had stopped appearing, and a made sound was gone as soon as it had ended. Now it stays and can be heard again.
-- Characters put faces of typed signs at the end of an answer: :3 =^.^= ~(__^>. They are seen and not spoken. `"smileys": false` in `features` switches them off.
+- Characters put faces of typed signs at the end of an answer: :3 =^.^= ~(__^>. They are seen and not spoken. Choose your own, unicode and emoji too: `/smileys` in the console, or `smileys.txt` in the character's folder. `"smileys": false` in `features` switches them off.
 - "Auto eyes" also works for a character with an account of its own, if its mind can see. One without eyes says so at every press.
 - The meow is back! A character may meow, purr, squeak and chirp before every answer, as often as it likes. Only dull little words it gets stuck on are left out.
 - The stub of a cigarette has real weight: it rolls, knocks at tins, and you can pick it up and throw it back at whoever has dropped it. They will notice. And casings no longer fall through the floor.

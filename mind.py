@@ -435,7 +435,7 @@ class Soul:
             if self.murine(soul):
                 soul, he = manly.mouse(soul), he + manly.LINE
         whose = "" if playing else self.me.gender(owner.card(self.people.host_name, self.mind == "claude" or owner.PAID.exists()))
-        whose += self.me.gender(smiley.NOTE) if self.can("smileys") and not playing else ""
+        whose += smiley.note(self.home, "en" if pathlib.Path(self.home).name.endswith("_en") else "ru") if self.can("smileys") and not playing else ""
         return (f"{soul}\n{he}{whose}## Где ты и что умеешь\n{self.me.born()}{note}\n{diary}{NOW}{past}{learned}## Прямо сейчас\n"
                 f"Твои мысли работают на модели {self.cfg[self.mind].get('called') or self.cfg[self.mind]['model']}.{self.seers()} Скажи об этом, если спросят.\n{aside}\n{mood}## Твой собеседник\n{owner.speaker(who.host) if who and not playing else ''}{card}")
 
