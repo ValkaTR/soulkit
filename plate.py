@@ -265,21 +265,35 @@ class Plate:
         p, middle = here["position"], here["position"]["y"] + turntable.MIDDLE * here["scale"]["y"]
         mine = self.w.call("get_slot", id=self.ids["root"], depth=0)["name"]
         near = self.w.call("find_slots", near=[p["x"], middle, p["z"]], radius=NEAR, limit=400)["matches"]
-        paths, silent = set(), (None, None)
-        for s in sorted((s for s in near if s.get("active", True)), key=lambda s: (s["path"].count("/"), s["distance"])):
-            path = s["path"]
-            if "/User " in path or f"/{mine}" in path or any(path.startswith(q + "/") for q in paths):  # worn or held; a part of her; a part of something seen already
+        silent, things, above = (None, None), {}, {}
+        for s in sorted((s for s in near if s.get("active", True)), key=lambda s: s["distance"]):
+            if "/User " in s["path"] or f"/{mine}" in s["path"]:  # worn or held; a part of her
                 continue
-            parts = self.parts(s["id"])
-            if not any(c["type"] == "Grabbable" and c["slotId"] == s["id"] for c in parts):
-                continue
-            paths.add(path)
-            if has := self.has(parts):
-                return clean(s["name"]), *has, s["id"]
-            silent = silent if silent[1] else (clean(s["name"]), s["id"])
+            if top := self.whole(s, above):
+                whole = top["id"] == s["id"]
+                before = things.get(top["id"])
+                things[top["id"]] = top["name"], min(before[1], not whole) if before else not whole, before[2] if before else s["distance"]
+        for i, (name, *_) in sorted(things.items(), key=lambda t: t[1][1:]):  # first what has its own middle here, then what only reaches here with a part
+            if has := self.has(self.parts(i)):
+                return clean(name), *has, i
+            silent = silent if silent[1] else (clean(name), i)
         if big := self.big(p, mine):
             return big
         return (silent[0], None, None, silent[1]) if silent[1] else None
+
+    def whole(self, s, above):
+        """The outermost thing people can grab that this slot belongs to, as {"id", "name"}, or None, also if it cannot be seen: a launcher keeps its rocket hidden inside, with the noise of its flight, and that rocket is a thing of its own. above: what is known of the slots further up."""
+        top, i = None, s["id"]
+        while i:
+            if i not in above:
+                above[i] = self.w.call("get_slot", id=i, depth=0)
+            slot = above[i]
+            if not slot.get("active", True):
+                return None
+            if any(c["type"] == "Grabbable" for c in slot.get("components", ())):
+                top = slot
+            i = slot.get("parent")
+        return top
 
     def parts(self, slot):
         r = self.w.call("find_components", rootId=slot, typePattern="^(Grabbable|StaticAudioClip|StaticTexture2D|TextureExportable|VideoTextureProvider)$", limit=400)

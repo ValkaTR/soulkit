@@ -18,7 +18,7 @@ assert plate.clean('<color=red>Дождь] "x"</color>.ogg') == "Дождь x"
 
 class World:
     """things: [(path, distance, {type of component: its slot, or None for the thing itself})]"""
-    moves, taken = (), 99
+    moves, taken, hidden = (), 99, ()
     def __init__(self, *things): self.moves = []; self.things, self.texts, self.field, self.look, self.url = [(f"ID{i}", *t) for i, t in enumerate(things)], [], None, {}, "local://x/abc.mp3"
     def set(self, i, Content): assert i == "m"; self.field = Content
     def members(self, i): return {"Content": {"value": self.field}} if i == "m" else {"URL": {"value": {"$type": "Uri", "$string": self.url}}} if "Video" in i else {"Size": {"value": {"x": 1, "y": 1.2, "z": 0}}}
@@ -31,7 +31,11 @@ class World:
                 self.look.setdefault(o["args"]["id"], {}).update(o["args"].get("members") or {"active": o["args"]["active"]})
                 if o["args"]["id"] == "t": self.texts.append(o["args"]["members"]["Content"])
             return {}
-        if tool == "get_slot": return {"name": "Soul Spirit", "parent": "hand" if len(self.moves) >= self.taken else "root"}
+        if tool == "get_slot":
+            if a["id"] in ("root", "hand"): return {"name": a["id"], "parent": None}
+            if not (me := next((t for t in self.things if t[0] == a["id"]), None)): return {"name": "Soul Spirit", "parent": "root"}
+            up = next((i for i, p, *_ in self.things if p == me[1].rpartition("/")[0]), "root")
+            return {"id": me[0], "name": me[1].split("/")[-1], "parent": "hand" if len(self.moves) >= self.taken else up, "active": me[0] not in self.hidden, "components": [{"type": t} for t, s in me[3].items() if s is None]}
         if tool == "find_slots": return {"matches": [{"id": i, "name": p.split("/")[-1], "path": p, "distance": d, "active": True} for i, p, d, _ in self.things if d <= a["radius"]]}
         if tool == "find_components": return {"count": 1, "components": [{"id": f"{i}-{t}", "type": t, "slotId": s or i} for i, p, d, c in self.things if a.get("rootId") in (i, None) for t, s in c.items() if plate.re.search(a["typePattern"], t)]}
         if tool == "export_asset": pathlib.Path(a["path"]).write_bytes(b"sound"); return {"url": self.url if "Video" in a["id"] else "local://x/abc.ogg"}
@@ -64,6 +68,12 @@ assert P.there()["before"] == {"report": given[0][1]["report"]} and P.once_more(
 new(); assert not press() and not given and not said
 new(("Root/Кубик", .1, {"Grabbable": None})); press(); assert "ни звука, ни картинки" in said[0] and not given
 new(("Root/Х", .1, SOUND), result=None); press(); assert "Попробуй другой" in said[0] and not given and P.there()["before"]["why"] == said[0]
+
+# a launcher whose own middle is beside the plate: the whole of it counts, not the rocket hidden inside with its noise, nor the small parts one can grab too
+ROCKET = ("Root/space/Launcher", .8, {"Grabbable": None}), ("Root/space/Launcher/Rocket", .1, {}), ("Root/space/Launcher/Rocket/fly.wav", .1, SOUND), ("Root/space/Launcher/Grip", .2, {}), ("Root/space/Launcher/LogiX", .2, {}), ("Root/space/Launcher/LogiX/Input", .1, {"Grabbable": None})
+new(*ROCKET); w.hidden = ("ID1",); assert P.find() == ("Launcher", None, None, "ID0"), P.find()
+new(*ROCKET[:3]); w.hidden = ("ID1",); assert P.find() is None, "nothing of it that can be seen is here"
+new(*ROCKET, ("Root/Кубик", .3, {"Grabbable": None})); w.hidden = ("ID1",); assert P.find()[0] == "Кубик", "what lies here with its middle goes first"
 
 # hidden until somebody wants it; the empty field says that one can ask about it
 new(("Root/Х", .1, SOUND), out=False); assert not press("вопрос") and not given and not said

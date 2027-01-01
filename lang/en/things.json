@@ -1,7 +1,7 @@
 {
-"инвентар|\\bсохрани|\\bсохранить|\\bсохранишь|\\bоставь (?:это |её |его )?себе|\\bзабери\\b|возьми (?:это |её |его )?себе|\\bприбереги|\\bположи\\b.{0,20}\\bсебе|\\bполк[аеиу]\\b|\\bдостань|\\bдостать|\\bдостанешь|\\bвытащи|\\bверни мо|\\bзагрузи|\\bзаспавни|\\bотдай|\\bвыложи|\\bвыброси|\\bчто у тебя (?:есть|там|лежит)|\\binventor|\\bsave\\b|\\bkeep (?:it|this|that)\\b|\\bstore\\b|\\btake (?:it |this |that )?out\\b|\\bbring back|\\bgive .{0,20}back|\\bload\\b|\\bspawn (?:me |us )?(?:a|an|the|my)\\b|\\bput .{0,20}away\\b|\\bthrow .{0,20}away\\b|\\bwhat do you have": "\\binventor|\\bsave\\b|\\bkeep (?:it|this|that)\\b|\\bstore\\b|\\btake (?:it |this |that )?out\\b|\\bbring back|\\bgive .{0,20}back|\\bload\\b|\\bspawn (?:me |us )?(?:a|an|the|my)\\b|\\bput .{0,20}away\\b|\\bthrow .{0,20}away\\b|\\bwhat do you have",
+"инвентар|\\bсохрани|\\bсохранить|\\bсохранишь|\\bоставь (?:это |её |его )?себе|\\bзабери\\b|возьми (?:это |её |его )?себе|\\bприбереги|\\bположи\\b.{0,20}\\bсебе|\\bполк[аеиу]\\b|\\bдостань|\\bдостать|\\bдостанешь|\\bвытащи|\\bверни мо|\\bзагрузи|\\bзаспавни|\\bотдай|\\bвыложи|\\bвыброси|\\bубери\\b|\\bубрать\\b|\\bспрячь|\\bчто у тебя (?:есть|там|лежит)|\\binventor|\\bsave\\b|\\bkeep (?:it|this|that)\\b|\\bstore\\b|\\btake (?:it |this |that )?out\\b|\\bbring back|\\bgive .{0,20}back|\\bload\\b|\\bspawn (?:me |us )?(?:a|an|the|my)\\b|\\bput .{0,20}away\\b|\\bremove\\b|\\bthrow .{0,20}away\\b|\\bwhat do you have": "\\binventor|\\bsave\\b|\\bkeep (?:it|this|that)\\b|\\bstore\\b|\\btake (?:it |this |that )?out\\b|\\bbring back|\\bgive .{0,20}back|\\bload\\b|\\bspawn (?:me |us )?(?:a|an|the|my)\\b|\\bput .{0,20}away\\b|\\bremove\\b|\\bthrow .{0,20}away\\b|\\bwhat do you have",
 "\\bсохран|\\bоставь\\b|\\bзабери\\b|\\bвозьми\\b|\\bприбереги|\\bположи\\b|\\bsave\\b|\\bkeep\\b|\\bstore\\b|\\bput\\b": "\\bsave\\b|\\bkeep\\b|\\bstore\\b|\\bput\\b",
-"Твой инвентарь: вещи из Resonite, которые ты хранишь. save: сохранить то, что сейчас лежит на твоей тарелке; load: достать вещь, копия появится перед тем, кто просит; list: что у тебя есть; delete: выбросить насовсем, только если прямо просят. Сделано лишь то, о чём инструмент ответил «Готово».": "Your inventory: things from Resonite that you keep. save: keep what lies on your plate now; load: take a thing out, a copy appears in front of whoever asks; list: what you have; delete: throw it away for good, only when plainly asked to. Only what the tool answers \"Done\" to has been done.",
+"Твой инвентарь: вещи из Resonite, которые ты хранишь. save: сохранить то, что сейчас лежит на твоей тарелке; load: достать вещь, копия появится перед тем, кто просит; away: убрать из мира копию, которую доставали; list: что у тебя есть; delete: выбросить насовсем, только если прямо просят. Сделано лишь то, о чём инструмент ответил «Готово».": "Your inventory: things from Resonite that you keep. save: keep what lies on your plate now; load: take a thing out, a copy appears in front of whoever asks; away: take a copy that was taken out back out of the world; list: what you have; delete: throw it away for good, only when plainly asked to. Only what the tool answers \"Done\" to has been done.",
 "Название вещи. Для save: как её назвал человек, иначе пусто": "The name of the thing. For save: what the person called it, else empty",
 "У тебя есть свой инвентарь: любую вещь с тарелки ты можешь сохранить себе и потом достать снова, в любом мире («сохрани это», «достань лампу», «что у тебя в инвентаре?»). В инвентари людей ты не заглядываешь.\n": "You have an inventory of your own: you can keep any thing from your plate and take it out again later, in any world (\"save this\", \"take out the lamp\", \"what is in your inventory?\"). You do not look into the inventories of people.\n",
 "ё": "ё",
@@ -10,7 +10,7 @@
 "«{0}», от {1}, {2}": "\"{0}\", from {1}, {2}",
 " И ещё {0}, более старых.": " And {0} more, older ones.",
 "В инвентаре пока пусто.": "The inventory is still empty.",
-"Ошибка: do бывает save, load, list или delete.": "Error: do is save, load, list or delete.",
+"Ошибка: do бывает save, load, away, list или delete.": "Error: do is save, load, away, list or delete.",
 "Ошибка: не получилось, Resonite не дал этого сделать. Скажи об этом честно.": "Error: it did not work, Resonite did not allow it. Say so honestly.",
 "Ошибка: на тарелке ничего нет. Попроси положить вещь на тарелку (кнопка «Тарелка») и сказать ещё раз.": "Error: there is nothing on the plate. Ask them to put the thing on the plate (the button \"Plate\") and say it again.",
 "Ошибка: это чей-то аватар, такое ты не хранишь.": "Error: this is somebody's avatar, you do not keep those.",
@@ -27,5 +27,9 @@
 "Готово: «{0}» перед человеком, это копия, а в инвентаре вещь осталась.": "Done: \"{0}\" is in front of the person. It is a copy, the thing itself stays in the inventory.",
 "Ошибка: такой вещи в инвентаре нет.": "Error: there is no such thing in the inventory.",
 "Ошибка: выбросить её может только тот, кто её дал, или {0}.": "Error: only the one who gave it, or {0}, may throw it away.",
-"Готово: «{0}» больше нет.": "Done: \"{0}\" is gone."
+"Готово: «{0}» больше нет.": "Done: \"{0}\" is gone.",
+"Ошибка: убрать можно только копию, которую доставали из твоего инвентаря, и такой сейчас нет. Остальное человек убирает сам. Скажи об этом честно.": "Error: only a copy taken out of your inventory can be put away, and there is none now. Anything else the person puts away themselves. Say so honestly.",
+"Ошибка: копии «{0}» в этом мире уже нет.": "Error: the copy of \"{0}\" is no longer in this world.",
+"Ошибка: «{0}» у кого-то в руках или надета. Попроси сначала отпустить.": "Error: \"{0}\" is in somebody's hand or worn. Ask them to let go first.",
+"Готово: копии «{0}» в мире больше нет, а в инвентаре вещь осталась.": "Done: the copy of \"{0}\" is out of the world, and the thing stays in the inventory."
 }

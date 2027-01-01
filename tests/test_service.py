@@ -46,6 +46,19 @@ did.clear(); renew.now = lambda: 1 / 0
 try: service.update(); raise SystemExit("?")
 except ZeroDivisionError: assert did == ["stop", "start"]
 did.clear(); runs[0] = False; busy[0] = True; assert service.update() == 1 and not did; busy[0] = False; renew.now = lambda: did.append("new") or True; assert service.update() == 0 and did == ["new"]
+# ./service_on.sh, ./service_off.sh: now and with the computer, both at once
+did, has, runs, busy[0] = [], [False], [False], False
+def order(w):
+    did.append(w)
+    if w == "install": has[0] = True
+    if w == "start" and not busy[0]: runs[0] = True
+    if w == "stop": runs[0] = False
+    return w
+me.there, me.runs, me.do = lambda: has[0], lambda: runs[0], order
+assert service.main("switch", "off") == 0 and did == ["status"]; did.clear(); assert service.main("switch", "on") == 0 and did == ["install", "on", "start"] and runs[0]
+did.clear(); assert service.main("switch", "on") == 0 and did == ["on"]; did.clear(); assert service.main("switch", "off") == 0 and did == ["off", "stop"] and not runs[0] and has[0]
+did.clear(); busy[0] = True; assert service.main("switch", "on") == 1, "awake in a window"; busy[0] = False
+for f in ("service_on.sh", "service_off.sh"): assert subprocess.run(["bash", "-n", str(ROOT / f)]).returncode == 0 and os.access(ROOT / f, os.X_OK)
 def stuck(): raise renew.Stuck("свой код")
 renew.look = stuck; assert service.update() == 1
 assert subprocess.run(["bash", "-n", str(ROOT / "update.sh")]).returncode == 0 and os.access(ROOT / "update.sh", os.X_OK)

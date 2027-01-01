@@ -253,7 +253,30 @@ def update():
     return 0 if done else 1
 
 
+def switch(on):
+    """./service_on.sh: the character is awake now and after every start of the computer. ./service_off.sh: neither, but everything stays."""
+    s, _ = mine()
+    if on and not s.there():
+        print("служба:", s.do("install"))
+        if not s.there():
+            return 1
+    elif not on and not s.there():
+        print("служба:", s.do("status"))
+        return 0
+    print("служба:", s.do("on" if on else "off"))
+    runs = s.runs()
+    if on and not runs:
+        print("Бужу, это около минуты...", flush=True)
+    elif not on and runs:
+        print("Персонаж дописывает дневник и ложится спать, это может занять минуту...", flush=True)
+    if on != runs:
+        print("служба:", s.do("start" if on else "stop"))
+    return 0 if s.runs() == on else 1
+
+
 def main(*words):
+    if words in (("switch", "on"), ("switch", "off")):
+        return switch(words[1] == "on")
     if words == ("update",):
         return update()
     if words == ("enter",):

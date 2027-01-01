@@ -2,6 +2,8 @@
 
 ## Not yet a version: on the way to 1.1
 
+- `./service_on.sh`, `./service_off.sh`: the service set up, started and switched on for every start of the computer, or stopped and switched off.
+- The plate takes the outermost thing that can be grabbed, and nothing that is hidden inside it: a launcher was kept as the sound of its rocket. «Put it away» (`away` of the inventory) destroys a copy the character took out, and only such a copy.
 - `./update.sh [look]`: the update from a terminal; a service is stopped for it and started again.
 - Russian: a he who is a mouse says «мыш» (`manly.py`); what he writes of himself, and what the program tells him, has the endings of a he.
 - A character that spoke of its own accord could begin with the label people's messages have («[Friday 2027-01-01 …]»): it is taken out everywhere now.

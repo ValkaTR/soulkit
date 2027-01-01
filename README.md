@@ -89,6 +89,7 @@ There are no commands to learn. Talk as you would to somebody, in your own words
 | *Teleport 5 meters north* · *Teleport two meters to the left* | So far and no further; stops at a wall |
 | Put a thing on the **plate** and say: *save this to your inventory* | Keeps it, in an inventory of its own, not in yours |
 | *Take out the lamp* · *What's in your inventory?* | A copy appears in front of you, in any world |
+| *Put it away* | The copy leaves the world, the thing stays in the inventory |
 | *Where is Mila?* | “25 m to your left, to the north”. If it is far, you get a small compass to take along |
 | *What are Mila's coordinates?* · *What are my coordinates?* | Exact numbers: X = 0; Y = 20; Z = 0 |
 | *Where is north?* · *Give me a compass* | North is where Z grows, east is where X grows. The compass is yours: take it, save it |
@@ -280,6 +281,8 @@ Normally the character lives as long as the terminal window is open. As a servic
     ./start.sh service install
 
 From then on `./start.sh` is the door: if the service runs, its console opens; if it is off, it starts first. **Ctrl+C closes only the window**, the character stays awake. Good night is `/sleep`. Without a service `./start.sh` wakes the character in the window, as before.
+
+The easiest way is two files: `./service_on.sh` sets the service up, wakes the character and keeps waking it with the computer, `./service_off.sh` sends it to sleep and stops doing so.
 
 | In the terminal | In the character's console | What happens |
 |---|---|---|

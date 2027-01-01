@@ -19,7 +19,11 @@ class World:
         if tool == "get_slot_transform": return {"global": {"position": {"x": 1, "y": 1, "z": 1}, "rotation": {"x": 0, "y": 0, "z": 0, "w": 1}, "scale": {"x": 2, "y": 2, "z": 2}}}
         if tool == "export_package": pathlib.Path(a["path"]).write_bytes(b"x" * self.size); return {}
         if tool == "import_package": assert pathlib.Path(a["path"]).exists(); return {"root": {"$ref": "NEW"}}
+        if tool == "stat":
+            if self.gone: raise RuntimeError("stat: No element with RefID NEW in world")
+            return {"path": self.at}
         return {}
+    gone, at = False, "Root/Лампа"
     def members(self, i): return {"CanExport": {"value": self.may}}
 w, on = World(), {"id": "ID1", "name": "Лампа", "what": None, "file": None}
 P = types.SimpleNamespace(there=lambda: on, table=None)
@@ -33,6 +37,12 @@ assert use("save").startswith("Готово: «Лампа»") and len(files()) =
 assert use("load", "лампу").startswith("Готово: «Лампа»"); (tool, a) = w.done[-1]; assert tool == "update_slot" and a["id"] == "NEW" and a["scale"]["x"] == 2 and a["position"]["z"] == .8 and len(files()) == 1, "as big as it was, in front of whoever asks, and still kept"
 assert "«Лампа 2»" in use("save") and "«синий чайник»" in use("save", "синий чайник", K) and use("load", "чайник").startswith("Готово") and "спроси, которую" in use("load", "ламп") and use("load", "Лампа").startswith("Готово") and "Есть:" in use("load", "самолёт")
 assert "от Kot" in use("list") and "нет в мире" in use("load", "чайник", live.Who("Console", None))
+# a copy goes back out of the world: the last one, or the one that is named, for whoever asked for it and for the host
+was = T.out; T.out = []; assert "такой сейчас нет" in use("away"); T.out = was; use("load", "чайник", K); n = len(T.out); assert "такой сейчас нет" in use("away", "самолёт")
+assert use("away", "Лампа", K).startswith("Ошибка") and use("away", "чайник", K).startswith("Готово") and w.done[-1] == ("destroy", {"id": "NEW"}) and len(T.out) == n - 1 and len(files()) == 3
+w.at = "Root/User Kot (ID1)/Hand/Holder/Лампа"; assert "отпустить" in use("away") and w.done[-1][0] == "stat"; w.at = "Root/Лампа"
+w.gone = True; assert "уже нет" in use("away") and len(T.out) == n - 2; w.gone = False; assert use("away").startswith("Готово: копии «Лампа»") and len(T.out) == n - 3
+for t in ("убери её обратно", "put it away"): assert things.called(t), t
 # a picture on the turntable is made small there: its own size is kept
 P.table = types.SimpleNamespace(on={"id": "ID1", "was": {"global": {"scale": {"x": 9, "y": 9, "z": 9}, "rotation": {"x": 0, "y": 0, "z": 0, "w": 1}}}}); use("save", "картина"); assert T.load()[-1]["scale"]["x"] == 9; P.table = None
 # not hers to keep
