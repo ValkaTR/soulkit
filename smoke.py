@@ -10,7 +10,7 @@ flame: the slot that is active while the lighter burns; at: where the flame is. 
 The lighter is a real one: the lid opens, it takes a flick or three, and it is the flame that lights the cigarette."""
 import json, math, pathlib, random, re, threading, time
 
-import pitch, steps
+import fading, pitch, steps
 from physics import xyz
 from pistol import unit
 from trouble import trouble
@@ -19,6 +19,7 @@ from turntable import back, times, turned
 FOLDER, TAG, PATIENCE = "smoke", "soulkit smoke", 60000
 MOUTH = (.03, -.03, .25)
 LASTS, EVERY, DRAG = 280, (9, 20), 1.7    # seconds a cigarette is smoked; between two drags; a drag itself
+FAST, SPIN, LIES, THIN = 2.6, 11, 9, .004  # a stub: metres a second from the paw, its spin, seconds it lies there, half its thickness as it was made
 PLAYS = 30                                # seconds after which the music is cleared away
 BREATH, THICK = 1.8, .2                   # how large the smoke of his breath is beside that of the cigarette as it was made; how thick
 THREAD = 2.5                              # seconds the thread of smoke from the tip lasts
@@ -26,6 +27,7 @@ FLICKS, LINE = 6, .5                      # so often the lighter is tried; how l
 # where the paws are, for somebody 1.6 m high
 LOW = {"at": {"aside": .24, "up": -.52, "ahead": .36}, "fingers": {"up": .45, "ahead": .9}, "back": {"aside": 1}}
 LIPS = {"at": {"aside": .14, "up": -.27, "ahead": .25}, "fingers": {"up": .7, "ahead": .25, "aside": -.55}, "back": {"aside": .5, "ahead": .8}}
+FLING = {"at": {"aside": .3, "up": -.38, "ahead": .5}, "fingers": {"up": .3, "ahead": 1}, "back": {"aside": 1}}
 LIGHT = {"at": {"aside": .1, "up": -.3, "ahead": .5}, "fingers": {"up": .35, "ahead": .6, "aside": -.7}, "back": {"aside": .6, "ahead": .7}}
 
 CIGARETTE = r"(?:сигарет\w*|сиг[уиа]\b|папирос\w*|окурок\w*|окурк\w*|бычок|cigarettes?\b|cigs?\b|smoke\b)"
@@ -81,7 +83,7 @@ class Smoke:
     def __init__(self, w, home, body, stand, say=lambda t: None, quiet=lambda: True, free=lambda side: True, chance=random):
         """body: avatar.Avatar; stand(): the slot that says where he stands; say(text): aloud; quiet(): nobody talks just now; free(side): whether nothing else is in that paw."""
         self.w, self.home, self.body, self.stand, self.say, self.quiet, self.free, self.chance = w, pathlib.Path(home), body, stand, say, quiet, free, chance
-        self.lock, self.turn, self.ids, self.busy, self.sides, self.tune = threading.RLock(), 0, [], False, (), None
+        self.lock, self.turn, self.ids, self.busy, self.sides, self.tune, self.neat = threading.RLock(), 0, [], False, (), None, False
 
     def all(self):
         return load(self.home)
@@ -123,7 +125,7 @@ class Smoke:
             for c in call("find_components", rootId=thing, typePattern=kind, limit=20)["matches"]:
                 call("update_component", id=c["id"], members={"Enabled": False})
         calls = [call("get_component", id=c["id"])["members"]["Target"]["target"]["$ref"] for c in call("find_components", rootId=thing, typePattern="^CallInput$", limit=20)["matches"]]
-        return {"id": thing, "size": x.get("size", 1), "calls": calls}
+        return {"id": thing, "size": x.get("size", 1), "calls": calls, "ids": self.ids[self.ids.index(thing):]}
 
     def spot(self, thing, slot):
         """Where that slot is, seen from the thing, in metres at the size it was made."""
@@ -304,12 +306,13 @@ class Smoke:
             if self.busy or not self.all():
                 return False
             self.turn += 1
-            self.mine, self.busy = self.turn, True
+            self.mine, self.busy, self.neat = self.turn, True, False
         threading.Thread(target=self.smoke, args=(side,), daemon=True).start()
         return True
 
     def smoke(self, side):
         other = steps.RIGHT if side == steps.LEFT else steps.LEFT
+        cig = None
         try:
             side, other = (other, None) if not self.free(side) else (side, other if self.free(other) else None)
             self.sides = tuple(filter(None, (side, other)))
@@ -335,7 +338,95 @@ class Smoke:
             if not getattr(self.w, "lost", None):
                 trouble("сигарета:", e, 300)
         finally:
+            if cig and not self.neat and self.free(side):
+                self.toss(cig, side)
             self.tidy()
+
+    def toss(self, cig, side):
+        """He flicks the stub away. It falls, lies there, smokes a little longer, and fades as in fading.py."""
+        try:
+            if self.w.call("get_slot", id=cig["id"], depth=0)["parent"] != self.wrist(side):
+                self.hand(side, LIPS)
+                time.sleep(.6)
+                self.fingers(cig, side)
+                self.hand(side, LOW)
+                time.sleep(.6)
+            self.hand(side, FLING)
+            time.sleep(.22)
+            s = -1 if side == steps.LEFT else 1
+            fly = {k: v * FAST for k, v in self.ways(s * .45, .75, .8).items()}
+            self.ids = [i for i in self.ids if i not in cig["ids"]]  # from here on it is no longer his
+            for m in self.w.call("find_components", rootId=cig["id"], typePattern="Collider$", limit=20)["matches"]:  # or it would be its own floor
+                self.w.call("update_component", id=m["id"], members={"Enabled": False})
+            threading.Thread(target=self.stub, args=(cig, fly), daemon=True).start()
+            time.sleep(.35)
+        except Exception as e:
+            if not getattr(self.w, "lost", None):
+                trouble("окурок:", e, 300)
+
+    def floor(self, p, top):
+        """How high the ground is under that place. What is higher than top is no ground, but his own paw for instance."""
+        try:
+            hits = self.w.call("raycast", origin=plus(p, xyz(0, .1, 0)), direction=xyz(0, -1, 0), maxDistance=30)["hits"]
+            return max(h["point"]["y"] for h in hits if h["normal"]["y"] > .5 and h["point"]["y"] < top)
+        except (KeyError, ValueError, TypeError):
+            return self.at(self.stand())["position"]["y"]
+
+    def stub(self, cig, v):
+        """Its way from the paw to nothing."""
+        call, half = self.w.call, cig["long"] / 2
+        try:
+            o = self.at(cig["id"])
+            d = turned(o["rotation"], cig["way"])
+            p, flat = plus(o["position"], d, half), unit(xyz(0, 0, 0), {**v, "y": 0})
+            top, low, seen, hops, turns, began, last = p["y"] - .35, None, p, 0, math.atan2(d["y"], sum(d[k] * flat[k] for k in "xz")), time.monotonic(), 0
+            while (now := time.monotonic() - began) < 4:
+                dt, last = max(.005, min(.08, now - last)), now
+                p, v = plus(p, v, dt), plus(v, xyz(0, -9.8, 0), dt)
+                if low is None or math.dist((p["x"], p["z"]), (seen["x"], seen["z"])) > .2:
+                    low, seen = self.floor(p, top) + THIN * cig["size"], p
+                if p["y"] <= low:
+                    p, hops = {**p, "y": low}, hops + 1
+                    if hops > 2:
+                        break
+                    v = {"x": v["x"] * .45, "y": v["y"] * -.3, "z": v["z"] * .45}
+                turns += SPIN * dt
+                d = {**{k: flat[k] * math.cos(turns) for k in "xz"}, "y": math.sin(turns)}
+                self.lay(cig, "Root", plus(p, d, -half), along(d, cig["way"]))
+                time.sleep(.02)
+            d = {**{k: flat[k] * (1 if math.cos(turns) >= 0 else -1) for k in "xz"}, "y": 0}
+            self.lay(cig, "Root", plus(p, d, -half), along(d, cig["way"]))
+            time.sleep(LIES)
+            self.fade(cig["id"])
+        except Exception as e:
+            if getattr(self.w, "lost", None):
+                return
+            trouble("окурок:", e, 300)
+        for i in cig["ids"]:
+            try:
+                call("destroy", id=i, undoable=False)
+            except Exception as e:
+                if getattr(self.w, "lost", None):
+                    return
+                if not isinstance(e, KeyError):
+                    trouble("окурок, прибрать:", e, 300)
+
+    def fade(self, thing):
+        """It and its smoke grow transparent, evenly."""
+        call, skins = self.w.call, []
+        for m in call("find_components", rootId=thing, typePattern="^(PBS_Metallic|PBS_Specular|UnlitMaterial)$", limit=20)["matches"]:
+            name = "TintColor" if m.get("type") == "UnlitMaterial" else "AlbedoColor"
+            c = call("get_component", id=m["id"])["members"][name]["value"]
+            c = c.get("baseColor", c)
+            if c["a"] > 0:
+                skins.append((m["id"], name, c))
+                if name == "AlbedoColor":
+                    call("update_component", id=m["id"], members={"BlendMode": "Alpha"})
+        began = time.monotonic()
+        while (k := (time.monotonic() - began) / fading.LASTS) < 1:
+            for i, name, c in skins:
+                call("update_component", id=i, members={name: [c["r"], c["g"], c["b"], round(c["a"] * (1 - k), 3)]})
+            time.sleep(fading.STEP)
 
     def tidy(self):
         ids, self.ids, sides, self.sides = self.ids, [], self.sides, ()
@@ -350,10 +441,11 @@ class Smoke:
                 trouble("сигарета, прибрать:", e, 300)
         self.busy = False
 
-    def away(self, wait=3):
-        """Puts it out. Returns whether there was one."""
+    def away(self, wait=3, neat=False):
+        """Puts it out. neat: no stub flies, for he is leaving himself. Returns whether there was one."""
         if not self.busy:
             return False
+        self.neat = neat
         self.turn += 1
         end = time.monotonic() + wait
         while self.busy and time.monotonic() < end:

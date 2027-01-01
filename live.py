@@ -3814,7 +3814,7 @@ class Life:
         """Nobody sleeps or leaves with a pistol in the paw, or a cigarette."""
         try:
             if self.smoke:
-                self.smoke.away()
+                self.smoke.away(neat=True)
             if self.pistol:
                 self.pistol.away()
         except Exception as e:  # the world may be gone

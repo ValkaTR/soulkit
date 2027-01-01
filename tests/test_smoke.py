@@ -53,6 +53,8 @@ class World:
     def call(self, tool, **a):
         self.log.append((tool, a))
         i = a.get("id") or a.get("rootId")
+        a = {k: None if k == "parentId" and v == "Root" else v for k, v in a.items()}
+        i = None if i == "Root" and tool == "get_slot_transform" else i
         if tool == "get_slot_transform":
             return {"global": self.world(i)}
         if tool == "ls":
@@ -70,10 +72,14 @@ class World:
             return {"$ref": self.add(a["name"], a["parentId"])}
         if tool == "find_components":
             lighter = any(self.slots[k]["name"] == "pivot" for k in self.sub(i))
+            if "PBS_Metallic" in a["typePattern"]:
+                return {"matches": [{"id": "skin", "type": "PBS_Metallic"}]}
             kinds = {"^CallInput$": ["flick", "lid"] if lighter else ["start", "stop"], "^ValueField<bool>$": ["burns"], "Emitter$": ["breathes"]}
             return {"matches": [{"id": x} for x in kinds.get(a["typePattern"], [])]}
         if tool == "get_component":
-            return {"members": {"Target": {"target": {"$ref": f"op {i}"}}, "Value": {"value": self.burns}}}
+            return {"members": {"Target": {"target": {"$ref": f"op {i}"}}, "AlbedoColor": {"value": {"baseColor": {"r": 1, "g": 1, "b": 1, "a": 1}}}, "Value": {"value": self.burns}}}
+        if tool == "raycast":
+            return {"hits": [{"point": xyz(0, y, 0), "normal": xyz(0, n, 0), "path": path} for y, n, path in ((1, 1, "Root/Paw"), (.5, 0, "Root/Wall"), (.02, 1, "Root/Rug"), (0, 1, "Root/Ground"))]}
         if tool == "fire":
             if i == "op lid":
                 self.lid = not self.lid
@@ -119,6 +125,7 @@ def run(flicks, **more):
     said = []
     s = smoke.Smoke(w, home, b, lambda: b.id, said.append, **more)
     assert s.light("right") and not s.light("right"), "one at a time"
+    s.was = was
     return w, b, s, was, said
 
 def ended(s):
@@ -126,6 +133,8 @@ def ended(s):
     while s.busy and time.time() < end:
         time.sleep(.01)
     assert not s.busy
+    while s.w.slots.keys() - s.was and time.time() < end:  # the stub has still to fall and to fade
+        time.sleep(.01)
 
 w, b, s, was, said = run(3)
 ended(s)
@@ -144,9 +153,16 @@ w, b, s, was, said = run(1, free=lambda side: side == "right")  # a sword in the
 ended(s)
 assert w.burns and "left" not in w.held and set(w.slots) == was
 
-w, b, s, was, said = run(1)  # put out in the middle
-while not w.burns:
-    time.sleep(.001)
-assert s.away(30) and not s.busy and set(w.slots) == was and not s.away()
-assert s.sides == ()
+shades = [a["members"]["AlbedoColor"][3] for t, a in w.log if t == "update_component" and "AlbedoColor" in a["members"]]
+assert len(shades) > 10 and shades == sorted(shades, reverse=True) and shades[-1] < .1, "the stub fades evenly"
+lay = [a for t, a in w.log if t == "update_slot" and a.get("parentId", 0) is None or t == "update_slot" and a.get("parentId") == "Root"]
+assert len(lay) > 10 and abs(lay[-1]["position"]["y"] - .02 - smoke.THIN * 2.5) < 1e-6, "it lies on what is highest there"
+
+for neat in (False, True):  # put out in the middle; and when he leaves, nothing flies
+    w, b, s, was, said = run(1)
+    while not any(t == "update_component" and a["id"] == "breathes" for t, a in w.log):
+        time.sleep(.001)
+    assert s.away(30, neat) and not s.busy and not s.away() and s.sides == ()
+    ended(s)
+    assert set(w.slots) == was and any(a.get("parentId") == "Root" for t, a in w.log if t == "update_slot") != neat
 print("ok")
