@@ -42,8 +42,8 @@ def say(text):
     return synth.level(np.concatenate([np.sin(2 * np.pi * (LOW + STEP * m) * t + bend) * soft for m in marks]), .9)
 
 
-def read(x, rate=HEARD):
-    """All messages in this recording (an array at this rate), in their order."""
+def read(x, rate=HEARD, sums=None):
+    """All messages in this recording (an array at this rate), in their order. sums: a list that gets (words, checksum counted here, checksum that came with them, second at which the call begins) of each, also of those that do not agree."""
     n, hop = round(LONG * rate * .75), max(1, round(.004 * rate))
     if len(x) < LONG * rate * 16:
         return []
@@ -70,7 +70,10 @@ def read(x, rate=HEARD):
         if ends > len(starts) + 2 * LONG * rate / hop:
             continue
         got = bytes(byte(i) for i in range(long + 4))
-        if (zlib.crc32(got[:-2]) & 0xffff) == int.from_bytes(got[-2:], "big") and got[1] < len(TABLES):
+        counted, came = zlib.crc32(got[:-2]) & 0xffff, int.from_bytes(got[-2:], "big")
+        if sums is not None:
+            sums.append((" ".join("".join(c if c.isprintable() else "?" for c in got[2:-2].decode(TABLES[got[1] % len(TABLES)], "replace")).split()), counted, came, b * hop / rate))
+        if counted == came and got[1] < len(TABLES):
             try:
                 out.append(" ".join("".join(c for c in got[2:-2].decode(TABLES[got[1]]) if c.isprintable()).split()))
                 free = ends - 4
@@ -79,11 +82,11 @@ def read(x, rate=HEARD):
     return out
 
 
-def heard(file):
-    """The messages in a sound file."""
+def heard(file, sums=None):
+    """The messages in a sound file. sums: as in read()."""
     import subprocess
     p = subprocess.run(["ffmpeg", "-v", "error", "-nostdin", "-protocol_whitelist", "file,pipe", "-i", str(file), "-map", "0:a:0", "-t", "180", "-ac", "1", "-ar", str(HEARD), "-f", "f32le", "-"], capture_output=True, timeout=60, check=True)
-    return read(np.frombuffer(p.stdout, np.float32))
+    return read(np.frombuffer(p.stdout, np.float32), sums=sums)
 
 
 if __name__ == "__main__":

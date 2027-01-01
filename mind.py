@@ -760,6 +760,12 @@ class Soul:
         self.keep()
         return words
 
+    def thought(self, prompt):
+        """A line for another character that nobody hears, see telepathy.py; or "". It stands in no memory of hers but that one."""
+        quiet = chat.Quiet()
+        words = smiley.drop(guards.tidy(slips.without("".join(quiet.feed(p) for p in self._ask("muse", self.system(), [{"role": "user", "content": prompt}])) + quiet.feed("", final=True))))
+        return guards.he(words) if self.cfg.get("small_mind") and self.me.he else words
+
     def translate(self, system, messages, key=None):
         """The words of one person in the language of another, see translator.py. It stands in no memory, for they talk to each other and not to her."""
         yield from self._ask("translate", guards.Whole(system), messages, quick=True, of=[key])

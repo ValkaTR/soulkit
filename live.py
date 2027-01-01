@@ -7,7 +7,7 @@ Without Resonite (with the McpLink mod), or with --console, she lives in the ter
 She can only chat: nothing said to her is ever run as a command.
 """
 import argparse, contextlib, datetime, json, math, os, pathlib, queue, random, re, signal, subprocess, sys, threading, time, traceback, types, urllib.error, urllib.request
-import catchwords, duet, herald, smiley, beatmaker, afk, hues, notebook, paint, typeface, album, around, avatar, bedside, blank, board, body, calculator, care, caretaker, character, chat, circle, compass, console, contact, crowd, epic, errand, eyes, facts, flash, font, forget, formula, friends, gaze, gear, grim, gravity, growth, hands, hologram, homeworld, keeper, letters, level, lids, listen, master, messenger, metrics, mind, mini, models, mouth, musicbox, names, orders, outfit, pages, panels, places, rights, roam, curious, service, papers, people, physics, pistol, pitch, plate, player, plot, power, relief, reminders, renew, settings, showing, smoke, slips, soundlab, steps, spinner, squeak, sulk, teacher, teleport, things, together, tongue, trail, translator, turntable, wakes, wiki, junk, presence
+import catchwords, duet, herald, smiley, beatmaker, afk, hues, notebook, paint, typeface, album, around, avatar, bedside, blank, board, body, calculator, care, caretaker, character, chat, circle, compass, console, contact, crowd, epic, errand, eyes, facts, flash, font, forget, formula, friends, gaze, gear, grim, gravity, growth, hands, hologram, homeworld, keeper, letters, level, lids, listen, master, messenger, metrics, mind, mini, models, mouth, musicbox, names, orders, outfit, pages, panels, places, rights, roam, curious, service, papers, people, physics, pistol, pitch, plate, player, plot, power, relief, reminders, renew, settings, showing, smoke, slips, soundlab, steps, spinner, squeak, sulk, teacher, telepathy, teleport, things, together, tongue, trail, translator, turntable, wakes, wiki, junk, presence
 from trouble import trouble
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -885,6 +885,7 @@ class Life:
     physics = None  # tins, crates and balls with weight, see physics.py
     chirping = False  # the present line is for the tongue of the AIs, see replies()
     herald = None  # who tells the news of an update, see herald.py
+    musing, whispered, glimmer = telepathy.Memory(), 0, None  # thoughts exchanged without a voice, see telepathy.py; when the last began
     duet = partner = None  # her talks with other characters, see duet.py; the one she speaks to just now
     gravity = None  # she falls when somebody lets go of her in the air, see gravity.py
     talked, met_box = 0, False  # talked: when the last talk was that she has not thought over yet; met_box: whether she knows of her music box
@@ -3521,7 +3522,7 @@ class Life:
         if self.mouth and here and not aside and self.isk.can("epic") and epic.wanted(text):
             self.isk.aside += epic.ASKED
         if text != chat.NOW:
-            self.isk.aside += self.stepped_in(who, text)
+            self.isk.aside += self.stepped_in(who, text) + character.me.gender(self.musing.card(self.lang, text))
         if who.host or people.is_console(who):
             self.isk.aside += character.me.gender(rights.missed(text, self.lang if self.lang in rights.MISSED else "ru"))
         if not (aside or noted or shot or wish or asked_for or text == chat.NOW or self.isk.sulks.active(self.isk.people.key(who))):
@@ -4506,12 +4507,15 @@ class Life:
                 return
             me = character.me
             at = self.stand if self.real or not self.body else self.body.slots.get("Booper") or self.stand
-            card = {"name": me.name, "full": me.get("full_name") or me.latin, "names": [n for n in dict.fromkeys((*me.cases, me.latin, *me.get("also", ()))) if n], "uid": (self.w.me or {}).get("id", "") if self.real else "", "at": at, "lang": self.lang, "he": me.he, "host": self.w.host or next((u.get("id") or "" for u in self.w.call("users")["users"] if u["isLocal"]), ""), "herald": herald.load(self.hearth())}
+            card = {"name": me.name, "full": me.get("full_name") or me.latin, "names": [n for n in dict.fromkeys((*me.cases, me.latin, *me.get("also", ()))) if n], "uid": (self.w.me or {}).get("id", "") if self.real else "", "at": at, "lang": self.lang, "he": me.he, "host": self.w.host or next((u.get("id") or "" for u in self.w.call("users")["users"] if u["isLocal"]), ""), "herald": herald.load(self.hearth()), "whispers": bool(self.isk.can("telepathy"))}
+            self.musing = telepathy.Memory()
+            self.glimmer = telepathy.Glimmer(self.w, lambda: self.stand, self.top_of_her, lambda: telepathy.SAYS["en" if self.lang == "en" else "ru"]["sign"])
+            self.whispered = time.time()
             self.duet = duet.Duet(self.w, card, lambda: self.busy() or not self.events.empty(), lambda peer, line: self.events.put((datetime.datetime.now().astimezone(), Who(peer.full, peer.uid or None), "duet", (peer, line))), lambda e: trouble("беседа с искином:", e, 300))
             self.herald = herald.Herald(card["full"], self.hearth(), renew.LANG, self.duet.wear, lambda: list(self.duet.peers.values()), lambda: self.busy() or not self.events.empty(), lambda began, t: self.proclaims(began, t), lambda began, t: self.proclaims(began, t.partition("\n")[0], t), self.opines)
             self.herald.host = card["host"]
-            self.duet.also, self.duet.hurry = lambda: (self.herald.join(renew.here), self.herald.step()), lambda: bool(self.herald.run)
-            self.duet.stopped = self.falls_silent
+            self.duet.also, self.duet.hurry = lambda: (self.herald.join(renew.here), self.herald.step(), self.glimmers()), lambda: bool(self.herald.run)
+            self.duet.stopped, self.duet.laughs, self.duet.noted = self.falls_silent, self.bursts, lambda id, peer, text: self.musing.note(id, peer.name, False, text)
             self.duet.open()
         except Exception as e:  # then she talks with people only
             self.duet = self.herald = None
@@ -4603,6 +4607,9 @@ class Life:
             peer, kind, topic = more
             self.replies(now, who, text, self.duet.begin(peer, kind, self.setting("duet_lines", duet.LINES), topic), peer, voice, True)
             return True
+        if (words := self.musing.exact(self.lang, text, character.me.name)):
+            self.bubble(words, keep=True)
+            return True
         one = duet.asked(text, list(self.duet.peers.values()), self.setting("duet_lines", duet.LINES))
         if not one:
             return False
@@ -4617,6 +4624,8 @@ class Life:
 
     def replies(self, now, who, text, line, peer, voice=None, first=False):
         """One line of hers. The other gets it when she has said it."""
+        if line["kind"] == duet.WHISPER:
+            return self.thinks_to(line, peer)
         self.partner = peer
         self.chirping = bool(self.gallery and self.isk.has("sounds") and (duet.CHIRP.search(line["topic"]) or not first and random.randrange(100) < duet.CHIRPS))
         for isk in self.minds():
@@ -4633,6 +4642,74 @@ class Life:
             self.duet.stop()
         else:
             self.duet.say(line["id"], smiley.drop(out) or out, self.lang)  # a face alone is an answer too
+
+    # --- without a voice, see telepathy.py
+
+    def top_of_her(self):
+        """Where the top of her is: her name above the head, or the head."""
+        if self.real:
+            for s in self.w.call("find_slots", rootId=self.stand, namePattern="^Name Badge$", limit=5)["matches"]:
+                return self.w.call("get_slot_transform", id=s["id"])["global"]["position"]
+            if head := self.w.myself().get("headPosition"):
+                return {**head, "y": head["y"] + .35}
+        at = self.w.call("get_slot_transform", id=self.stand)["global"]
+        return {**at["position"], "y": at["position"]["y"] + 1.6 * at["scale"]["y"]}
+
+    def glimmers(self):
+        """Above her head, for as long as they think to each other."""
+        if on := bool(self.duet.now and self.duet.now["kind"] == duet.WHISPER):
+            self.glimmer.on(duet.SILENT + 30)
+        elif self.glimmer.wanted:
+            self.glimmer.off()
+
+    def thinks_to(self, line, peer):
+        """One thought for another character. People see only the glimmer, and the host reads it in the console."""
+        self.partner, self.whispered = peer, time.time()
+        line = {**line, "lines": self.musing.lines(line["id"]), "laugh": not line["left"] and not self.isk.grave and random.randrange(100) < telepathy.LAUGHS}
+        try:
+            if not line["lines"] or not line["left"]:
+                self.turn_to(Who(peer.full, peer.uid or None), exactly=True)
+            prompt = character.me.gender(telepathy.card(self.lang, line, peer.name, peer.he, lambda t: duet.plain(t, 200)))
+            think = lambda more="": "" if self.isk.off() else duet.plain(self.isk.thought(prompt + more), telepathy.LONGEST)
+            words = think()
+            if words and telepathy.said(words, line["lines"]):  # a small mind likes to repeat itself
+                words = think(telepathy.CARDS["en" if self.lang == "en" else "ru"]["again"].replace("{}", words))
+        except (mind.MindError, OSError, KeyError, ValueError) as e:
+            trouble("телепатия:", e)
+            words = ""
+        finally:
+            self.partner = None
+        if not re.search(r"\w", words) or not self.duet.on(line["id"]):
+            self.duet.stop()
+            return
+        print(f"~ {character.me.name} → {peer.name}: {words}", flush=True)
+        self.musing.note(line["id"], peer.name, True, words)
+        self.duet.say(line["id"], words, self.lang, line["laugh"])
+
+    def bursts(self):
+        """Both laugh, and nobody knows why. In the thread that says everything else."""
+        def job():
+            s = telepathy.SAYS["en" if self.lang == "en" else "ru"]
+            self.tell(random.choice(character.me.line("telepathy_laugh", s["laugh he" if character.me.he else "laugh"])), polite=True)
+        self.events.put((datetime.datetime.now().astimezone(), Who(console.WHO, people.CONSOLE), "paper", job))
+
+    def muses(self, busy):
+        """It is quiet, somebody is near, and another character of her host is here: they exchange a few thoughts. Returns whether they do."""
+        d = self.duet
+        if not d or d.now or self.herald and self.herald.run or not self.isk.can("telepathy"):
+            return False
+        peer = telepathy.due(list(d.peers.values()), self.herald.host if self.herald else "", time.time() - self.whispered, self.setting("whisper_minutes", telepathy.MINUTES))
+        if not peer or time.time() - self.last < 60 or not self.sociable() or self.isk.mind != "ollama" or self.busy() or busy() or self.asleep or self.isk.grave or self.isk.stories.now() or self.chat.on():
+            return False
+        self.whispered = time.time()
+        try:
+            who = self.near()
+            if not who or self.isk.radio.exam.on(key := self.isk.people.key(who), time.time()) or self.isk.school.on(key, time.time()):
+                return False
+            self.thinks_to(d.begin(peer, duet.WHISPER, random.randint(*telepathy.USUAL), ""), peer)
+        except (Gone, KeyError, TypeError) as e:
+            trouble("телепатия:", e, 300)
+        return True
 
     def falls_silent(self):
         """The other was told that it is enough: this one does not finish its line either."""
@@ -4692,6 +4769,7 @@ class Life:
             self.peek()
             self.nudge(busy)
             self.chatter(busy)
+            self.muses(busy)
             self.to_post(busy)
             self.wander(busy)
         if self.talked and time.time() - self.talked > 30:  # a quiet moment
@@ -5006,6 +5084,8 @@ class Life:
 
     def put_away(self, words=""):
         """Everything she has besides her body and voice."""
+        if self.glimmer:
+            self.glimmer.off()
         if self.duet:
             self.duet.close()
         if self.gear:

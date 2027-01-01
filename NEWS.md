@@ -2,6 +2,8 @@
 
 In short, for whoever has just updated and wonders why. The character reads this too: ask "what's new?". The newest stands first; details are in [CHANGELOG.md](CHANGELOG.md).
 
+- Telepathy! "Whisper to each other" or "talk telepathically about cheese", and two characters exchange thoughts in silence, while "~ telepathy ~" glimmers above their heads. Sometimes both suddenly burst out laughing. Ask either of them "what were you whispering about?" and you get an honest answer; add "word for word" to see all of it. Now and then the characters of one host whisper by themselves.
+- Chirps have subtitles: the words light up under the player while they sound. At the end you see the checksum and whether it matches: the program really reads the words back out of the sound.
 - A character can have catchwords like the heroes of cartoons: "Meow.", "Cheese in my ears!". The list, with when to say what, stands in `catchwords.txt` in the folder of the character, under F4, or behind `/catchwords`.
 - You can step into a talk of two characters: say something to either, and both hear it. "Wrap it up" ends it nicely, "enough" at once, "how long?" says how many lines are left, and "continue" starts another round.
 - When several characters are updated at once, they no longer read out the same list in chorus. There are five ways, and chance picks one each time: one tells and the others agree; in turns; with opinions, where each says what it thinks, or chirps it; briefly; or one crier tells it all. Choose your favourite: "the news in turns", "the news with opinions", "the news at random". To hear it now: "show the news in turns". In the console: `/news`.

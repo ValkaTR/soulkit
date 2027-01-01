@@ -2,6 +2,8 @@
 
 ## Not yet a version: on the way to 1.1
 
+- `telepathy.py`: a talk of `duet.py` without a voice (kind `whisper`), with a glimmering sign above both heads and, now and then, laughter at the end. The last talks are kept in memory only, and every line stands in the console. `whisper_minutes` in `config.json` (25; 0: never by themselves), feature `telepathy`. Engines without it talk aloud instead.
+- `captions.py`: subtitles under the player of a chirp, read by `squeak.py` out of the recording itself, with the checksum.
 - `catchwords.py`: the phrases a character is known by, in `catchwords.txt`.
 - `duet.py`: people can step into a talk of two characters; the card says whether a character is he or she.
 - `smiley.spoken()` in `Mouth.say()`: a face is no longer read aloud («:3» as "three") when a character speaks by itself.

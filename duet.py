@@ -7,21 +7,23 @@ People may step in. «Хватит» to either of them, or «Стоп» while on
 config.json: "duet_lines": how many lines a talk has (8); "features": {"duet": false} switches it off. Both languages are here."""
 import json, random, re, secrets, threading, time
 
+import telepathy
+
 SLOT = "SoulKITx card"
 LINES, MOST, LONGEST = 8, 20, 600  # lines of a talk, and at most; letters of a line
 CHIRPS = 12  # of a hundred lines are chirped even when nobody has asked for it
 CHIRP = re.compile(r"\bчирик|\bпочирик|\bязык\w* искин|\bchirp|\b(?:tongue|language) of the (?:ais|искин)", re.I)
 IDLE, QUICK, LOOK = 2, .6, 6  # seconds: how often the cards are read, and during a talk; how often new ones are looked for
 SILENT = 120  # seconds without an answer: then the talk is over
-TALK, FIGHT, RAP, ARGUE = "talk", "fight", "rap", "argue"
-KINDS = ((FIGHT, re.compile(r"\b(?:по|за|с)?(?:дер(?:ись|итесь|утся|ётесь)|драться|драк\w*|драчк\w*|бейтесь|биться|сразитесь|сразись|сразиться|махач\w*|fight\w*|brawl)|\bподраться\b", re.I)),
+TALK, FIGHT, RAP, ARGUE, WHISPER = "talk", "fight", "rap", "argue", telepathy.KIND  # the last one without a voice, see telepathy.py
+KINDS = ((WHISPER, telepathy.WHISPER), (FIGHT, re.compile(r"\b(?:по|за|с)?(?:дер(?:ись|итесь|утся|ётесь)|драться|драк\w*|драчк\w*|бейтесь|биться|сразитесь|сразись|сразиться|махач\w*|fight\w*|brawl)|\bподраться\b", re.I)),
          (RAP, re.compile(r"\bрэп\w*|\bреп\b|\bбатт?л\w*|\brap\b|\bbattle\b", re.I)),
          (ARGUE, re.compile(r"\b(?:по)?(?:спорь(?:те)?|спорить|ругай(?:тесь|ся)|ругаться|руга(?:йся|ться))\b|\bargue\b|\bdebate\b|\bquarrel\b", re.I)))
-TALKS = re.compile(r"\b(?:по|про|за|об)?(?:говори(?:те|ть|м)?|говорят|болтай(?:те)?|болтать|болтают|общай(?:ся|тесь)|общаться|общаются|беседуй(?:те)?|беседовать|беседуют|шепчи(?:те)?сь|знакомь(?:ся|тесь)|знакомиться|здоровай(?:ся|тесь)|здороваться|чирикай(?:те)?)\b|\bобсуди(?:те|ть)?\b|\b(?:talk|chat|speak|converse|discuss)\b", re.I)
+TALKS = re.compile(r"\b(?:по|про|за|об)?(?:говори(?:те|ть|м)?|говорят|болтай(?:те)?|болтать|болтают|общай(?:ся|тесь)|общаться|общаются|беседуй(?:те)?|беседовать|беседуют|знакомь(?:ся|тесь)|знакомиться|здоровай(?:ся|тесь)|здороваться|чирикай(?:те)?)\b|\bобсуди(?:те|ть)?\b|\b(?:talk|chat|speak|converse|discuss)\b", re.I)
 ASKS = re.compile(r"\bспроси(?:ть)?\b|\bask\b", re.I)
 EACH = re.compile(r"\bмежду собой\b|\bмеж собой\b|\bдруг с друг\w+|\bдруг друг\w+|\bвдво[её]м\b|\b(?:with |to |among |between )?(?:each other|one another|yourselves)\b", re.I)
 KIN = re.compile(r"\b(?:братом|брату|брата|сестрой|сестр[её]нкой|сестре|сестру|сестры|братиком|(?:другим|вторым) (?:искином|ии|ai))\b|\byour (?:brother|sister)\b|\bthe other ai\b", re.I)
-ALL_OF = re.compile(r"\b(?:подеритесь|сразитесь|поспорьте|поругайтесь|побейтесь|спорьте|деритесь)\b|\b(?:устройте|давайте|начинайте|have|start)\b.{0,20}\b(?:драк|драч|баттл|батл|махач|спор|battle|fight|debate|argument)", re.I)
+ALL_OF = re.compile(r"\b(?:(?:по|пере)?шепчитесь|(?:по)?шушукайтесь|подеритесь|сразитесь|поспорьте|поругайтесь|побейтесь|спорьте|деритесь)\b|\b(?:устройте|давайте|начинайте|have|start)\b.{0,20}\b(?:драк|драч|баттл|батл|махач|спор|battle|fight|debate|argument)", re.I)
 NOT = re.compile(r"\bне (?:по|об|за)?(?:говори|болтай|общай|спорь|дерит|дерись|руга|беседуй|спрашивай)|\b(?:хочу|хотел\w*|буду|давай я|мне|я|мы)\b(?! (?:прошу|хочу,? чтобы))[^,.!?]{0,20}\b(?:поговорить|поболтать|поспорить|подраться|пообщаться|поговорю|спросить)\b|\b(?:don'?t|do not|stop) (?:talk|chat|speak|fight|argu)|\bI(?:'ll| will| want to| wanted to)\b", re.I)
 MAY = re.compile(r"\bмо(?:жешь|жете|гли|г|гла)\b|\bа ну\b|\b(?:can|could|would|will) you\b", re.I)
 STOP = re.compile(r"\b(?:хватит|стоп|довольно|перестань(?:те)?|прекрати(?:те)?|замолчи(?:те)?|заткни(?:сь|тесь)|тихо|помолчи(?:те)?|стойте|брейк|успокой(?:тесь|ся)|угомони(?:тесь|сь)|отставить|enough|stop|quiet|shut up|break it up)\b", re.I)
@@ -65,6 +67,7 @@ class Peer:
         self.name = re.sub(r"[\"«»]", "", plain(d.get("name"), 40)) or "?"
         self.full = re.sub(r"[\"«»]", "", plain(d.get("full"), 40)) or self.name
         self.host, self.news, self.herald = str(d.get("host") or "")[:60], d["news"] if isinstance(d.get("news"), dict) else {}, d.get("herald")  # see herald.py
+        self.whispers = d.get("whispers") is True
         self.names = [n for x in (d.get("names") or [])[:20] if len(n := plain(x, 40)) > 2]
 
     def named(self, text):
@@ -91,6 +94,11 @@ def asked(text, peers, usual=LINES):
         if not peers:
             return "nobody"
         one = peers[0]
+    if k == WHISPER:
+        if not one.whispers:  # an older engine knows only the voice
+            k = TALK
+        else:
+            usual = random.randint(*telepathy.USUAL)
     if m := COUNT.search(text):
         usual = int(m[1])
     elif LONG.search(text):
@@ -117,7 +125,9 @@ class Duet:
         self.noticed = []  # what people have put in, as far as it is known here
         self.peers, self.cards, self.over, self.closed, self.lock = {}, {}, [], False, threading.RLock()  # cards: {slot: its field, or None}; over: ids of talks that are finished
         self.looked, self.line = 0, None  # line: what stands on the card now
+        self.laughs = lambda: None  # both burst out laughing, see telepathy.py
         self.last, self.stopped = None, lambda: None  # last: the talk that ended, for «продолжайте»; stopped(): the other was told to stop, so this one falls silent too
+        self.noted = lambda id, peer, text: None  # a thought of the other has come
         self.also, self.hurry = lambda: None, lambda: False  # what else is done at every look; whether to look often
 
     # --- the card
@@ -218,10 +228,13 @@ class Duet:
             if self.now and n <= self.now["n"]:
                 return
             left = max(0, min(MOST, left))
-            self.now = {"id": id, "peer": peer, "kind": line.get("kind") if line.get("kind") in (TALK, FIGHT, RAP, ARGUE) else TALK, "topic": plain(line.get("topic"), 200), "n": n, "left": min(left, self.now["left"] - 1) if self.now else left, "at": time.time(), "mine": True, "remark": self.now.get("remark") if self.now else None}
+            self.now = {"id": id, "peer": peer, "kind": line.get("kind") if line.get("kind") in (TALK, FIGHT, RAP, ARGUE, WHISPER) else TALK, "topic": plain(line.get("topic"), 200), "n": n, "left": min(left, self.now["left"] - 1) if self.now else left, "at": time.time(), "mine": True, "remark": self.now.get("remark") if self.now else None}
             left, self.waiting = self.now["left"], None
+            if self.now["kind"] == WHISPER:
+                self.noted(id, peer, plain(line.get("text"), telepathy.LONGEST))
             if not left:  # that was the last one
-                return self.end()
+                self.end()
+                return self.laughs() if line.get("kind") == WHISPER and line.get("laugh") is True else None
             heard = {**self.now, "text": plain(line.get("text")), "left": left - 1, "lang": line.get("lang")}
             self.now["remark"] = None
         self.heard(peer, heard)
@@ -252,14 +265,14 @@ class Duet:
     def on(self, id):
         return bool(self.now and self.now["id"] == id)
 
-    def say(self, id, text, lang):
-        """Its own line: the other gets it when the voice has ended."""
+    def say(self, id, text, lang, laugh=False):
+        """Its own line: the other gets it when the voice has ended. laugh: and then both laugh."""
         with self.lock:
             if not self.on(id):
                 return
             x = self.now
             x["n"], x["left"], x["at"] = x["n"] + 1, x["left"] - 1, time.time()
-            self.waiting = {"to": x["peer"].card, "id": id, "n": x["n"], "left": x["left"], "kind": x["kind"], "topic": x["topic"], "text": plain(text), "lang": lang}
+            self.waiting = {"to": x["peer"].card, "id": id, "n": x["n"], "left": x["left"], "kind": x["kind"], "topic": x["topic"], "text": plain(text), "lang": lang, **({"laugh": True} if laugh else {})}
 
     def step(self):
         """Hands the line over, and notices when the other says nothing any more."""
@@ -268,11 +281,15 @@ class Duet:
                 if self.busy():
                     self.now["at"] = time.time()
                     return
+                if self.now["kind"] == WHISPER and time.time() - self.now["at"] < telepathy.PAUSE:
+                    return
                 line, self.waiting = self.waiting, None
                 self.write(line)
                 self.now["mine"], self.now["at"] = False, time.time()
                 if not line["left"]:
                     self.end()
+                    if line.get("laugh"):
+                        self.laughs()
                 return
             if not self.now or self.now["mine"] or time.time() - self.now["at"] < SILENT:
                 return

@@ -19,6 +19,7 @@ ALL = {"diary": "she writes one, and rereads its end before each answer",
        "friends": "she asks people to be friends in the Contacts tab of Resonite, see friends.py; only with an account of her own",
        "metrics": "the button that shows how her computer is, and the numbers when somebody asks",
        "duet": "two characters in one world talk with each other when people ask for it, see duet.py",
+       "telepathy": "two characters exchange thoughts without a voice, with a glimmer above their heads, see telepathy.py",
        "smileys": "faces of signs at the end of an answer, see smiley.py",
        "jokes": "the joy of numbers and pieces of Wikipedia she brings up by herself", "chat": "the talk of several people, and the buttons that belong to it", "claims": "she checks big claims before she agrees"}
 

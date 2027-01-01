@@ -7,7 +7,7 @@ All of it is only there while she is awake, except for the players of sounds she
 Never shown: what was told as a secret or touched one, not even to the person it came from, for a thing that stands in the world can be seen by whoever comes in. A recording in which somebody speaks is played only for the one who gave it.
 What people say to her with «Говорить» is another matter altogether (recordings/) and cannot be reached from here."""
 import json, math, os, pathlib, re, struct, subprocess, tempfile, threading, time
-import album, avatar, character, facts, hologram, memes, people, player
+import album, avatar, captions, character, facts, hologram, memes, people, player
 from trouble import trouble
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -574,7 +574,7 @@ class Gallery:
     def sing(self, made, brief=False):
         """A sound she has made herself, see soundlab.py. brief: nobody has asked for it, so its player goes by itself after a while."""
         self.hush()
-        e = {"file": made["file"].name, "title": made["title"], "measured": {"seconds": made["seconds"]}, "made": True, "loop": made.get("loop"), "of": made.get("pictures")}
+        e = {"file": made["file"].name, "title": made["title"], "measured": {"seconds": made["seconds"]}, "made": True, "loop": made.get("loop"), "of": made.get("pictures"), "chirps": captions.chirps(made.get("form"))}
         threading.Thread(target=self._play, args=(made["file"], e, self.isk().home, self.turn, brief), daemon=True).start()
 
     def one(self, words, shot=None):
@@ -702,7 +702,10 @@ class Gallery:
                 return
             if e.get("loop") and not whim:
                 self.w.call("reflect_set", target=piece["player"], path="Loop", value=True)
+            words = captions.hung(self.w, piece, file, self.isk().home) if e.get("chirps") and "level" in piece else None
             self.w.call("call_method", target=piece["player"], method="Play", args=[])
+            if words:
+                words.start(lambda: turn == self.turn)
             print("включает звук:", title, flush=True)
             end = time.time() + float((e.get("measured") or {}).get("seconds") or 60) + 1.5
             while time.time() < end and turn == self.turn and self.sound is piece:
