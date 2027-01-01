@@ -10,4 +10,4 @@ New here: the colours, the glowing freckles, ears and tail tuft, the eyes, the m
 - you may use, change and pass on this body **for free**, with this note;
 - you may **not sell it**, alone or as part of something, however much you change it.
 
-If you want to earn money with something you build on SoulKIT, give your character another body: leave out this folder, or make your own with `tools/make_body.py`.
+If you want to earn money with something you build on SoulKITx, give your character another body: leave out this folder, or make your own with `tools/make_body.py`.

@@ -263,7 +263,7 @@ class Soul:
         self.live, self.others, self.gaze, self.asked_at = False, lambda: [], None, None
         self.nearby = lambda: []  # [(key, username)] of those who are in the world now
         self.stories.near = lambda: [(k, n, self.people.load(k)["call"]) for k, n in self.nearby()]
-        self.guide, self.guiding = guide.Talk(), False  # whether somebody wants to know how SoulKIT is set up, or is being led through it
+        self.guide, self.guiding = guide.Talk(), False  # whether somebody wants to know how SoulKITx is set up, or is being led through it
         self.things, self.keeping = None, False  # her inventory, see things.py, lent by live.py; keeping: whether the talk is about it
         self.growth = None  # changes how big she is, see growth.py
         self.apart = None  # apart(who): whether nobody else at all, not even the host, is within earshot

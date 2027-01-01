@@ -27,7 +27,7 @@ If you would rather not trust a ready-made file, or an update of Resonite has br
     git clone https://github.com/Maurdekye/mcplink
     cd mcplink
     git checkout b92fcf48f0f029d374c8fa96f1bf2cce92628d7d
-    git apply /path/to/soulkit/mcplink/soulkit.patch
+    git apply /path/to/soulkitx/mcplink/soulkit.patch
     dotnet build McpLink.csproj -c Release -p:ResonitePath=/path/to/Resonite
 
 The result is `bin/Release/McpLink.dll`.

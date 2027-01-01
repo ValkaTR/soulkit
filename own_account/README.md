@@ -4,7 +4,7 @@ Such a character is not an object in somebody's world but a user like you: it ha
 
 Read Resonite's rules about bots and accounts before you make one, and say in its profile that it is an AI.
 
-1. On the second computer, clone the project into `~/soulkit` and run `./setup.sh`: choose the small mind (for 11 GB) and an account of their own, then go on with step 4. By hand: follow [SETUP.md](../SETUP.md) up to step 5, with voice engine "fast" (`voice/fast.py` says what to install).
+1. On the second computer, clone the project into `~/soulkitx` and run `./setup.sh`: choose the small mind (for 11 GB) and an account of their own, then go on with step 4. By hand: follow [SETUP.md](../SETUP.md) up to step 5, with voice engine "fast" (`voice/fast.py` says what to install).
 2. Run `.venv/bin/python tools/first_steps.py` and answer `own` to the last question. It writes `characters/shoroh_ru/config.json` from `own_account/config.example.json` (made for a graphics card of 11 GB; with a larger one take out `small_mind` and what you like of `features` and `ollama`). These settings are laid over the common `config.json`, where all of them are explained.
 3. The mind: `ollama create soulkit-small -f own_account/Modelfile`.
 4. Log in to Resonite there once with **the character's** account, and put on an avatar you may use. The program puts name and panel beside it. (The body in `characters/shoroh_ru/body/` is for a character without an account.)

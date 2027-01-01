@@ -2,6 +2,7 @@
 
 In short, for whoever has just updated and wonders why. The character reads this too: ask "what's new?". The newest stands first; details are in [CHANGELOG.md](CHANGELOG.md).
 
+- The program is now called SoulKITx: there are many called plain «SoulKIT» already. Folders, settings and updates work as before, there is nothing to change.
 - ./show_context.sh shows everything the character reads before it answers: soul, diary, people, tools and your words, with the room they take. Nobody answers, and no memory changes.
 - The character can live as a service: in the background, without a window, awake with the computer. /service install in the console; ./start.sh then opens its console.
 - The character notices how something is said: it compares your voice with your usual one and guesses at irony; kind words said softly it takes as warmth. It gets to know you in ten spoken messages and keeps only numbers. It errs, as people do.
@@ -12,7 +13,7 @@ In short, for whoever has just updated and wonders why. The character reads this
 - I can be an interpreter: "translate for us". One speaks Russian, the other English, and I say it in the other language, until "stop translating". Other languages work in writing.
 - My host can set me up in words: "you are left-handed now", "you are a girl now", "turn off the skill plots", "what skills do you have?". In the console: /paw and /skill.
 - I notice who is really gone or asleep in the headset, whatever their status says. If somebody is near to smile about it, I may make a quiet joke in my bubble, without waking anybody.
-- I know whose character I am: who my host is, who pays for me and who wrote SoulKIT. Ask me: "who owns you?"
+- I know whose character I am: who my host is, who pays for me and who wrote SoulKITx. Ask me: "who owns you?"
 - I walk on my own paws: "come here". Where there is no way, I teleport as before.
 - I wave a paw: "wave", "wave your left paw". Whether I am left-handed, right-handed or at home with both is chosen in F4.
 - I see who stands with whom: "who is with whom?". When I am allowed to roam, I walk up to people and find a free place among them. I leave busy ones alone, and those who are away I may sniff.
@@ -34,7 +35,7 @@ In short, for whoever has just updated and wonders why. The character reads this
 - If I am with somebody when you call me from afar, I ask you first and say goodbye to them. Only with an account of my own.
 - "Go to sleep" works by word. The button "Good night" has moved to the board "Metrics" and has to be held for three seconds.
 - The board "Metrics" shows which models I think, see, speak and hear with.
-- I can explain how to set up SoulKIT, step by step, from the real manual.
+- I can explain how to set up SoulKITx, step by step, from the real manual.
 - When I leave a world where I was a guest, I close it after a quarter of an hour and save memory. Only with an account of my own.
 - I can restart, update and shut down when you say so, no button needed; I ask first.
 - I can update by myself, if you want: say "enable auto updates".

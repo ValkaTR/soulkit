@@ -30,7 +30,7 @@ VERBS = {k: re.compile(x) for k, x in {
     "respawn": r"респавн\w*|respawn\w*",
     "settings": r"настр\w+|настраивать|ветк\w+|автообновлени\w+|автоапдейт\w*|settings?|branch\w*|autoupdates?"}.items()}
 THINGS = {k: re.compile(x) for k, x in {
-    "engine": r"движ(?:ок|ка|ку|ком)|soulkits?|соу?л-?ки[тд]\w?|софт|engine|тебя|себя|you|yourself",
+    "engine": r"движ(?:ок|ка|ку|ком)|soulkit[sx]?|соу?л-?ки[тд]\w?|софт|engine|тебя|себя|you|yourself",
     "resonite": r"рез[оа]н[аиеэ]й?т\w{0,2}|resonite",
     "computer": r"компьютер\w?|комп[а]?|пк|тачку|машину|систем[уа]|pc|computer|machine|system",
     "all": r"вс[её]|anything|everything|all"}.items()}

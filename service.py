@@ -1,4 +1,4 @@
-"""The character as a service of the user (systemd): awake in the background, also without any window, and with the computer. One service for each folder of SoulKIT.
+"""The character as a service of the user (systemd): awake in the background, also without any window, and with the computer. One service for each folder of SoulKITx.
 
   ./start.sh                      goes in: to the service if there is one (and starts it if it is off), otherwise the character wakes in this window
   ./start.sh service              how it stands
@@ -18,9 +18,9 @@ NONE = 100  # exit code of enter(): no service here, wake in this window
 WORDS = {"": "status", "состояние": "status", "status": "status", "установить": "install", "установи": "install", "install": "install", "убрать": "remove", "убери": "remove", "удалить": "remove", "удали": "remove", "remove": "remove", "uninstall": "remove",
          "запустить": "start", "запусти": "start", "start": "start", "остановить": "stop", "останови": "stop", "stop": "stop", "перезапустить": "restart", "перезапусти": "restart", "заново": "restart", "restart": "restart",
          "вкл": "on", "on": "on", "выкл": "off", "off": "off", "журнал": "log", "log": "log"}
-UNIT = """# Made by SoulKIT (./start.sh service install). To take it away: ./start.sh service remove
+UNIT = """# Made by SoulKITx (./start.sh service install). To take it away: ./start.sh service remove
 [Unit]
-Description=SoulKIT: {name}, awake in a terminal of their own. To look into it: ./start.sh
+Description=SoulKITx: {name}, awake in a terminal of their own. To look into it: ./start.sh
 {needs}# never give up, however often it fails
 StartLimitIntervalSec=0
 [Service]
@@ -70,7 +70,7 @@ class Service:
             return ""
 
     def there(self):
-        """Set up, and for this folder: a copy of SoulKIT beside it must not walk into the other one's service."""
+        """Set up, and for this folder: a copy of SoulKITx beside it must not walk into the other one's service."""
         m = re.search(r"(?m)^WorkingDirectory=(.+)$", self.text())
         try:
             return bool(m) and pathlib.Path(self.plain(m[1])).resolve() == HERE

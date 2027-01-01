@@ -19,7 +19,7 @@ host, guest, desk = live.Who("H", "U-H", True), live.Who("G", "U-G"), live.Who("
 def say(text, who=host): said.clear(); did.clear(); return L.wants(who, text), " ".join(said)
 
 # --- somebody without a Resonite of her own: only the engine
-ok, t = say("обновись сейчас пожалуйста"); assert ok and "движка SoulKIT, от 02.01.2027" in t and "Гуглю; Помню вещи; Компас; и ещё 1" in t and "Скажи «да»" in t and "Resonite" not in t and not did, t
+ok, t = say("обновись сейчас пожалуйста"); assert ok and "движка SoulKITx, от 02.01.2027" in t and "Гуглю; Помню вещи; Компас; и ещё 1" in t and "Скажи «да»" in t and "Resonite" not in t and not did, t
 assert say("да") == (True, "") and did == ["renewal"]; assert not say("да")[0], "a «да» counts once"
 say("обновись"); assert not say("а что такое движок?")[0] and not say("да")[0], "another talk ends the question"
 say("обновись", desk); assert say("да", desk)[0] and did == ["renewal"], "whoever sits at this computer may do it too"
@@ -94,5 +94,5 @@ assert not seen(0, "Парк", "Парк") and not seen(10, "Дом", "Парк"
 assert not seen(850, "Парк", "Парк") and not seen(860, "Дом", "Парк") and not seen(1700, "Дом", "Парк"), "he was there again: it begins anew"
 assert seen(1761, "Дом", "Парк") == [("world_leave", "Парк")] and "закрыт" in tidied[-1] and not seen(1770, "Дом") and not k.left
 k.ask = lambda *a, **b: None; seen(0, "Дом", "Парк"); seen(901, "Дом", "Парк"); assert "McpLink" in tidied[-1]; k.how["tidy_minutes"] = 0; k.left.clear(); seen(0, "Дом", "Парк"); n = len(tidied); seen(9999, "Дом", "Парк"); assert len(tidied) == n
-assert [n for n, *_ in metrics.board(types.SimpleNamespace(read=lambda: []))] == ["SoulKIT", "Стабильная", "Разработка", "Ум (текст)", "Глаза", "Голос", "Слух"]
+assert [n for n, *_ in metrics.board(types.SimpleNamespace(read=lambda: []))] == ["SoulKITx", "Стабильная", "Разработка", "Ум (текст)", "Глаза", "Голос", "Слух"]
 print("UPDATES OK")

@@ -17,7 +17,7 @@ KINDS = {k: re.compile(x) for k, x in {
     "is on": r"включен[аоы]?|выключен[аоы]?|enabled|disabled|статус|status|настройк[аи]|settings?",
     "auto": r"авто|автообновлени\w*|автоапдейт\w*|автоматическ\w+|autoupdat\w*|automatic(?:ally)?|auto",
     "alone": r"сам[аои]?|autoself",
-    "engine": r"движ(?:ок|ка|ку|ком)|soulkits?|соу?л-?ки[тд]\w?|софт|engine",
+    "engine": r"движ(?:ок|ка|ку|ком)|soulkit[sx]?|соу?л-?ки[тд]\w?|софт|engine",
     "resonite": r"рез[оа]н[аиеэ]й?т\w{0,2}|resonite",
     "computer": r"компьютер\w?|комп[а]?|пк|тачку|машину|систем[уа]|pc|computer|machine|system",
     "self": r"себя|yourself",
@@ -32,7 +32,7 @@ KINDS = {k: re.compile(x) for k, x in {
               r"please|pls|now|just|hey|ok|okay|can|could|would|will|you|your|the|my|a|an|to|for|of|and|check|if|there|is|are|any|install|get|download|do|it|let'?s|want|i|need|again|right|quickly|whole|of|in|completely|immediately|asap|atonce|straight|away"}.items()}
 AT_ONCE = re.compile(r"\bбез (?:всяких |лишних |моего |моей )?(?:подтвержден\w+|вопрос\w+|спрос\w*|разговор\w*)|\bне (?:спрашивая?|переспрашивая?|спрашивай|переспрашивай)\b|\bwithout (?:any )?(?:asking|confirmation|confirming|questions)\b|\b(?:don'?t ask|no questions(?: asked)?|no confirmation)\b", re.I)  # «обновись без подтверждения»: only updates listen to it
 TOGETHER = [(AT_ONCE, "сразу")] + [(re.compile(a), b) for a, b in ((r"\bshut (?:yourself )?down\b", "shutdown"), (r"\b(?:turn|power|switch) (yourself |)off\b", r"\1 turnoff"), (r"\b(?:turn|power|switch) on\b", "turnon"), (r"\bturn\b(.{0,30})\boff\b", r"turnoff \1"), (r"\bturn\b(.{0,30})\bon\b", r"turnon \1"), (r"\bshut\b(.{0,30})\bdown\b", r"turnoff \1"),
-                                              (r"\bbleeding[- ]edge\b", "bleedingedge"), (r"\bauto[- ]?updat(?:es?|ing)\b", "autoupdate"), (r"\b(?:all )?by (?:your|it)self\b|\bon your own\b", "autoself"), (r"\bавто[- ]обновлени", "автообновлени"), (r"\bсо?у?л[- ]кит", "соулкит"), (r"\bsoul[- ]kit\b", "soulkit"),
+                                              (r"\bbleeding[- ]edge\b", "bleedingedge"), (r"\bauto[- ]?updat(?:es?|ing)\b", "autoupdate"), (r"\b(?:all )?by (?:your|it)self\b|\bon your own\b", "autoself"), (r"\bавто[- ]обновлени", "автообновлени"), (r"\bсоу?л[- ]?кит(?:[- ]?(?:икс\w?|x|х)\b)?", "соулкит"), (r"\bsoul[- ]?kit(?:[- ]?x)?\b", "soulkit"),
                                               (r"\b(?:и )?то,? и (?:то|другое)\b", "оба"))]
 LONGEST = 120  # letters
 POLITE = r"(?:пожалуйста|плиз|ну|давай|а|теперь|сейчас|уже|всё|все|тогда|пора|можешь|ты|и|спокойной ночи|доброй ночи|сладких снов|please|now|ok|okay|you can|can|could|you|time to|it's|its|and|good night|sweet dreams|so|then)"
@@ -77,11 +77,11 @@ def sleeps(text, names=()):
 def asked(text, names=()):
     """What this message orders, or None:
       sleep                                       good night: she writes her diary and sleeps
-      engine | engine new | engine off            her own program, SoulKIT: anew, updated, ended
+      engine | engine new | engine off            her own program, SoulKITx: anew, updated, ended
       restart | off | on | update                 Resonite
       reboot | poweroff                           the computer
       which | both                                an update, without saying of what; of everything
-      branch stable | branch latest               which versions of SoulKIT she takes
+      branch stable | branch latest               which versions of SoulKITx she takes
       auto WHAT on | auto WHAT off | auto status  updates without being asked; WHAT: engine, resonite, both, or ? if it was not said"""
     if sleeps(text, names):
         return "sleep"

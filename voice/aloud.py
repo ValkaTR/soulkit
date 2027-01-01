@@ -161,7 +161,7 @@ DAY_CASE = {**dict.fromkeys("с со до от ото после около кр
 IS_DAY = re.compile(r"(?:\b(?:сегодня|завтра|послезавтра|вчера|позавчера)(?: уже| ещё| у нас)*(?: было| будет)?(?: \w+,)?|\bэто|\bдат[аы]|\bчисло|\bнаступ\w+|[:—–-])\s*$", re.I)  # the day itself, not something on that day
 HAPPENS = re.compile(r"\b\w+(?:л|ла|ло|ли|лся|лась|лось|лись|ю|юсь|у|усь|ем|емся|им|имся|ет|ется|ит|ится|ут|утся|ют|ются|ят|ятся|ат|ть|ться)\s*$", re.I)
 VERSION = re.compile(r"(?<![\w.,])\d+(?:\.\d+){2,}(?![\w]|\.\d)")
-OF_TWO = re.compile(r"(\bверси\w+ (?:[A-Za-z]\w* )?|\bSoulKIT (?:v ?)?|\bv ?)(\d+)\.(\d+)(?![\d,]|\.\d)", re.I)  # «версия 1.1» is no fraction
+OF_TWO = re.compile(r"(\bверси\w+ (?:[A-Za-z]\w* )?|\bSoulKITx (?:v ?)?|\bv ?)(\d+)\.(\d+)(?![\d,]|\.\d)", re.I)  # «версия 1.1» is no fraction
 
 
 def day(m):

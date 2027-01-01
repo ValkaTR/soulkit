@@ -8,7 +8,7 @@ set -euo pipefail
 cd "$(dirname "$(readlink -f "$0")")"
 . tools/download.sh
 [[ ! -e .made_by_release ]] || stop "This folder is the template of the release. Make a copy with git clone and start setup.sh there."
-[[ -d own_account ]] || stop "This is not a copy of SoulKIT: its characters are set up by hand."
+[[ -d own_account ]] || stop "This is not a copy of SoulKITx: its characters are set up by hand."
 [[ $(uname -sm) == "Linux x86_64" ]] || stop "This script is for Linux on x86-64. For anything else see SETUP.md."
 for a; do [[ $a =~ ^(--check|--yes)$ ]] || { sed -n '2,6s/^# \{0,1\}//p' "$0"; [[ $a == -h || $a == --help ]] && exit; exit 1; }; done
 for p in curl sha256sum tar; do command -v "$p" >/dev/null || stop "The program $p is missing."; done

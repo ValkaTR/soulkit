@@ -2,6 +2,7 @@
 
 ## Not yet a version: on the way to 1.1
 
+- The project has a new name, SoulKITx (before: SoulKIT), and a new address, github.com/ValkaTR/soulkitx; the old one leads there. Files, services and models whose names begin with `soulkit` keep them, so nothing breaks.
 - `./show_context.sh [words] [--who ID] [--from NAME] [--now] [--raw]`: the whole context before an answer, put together by the code of a real talk on a copy of the files.
 - A service (systemd, of the user): `./start.sh service install | remove | start | stop | restart | on | off | log`, `/service` in the console, a question in `setup.sh`. `./start.sh` opens the console of the running service, or starts it.
 - Tone of voice: a dull, slow, drawn out voice compared with the usual one of the same person, and praise in such a voice as a hint at irony. Switch: `"tone"` in `"features"`.
@@ -15,9 +16,9 @@
 - Updating the engine with a button on the board «Metrics», by word («update yourself»), or by itself. It keeps your own settings and characters, and brings a new McpLink into Resonite when there is one.
 - Two branches of updates: «stable» takes finished versions only, «development» everything new. The board shows your version and the newest of both; the character mentions a new one once and says what it brings (`NEWS.md`).
 - Restart, update and shut down the engine, and for a character with an account of its own Resonite and the computer too, by voice, by text, in the console and in Contacts. It asks first.
-- Automatic updates, on or off by word, for SoulKIT and for the Resonite of a character with an account of its own.
+- Automatic updates, on or off by word, for SoulKITx and for the Resonite of a character with an account of its own.
 - A character with an account of its own closes a world it was a guest in, fifteen minutes after leaving it (`"tidy_minutes"`). Needs the McpLink that comes with this version.
-- The character explains from README, SETUP and the manual how to set up SoulKIT, one step at a time.
+- The character explains from README, SETUP and the manual how to set up SoulKITx, one step at a time.
 - The README says what to say for each skill, and gives the launch options for Steam.
 - A character with an account of its own lives more by itself: it accepts friend requests (or asks the host, as you like), may send some of its own, talks with every friend in Contacts in writing and by voice message, and visits friends who invite it. Needs the McpLink that comes with this version.
 - Called away from company, it asks first, says goodbye and only then goes.

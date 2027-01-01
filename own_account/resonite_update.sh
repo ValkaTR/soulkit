@@ -26,7 +26,7 @@ fetch)
   [ "$(build now)" = "$new" ] && { echo fresh; exit 0; }
   grep -qx "$new" .bad 2>/dev/null && { echo "fresh (version $new did not work here)"; exit 0; }
   to=$(other); [ "$(build $to)" = "$new" ] && { echo ready; exit 0; }
-  [ -f $C/account ] || { echo "login needed: ~/soulkit/own_account/resonite_update.sh login"; exit 2; }
+  [ -f $C/account ] || { echo "login needed: ~/soulkitx/own_account/resonite_update.sh login"; exit 2; }
   [ "$(df --output=avail -BG $H | tail -1 | tr -dc 0-9)" -gt 8 ] || { echo "the disk is full"; exit 1; }
   rm -f $to/.build
   [ -d $to ] || cp -a --reflink=auto now/. $to/   # so that only the difference is loaded

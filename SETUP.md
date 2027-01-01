@@ -6,8 +6,8 @@ The order matters little, but each step can be tried by itself. You can stop aft
 
 ## 1. The project
 
-    git clone https://github.com/ValkaTR/soulkit.git
-    cd soulkit
+    git clone https://github.com/ValkaTR/soulkitx.git
+    cd soulkitx
     python3.14 -m venv .venv
     .venv/bin/pip install -r requirements.txt
     .venv/bin/python tools/first_steps.py

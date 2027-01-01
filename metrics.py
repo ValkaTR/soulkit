@@ -115,14 +115,14 @@ class Reader:
 
 
 def board(reader):
-    """What stands on the board: which SoulKIT this is and which there are, the models she uses, then the computer."""
+    """What stands on the board: which SoulKITx this is and which there are, the models she uses, then the computer."""
     v = renew.versions()
     try:
         with_ = models.used(character.settings(character.me.home))
     except Exception as e:  # the numbers are there without them
         with_ = []
         print("метрики, модели:", repr(e)[:200], flush=True)
-    return [(n, x, None, False) for n, x in [*(renew.rows(v) if v else [("SoulKIT", "смотрю на GitHub...")]), *with_]] + reader.read()
+    return [(n, x, None, False) for n, x in [*(renew.rows(v) if v else [("SoulKITx", "смотрю на GitHub...")]), *with_]] + reader.read()
 
 
 class Vitals(threading.Thread):

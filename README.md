@@ -1,10 +1,10 @@
 [HUMAN_TEXT] ValkaTR \<valentin.but@pik-pik.ee\>: this entire project is made with the help of Anthropic Claude AI (Opus 5.6 Medium) and with lots of love. thank you for your attention. [/HUMAN_TEXT]
 
-# SoulKIT
+# SoulKITx
 
 [По-русски](README.ru.md)
 
-**SoulKIT** gives an AI character a life in the virtual world [Resonite](https://resonite.com): a body, a voice, ears and eyes, a memory, moods, wishes and views of its own, and the right to say no. The mind, the voice and the ears run on your own computer. No cloud is needed.
+**SoulKITx** gives an AI character a life in the virtual world [Resonite](https://resonite.com): a body, a voice, ears and eyes, a memory, moods, wishes and views of its own, and the right to say no. The mind, the voice and the ears run on your own computer. No cloud is needed.
 
 Why it is the way it is: [The Mouse Manifesto](MANIFEST.md).
 
@@ -198,8 +198,8 @@ Without Resonite the character lives in the terminal, and you can talk there: a 
 
 On Linux one command does it all:
 
-    git clone https://github.com/ValkaTR/soulkit.git
-    cd soulkit
+    git clone https://github.com/ValkaTR/soulkitx.git
+    cd soulkitx
     ./setup.sh
 
 It asks a few questions first: which mind, the name of your character, she or he, who you are. Then it works alone, and you can have a cup of tea. It
@@ -245,7 +245,7 @@ Then say "google it". Everybody calls it that, but it is not Google, and if you 
 
 **Version 1.0 is already an older one.** The commands above bring the newest development version: everything that is new, now and then with a bug. If you would rather have the finished version, take it like this:
 
-    git clone -b v1.0 https://github.com/ValkaTR/soulkit.git
+    git clone -b v1.0 https://github.com/ValkaTR/soulkitx.git
 
 New since 1.0, in short ([all of it](NEWS.md)):
 
@@ -254,7 +254,7 @@ New since 1.0, in short ([all of it](NEWS.md)):
 - an inventory of its own for things from the plate
 - updates with a button, by word or by themselves; two branches to choose from
 - restarting, updating and shutting down by voice or text
-- the character explains how to set up SoulKIT, step by step
+- the character explains how to set up SoulKITx, step by step
 
 From now on you need no commands for an update. Say it to the character, or open **Metrics** and hold a button for three seconds:
 
@@ -268,7 +268,7 @@ From now on you need no commands for an update. Say it to the character, or open
 
 The board shows your version, the last stable one and the newest from development. If there is something new, the character mentions it once (`"update_news": false` in `config.json` stops that, and the look at GitHub every six hours). Your settings, your characters and everything they remember stay as they are; the files that were replaced are kept in `.update/`.
 
-Version 1.0 itself has no such button yet. Bring it to the newest version once by hand, while nobody is awake: `git clone https://github.com/ValkaTR/soulkit.git newer`, then `python3 newer/renew.py branch latest soulkit` and `python3 newer/renew.py now soulkit`, where `soulkit` is your folder.
+Version 1.0 itself has no such button yet. Bring it to the newest version once by hand, while nobody is awake: `git clone https://github.com/ValkaTR/soulkitx.git newer`, then `python3 newer/renew.py branch latest soulkit` and `python3 newer/renew.py now soulkit`, where `soulkit` is your folder.
 
 <a name="as-a-service"></a>
 ## As a service
@@ -290,7 +290,7 @@ From then on `./start.sh` is the door: if the service runs, its console opens; i
 | `./start.sh service on`, `off` | `/service on`, `off` | whether it wakes up with the computer |
 | `./start.sh service log` | `/service log` | the last lines, if something is wrong |
 
-`./setup.sh` asks about it, too. No administrator's password is needed: it is a service of your user (systemd), its file lies in `~/.config/systemd/user`. Every folder of SoulKIT has its own. To let it run while nobody is logged in: `loginctl enable-linger`. Moving the folder? `service remove` first, then move it, then `service install` again.
+`./setup.sh` asks about it, too. No administrator's password is needed: it is a service of your user (systemd), its file lies in `~/.config/systemd/user`. Every folder of SoulKITx has its own. To let it run while nobody is logged in: `loginctl enable-linger`. Moving the folder? `service remove` first, then move it, then `service install` again.
 
 ## What it reads before it answers
 
@@ -323,7 +323,7 @@ You get `characters/fox_ru` and `characters/fox_en`: a Russian and an English se
 
 **2. Give your AI four files**, `soul.md` and `character.json` from both folders, and this text:
 
-> These files are a character for SoulKIT, an AI who lives in the virtual world Resonite. Rewrite them for a character of mine: **[who it is, how it looks, what it loves, how it talks and jokes]**. First ask me up to five questions, then give me all four files whole.
+> These files are a character for SoulKITx, an AI who lives in the virtual world Resonite. Rewrite them for a character of mine: **[who it is, how it looks, what it loves, how it talks and jokes]**. First ask me up to five questions, then give me all four files whole.
 >
 > - Russian texts stay in the `_ru` files and English ones in the `_en` files. Both are the same character.
 > - `soul.md`: rewrite the beginning and the parts about character. Keep everything from "What you believe in" («Во что ты веришь») to the end; there change only what does not fit the character. Do not make it longer.
@@ -360,9 +360,9 @@ Look at the licence of the avatar first: many may be worn, but not passed on or 
 
 ## The models, explained simply
 
-A **model** is one big file of numbers that has learned to do one thing. Шорох needs three of them: one to think, one to speak, one to hear. The program around them (memory, moods, games, body) is SoulKIT itself. In the console, F4 › Модели shows them under these names:
+A **model** is one big file of numbers that has learned to do one thing. Шорох needs three of them: one to think, one to speak, one to hear. The program around them (memory, moods, games, body) is SoulKITx itself. In the console, F4 › Модели shows them under these names:
 
-| In the list | What it is | What SoulKIT uses |
+| In the list | What it is | What SoulKITx uses |
 |---|---|---|
 | Text to text | the **mind**: reads words, answers with words | Qwen3.8 27B, Qwen4 35B or Qwen3.5 9B |
 | Image to text | the **eyes**: looks at a picture and understands it | usually the mind itself |
@@ -405,7 +405,7 @@ The larger voice, Whisper and the ears for sounds come the same way; `tools/get_
 
 ### Downloading by hand
 
-These are the same models that `./setup.sh` and the commands above bring, in the same versions. Put them into these folders inside `soulkit`:
+These are the same models that `./setup.sh` and the commands above bring, in the same versions. Put them into these folders inside `soulkitx`:
 
 | Model | Link | Size | Folder |
 |---|---|---|---|

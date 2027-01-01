@@ -18,7 +18,7 @@ import datetime, json, math, os, pathlib, re, subprocess, sys, threading, time
 
 import bedside, caretaker, contact, errand, friends, messenger, orders, places, presence, rights, teleport, tongue
 
-ORDERS = "restart", "on", "off", "reboot", "poweroff", "update", "update all", "auto on", "auto off", "friends on", "friends off", "friends take", "respawn", "wake"  # update all: SoulKIT too; auto: whether Resonite takes a new version by itself
+ORDERS = "restart", "on", "off", "reboot", "poweroff", "update", "update all", "auto on", "auto off", "friends on", "friends off", "friends take", "respawn", "wake"  # update all: SoulKITx too; auto: whether Resonite takes a new version by itself
 LEAP, PATIENCE = "keeper_leap", 15  # a wish for his mind, see lend(); so many fifths of a second it may lie there
 PLAN = "keeper_plan"  # several orders in one, from live.py, see errand.py
 PLANNED, CALM = 3 * 3600, 60  # seconds: so long a list of orders holds; so long after his own start he goes on with it, for his mind has to wake first
@@ -160,8 +160,8 @@ class Keeper(threading.Thread):
         self.hurry = False  # somebody waits for the new version
         self.wants_nap = None  # why; the character sleeps while Resonite changes to the new version
         self.wants_reboot = None  # why; caretaker.py lets the character say good night first
-        self.wants_engine = None  # the same for SoulKIT itself, a word of POWER in live.py: asked for in the chat
-        self.both = False  # after the new Resonite, a new SoulKIT too
+        self.wants_engine = None  # the same for SoulKITx itself, a word of POWER in live.py: asked for in the chat
+        self.both = False  # after the new Resonite, a new SoulKITx too
         self.goal, self.woke = None, self.clock()  # the place where he appears when he comes to the host, as teleport.asked() says it; when this program began
         self.trip, self.report, self.report_lang = None, "", "ru"  # on his way to call somebody, see messenger.py; what he has to tell the host about it
         self.left = {}  # {a world he was a guest in: since when he is somewhere else}
@@ -667,7 +667,7 @@ class Keeper(threading.Thread):
                 if (self.ask("world_leave", world=n) or {}).get("left"):
                     self.say(f"мир «{name}» закрыт: я ушёл оттуда {minutes} мин назад")
                 else:
-                    self.once(f"мир «{name}» закрыть не вышло. Для этого нужен McpLink из новой версии SoulKIT")
+                    self.once(f"мир «{name}» закрыть не вышло. Для этого нужен McpLink из новой версии SoulKITx")
 
     def arrive(self, now, world):
         """In the world of somebody else: his body has to load, and if it does not, a respawn brings it. Then to the host, if they have asked him to come."""

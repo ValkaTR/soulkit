@@ -8,11 +8,11 @@ versions() is what the board shows. With auto() she renews herself: at the start
 Nothing unknown is ever overwritten: code that was never published, so somebody's own or newer, stops the whole update before the first file. What is replaced goes to .update/, the last three times.
 New parts for Python (requirements.txt) are installed first. A new McpLink goes into Resonite too, if there is one of ours. Nothing of yours leaves this PC: it only downloads.
 
-  python renew.py [now | branch stable | branch latest | auto on | auto off] [FOLDER]      FOLDER: another SoulKIT on this PC; without a word before it only looks"""
+  python renew.py [now | branch stable | branch latest | auto on | auto off] [FOLDER]      FOLDER: another SoulKITx on this PC; without a word before it only looks"""
 import datetime, hashlib, json, os, pathlib, re, shutil, subprocess, sys, tempfile, threading, time
 
 HERE = pathlib.Path(__file__).resolve().parent
-URL, BRANCH = "https://github.com/ValkaTR/soulkit.git", "main"
+URL, BRANCH = "https://github.com/ValkaTR/soulkitx.git", "main"
 CACHE = pathlib.Path.home() / ".cache/soulkit/engine.git"
 PATIENCE, KEEP, BEGUN = 90, 3, time.time()  # seconds for the download; how many times .update/ goes back; when this program began
 OURS = re.compile(r"^(?:config\.json|\.gitignore|README[^/]*|claude_rules\.md|radio/README\.md|tests/test_homeworld\.py|(?:characters|world|docs)/.*)$")  # not touched in a plain folder
@@ -374,7 +374,7 @@ def apply(plan):
 
 
 def places():
-    """The mods folders of every Resonite this SoulKIT may have to do with: Steam's, and those of characters with an account of their own."""
+    """The mods folders of every Resonite this SoulKITx may have to do with: Steam's, and those of characters with an account of their own."""
     sys.path.insert(0, str(HERE / "tools"))
     try:
         import install_mcplink
@@ -454,7 +454,7 @@ def main(*words):
     if words and pathlib.Path(words[-1]).is_dir():
         HERE, words = pathlib.Path(words[-1]).resolve(), words[:-1]
         if not (HERE / "live.py").exists():
-            return print(f"{HERE}: здесь нет SoulKIT")
+            return print(f"{HERE}: здесь нет SoulKITx")
     if words == ("now",):  # while nobody is awake there
         return now()
     if len(words) == 2 and words[0] == "branch" and words[1] in (STABLE, LATEST):
@@ -474,7 +474,7 @@ def main(*words):
 def rows(v):
     """The versions for the board: [(name, value)]."""
     own = "своя сборка"
-    return [("SoulKIT", v["used"] or own), ("Стабильная", (v["stable"] or "ещё нет") + (" ←" if v["branch"] == STABLE else "")), ("Разработка", v["latest"] + (" ←" if v["branch"] == LATEST else ""))]
+    return [("SoulKITx", v["used"] or own), ("Стабильная", (v["stable"] or "ещё нет") + (" ←" if v["branch"] == STABLE else "")), ("Разработка", v["latest"] + (" ←" if v["branch"] == LATEST else ""))]
 
 
 if __name__ == "__main__":

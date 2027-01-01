@@ -1,6 +1,6 @@
 """The show when she teleports: a pillar of light, rings that run up it, embers, and a sound; once where she vanishes and once where she appears.
 
-The sounds are files the host puts into effects/: teleport_out and teleport_in, as .wav, .ogg or .mp3; one of them serves for both, without any it is silent. SoulKIT comes with two of its own, see tools/teleport_sounds.py; sounds out of a game belong to its makers and stay on the PC they are on.
+The sounds are files the host puts into effects/: teleport_out and teleport_in, as .wav, .ogg or .mp3; one of them serves for both, without any it is silent. SoulKITx comes with two of its own, see tools/teleport_sounds.py; sounds out of a game belong to its makers and stay on the PC they are on.
 All is built before it begins, so that others have it loaded by then, and gone some seconds later. Nothing here may ever keep her from teleporting: whoever calls it catches what goes wrong."""
 import math, pathlib, random, threading, time
 

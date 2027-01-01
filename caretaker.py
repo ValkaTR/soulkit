@@ -136,7 +136,7 @@ class Caretaker:
                 continue  # it did not work: awake again
             if self.keeper and self.keeper.wants_nap and not self.end.is_set():
                 self.keeper.nap()
-                if getattr(self.keeper, "both", False):  # Resonite and SoulKIT
+                if getattr(self.keeper, "both", False):  # Resonite and SoulKITx
                     self.keeper.both = False
                     renewed()
                     return ANEW

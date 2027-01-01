@@ -1,4 +1,4 @@
-"""«Как поставить такого же себе?»: she reads the real instructions of SoulKIT, README, SETUP and the manual, and leads a newcomer through them, one step at a time.
+"""«Как поставить такого же себе?»: she reads the real instructions of SoulKITx, README, SETUP and the manual, and leads a newcomer through them, one step at a time.
 
 The texts lie beside the program, or, where it is a copy without them, in the history that renew.py keeps. She gets the sections that fit the question, whole and word for word: commands must not come from memory.
 The tool is offered only while the talk is about it, and for a while after, see Talk."""
@@ -34,13 +34,13 @@ class Talk:
 
 
 def tool():
-    return NAME, ("Инструкция к программе SoulKIT, на которой ты живёшь: установка, настройка, модели, Resonite, свой персонаж, умения и команды. Возвращает настоящий текст. Читай её каждый раз, прежде чем объяснять что-то из этого, и перед каждым новым шагом установки."), {
+    return NAME, ("Инструкция к программе SoulKITx, на которой ты живёшь: установка, настройка, модели, Resonite, свой персонаж, умения и команды. Возвращает настоящий текст. Читай её каждый раз, прежде чем объяснять что-то из этого, и перед каждым новым шагом установки."), {
         "type": "object", "properties": {"question": {"type": "string", "description": "О чём прочесть, ключевыми словами по-русски и по-английски, например: «установка Linux setup install», «параметры запуска Steam launch options», «видеокарта модели graphics card»"}}, "required": ["question"]}
 
 
 def note():
     """For her answer, while the talk is about it."""
-    return ("Речь может идти об установке или об умениях твоей программы. Она называется SoulKIT, бесплатная и открытая: https://github.com/ValkaTR/soulkit. Поставить её может каждый на свой компьютер, вместе с ней приходит персонаж Шорох; ты сама не копируешься, твоя память и твой характер остаются здесь. "
+    return ("Речь может идти об установке или об умениях твоей программы. Она называется SoulKITx, бесплатная и открытая: https://github.com/ValkaTR/soulkitx. Поставить её может каждый на свой компьютер, вместе с ней приходит персонаж Шорох; ты сама не копируешься, твоя память и твой характер остаются здесь. "
             "Помогаешь новичку с установкой, так: сначала прочти инструкцию инструментом read_manual. Спроси, какая у человека система (готовая установка есть только для Linux) и какая видеокарта. Потом веди по одному шагу за раз: скажи шаг, дождись «готово» или ошибки, и только тогда следующий. "
             "Команды, адреса и параметры переписывай из инструкции буква в букву, каждую на отдельной строке, чтобы их можно было скопировать; из памяти не пиши ни одной. Чего в инструкции нет, о том так и скажи и дай ссылку. Ошибку попроси прочесть целиком. Если человек спрашивал о другом, об этом не говори.\n")
 
@@ -92,7 +92,7 @@ def look(question, small=False):
     words = stems(str(question or ""))
     all_ = [s for name in PAPERS for s in sections(name, text(name))]
     if not all_:
-        return "Ошибка: инструкции сейчас не достать, GitHub не отвечает. Скажи об этом честно и дай ссылку https://github.com/ValkaTR/soulkit, там всё написано."
+        return "Ошибка: инструкции сейчас не достать, GitHub не отвечает. Скажи об этом честно и дай ссылку https://github.com/ValkaTR/soulkitx, там всё написано."
     if not words:
         return "Ошибка: напиши в question, о чём прочесть."
 

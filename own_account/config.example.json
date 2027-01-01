@@ -55,14 +55,14 @@
     "keep_alive": -1
   },
   "resonite": {
-    "command": "~/soulkit/own_account/resonite.sh -LoadAssembly Libraries/ResoniteModLoader.dll",
+    "command": "~/soulkitx/own_account/resonite.sh -LoadAssembly Libraries/ResoniteModLoader.dll",
     "service": "soulkit-resonite",
-    "prepare": "~/soulkit/own_account/resonite.sh sound",
+    "prepare": "~/soulkitx/own_account/resonite.sh sound",
     "device": "soulkit_voice",
     "every_hours": 24,
     "most_gb": 14,
     "leave": [],
-    "update": "~/soulkit/own_account/resonite_update.sh"
+    "update": "~/soulkitx/own_account/resonite_update.sh"
   },
-  "autostart": "soulkit"
+  "autostart": "soulkitx"
 }

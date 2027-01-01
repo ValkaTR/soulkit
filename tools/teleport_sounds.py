@@ -1,4 +1,4 @@
-"""Makes the two sounds of teleporting that come with SoulKIT, out of numbers alone: nothing in them is recorded or taken from anywhere.
+"""Makes the two sounds of teleporting that come with SoulKITx, out of numbers alone: nothing in them is recorded or taken from anywhere.
 
   voice/.venv/bin/python tools/teleport_sounds.py FOLDER     writes teleport_out.wav and teleport_in.wav there"""
 import pathlib, sys, wave
