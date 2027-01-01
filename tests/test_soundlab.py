@@ -44,6 +44,7 @@ for part, above in ((x[4800:43200], True), (x[52800:91200], False)):
 for text in ("Привет, брат! Сыр под ёлкой.", "Hello 73", "Tere, öö! Õun 🐭"):
     z = np.concatenate([np.zeros(9999), squeak.say(text), np.zeros(4000), squeak.say("ещё"), np.zeros(999)])[::3]; assert squeak.read(z + rng.standard_normal(len(z)) * .03) == [text, "ещё"], text
 assert squeak.read(rng.standard_normal(16000 * 20)) == [] == squeak.read(S.noise("pink", 5, rng)[::3]) and squeak.read(np.zeros(100)) == []
+assert (squeak.LOW, squeak.STEP, squeak.LONG, bytes(a * 16 + b for a, b in zip(squeak.CALL[::2], squeak.CALL[1::2])).hex()) == (2000, 200, .04, "0f3c0f78") and squeak.packed("Мышь поймала радиоволну!").hex().startswith("1800ccfbf8fc20efee") and squeak.packed("The mouse caught a radio wave!").hex().startswith("1e00546865206d6f75"), "the README explains it so, for reading by eye"
 broken = squeak.say("Привет")[::3].copy(); broken[8000:9500] = S.tone("sine", 3000, 1)[:1500]; assert squeak.read(broken) == [], "what did not arrive whole is not guessed"
 r = {"seconds": 3, "heard": 3, "silent": True, "squeak": ["Привет"]}; assert "искинов" in plate.told(r) and "«Привет»" in plate.told(r) and "искинов" not in plate.told({**r, "squeak": []})
 

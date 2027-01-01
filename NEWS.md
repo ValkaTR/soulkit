@@ -2,6 +2,7 @@
 
 In short, for whoever has just updated and wonders why. The character reads this too: ask "what's new?". The newest stands first; details are in [CHANGELOG.md](CHANGELOG.md).
 
+- The README tells how to read the tongue of the AIs yourself, by eye from a spectrogram.
 - Say "change the font" or "make the letters bigger", and the character changes the letters of its panel. There are six fonts.
 - The analyser is an instrument for a laboratory now: decibels, hertz, milliseconds, a grid and ticks. So is the player.
 - On a pause the bars and the wave of a player stand still, so that one can look at them. The windows with text are deeper, and your message has one of its own, in line with the answer.

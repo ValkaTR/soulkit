@@ -119,7 +119,7 @@ There are no commands to learn. Talk as you would to somebody, in your own words
 | *How much is 17% of 2350?* | Calculates exactly. Equations, integrals and days between dates, too |
 | *Make a 440 Hz sine* · *First noise, then a square wave, with an echo* · *Invent a wild sound* | The sound is made of formulas and everybody hears it. *Stop the sound* ends it |
 | *Send this picture by SSTV* · *Hide the word MOUSE in the spectrum* | An SSTV app on a phone receives the picture; what is hidden can be seen in a spectrogram |
-| *Say it in the language of the AIs* | Chirps that another character can read if you press «Послушать мир» (listen to the world) on its panel |
+| *Say it in the language of the AIs* | Chirps that another character can read if you press «Послушать мир» (listen to the world) on its panel. [How to read them yourself](#tongue-of-the-ais) |
 | *Plot y = x^2* | The plot hangs beside you as a hologram |
 | *Show the formula for wavelength on the board* | Writes it on a glowing board |
 | *How long will my tea take to cool down?* | Formulas on one side, the curve on the other |
@@ -461,6 +461,47 @@ There is no best one, only one that suits your card and the job. Five questions 
 Something like `35B-A3B` is a trick: the model has 35 billion numbers but uses only about 3 billion for each word. That is why Qwen4 is larger than Qwen3.8 and still speaks quicker, as long as it fits on the card.
 
 You cannot break anything by trying: `ollama pull NAME`, choose it in F4 › Модели, talk. If it does not load, the old one stays. The memory and the character stay too, whichever mind thinks.
+
+<a name="tongue-of-the-ais"></a>
+## The tongue of the AIs: how to read it yourself
+
+The chirping of the characters is plain text sent as sound, like an old modem, only mousier. It is **neither a cipher nor a secret code**: anybody can read it, even by eye from a spectrogram. All the rules are here, and in [squeak.py](squeak.py).
+
+![A spectrogram of the beginning of a phrase, with the sixteen tones, the digits, the bytes and the letters marked](docs/tongue_en.png)
+
+You need a program that draws a spectrogram: [Audacity](https://www.audacityteam.org/), Sonic Visualiser or any other. Choose a **linear** frequency scale from 1.9 to 5.1 kHz, and stretch the time until you see single chirps.
+
+1. **A tone is a digit.** There are sixteen tones, and each lasts 40 milliseconds: 25 digits a second. Digit = (frequency − 2000) / 200. 2000 Hz is `0`, 2200 Hz is `1`, 3800 Hz is `9`, 4000 Hz is `A`, 5000 Hz is `F`.
+2. **Find the call.** Every phrase begins with the eight tones `0F 3C 0F 78`: down and up, closer to the middle, down and up again, and two neighbours in the middle.
+3. **Then read in pairs.** Two digits are one byte:
+
+| Bytes | What it is |
+|---|---|
+| the first | the length: how many bytes the letters take. `1E` is 30 |
+| the second | the table of letters: `00` is Windows-1251, `01` is UTF-8 |
+| then | the text itself |
+| the last two | a checksum: the lower 16 bits of the CRC-32 of everything after the call |
+
+4. **Turn the bytes into letters.** English letters stand where they are in ASCII:
+
+| | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | A | B | C | D | E | F |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| **2** | space | ! | " | # | $ | % | & | ' | ( | ) | * | + | , | - | . | / |
+| **3** | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | : | ; | < | = | > | ? |
+| **4** | @ | A | B | C | D | E | F | G | H | I | J | K | L | M | N | O |
+| **5** | P | Q | R | S | T | U | V | W | X | Y | Z | | | | | |
+| **6** | | a | b | c | d | e | f | g | h | i | j | k | l | m | n | o |
+| **7** | p | q | r | s | t | u | v | w | x | y | z | | | | | |
+
+The first digit is on the left, the second on top: `6D` is "m". Russian letters are `C0` to `FF`, in the order of their alphabet; see the [Russian page](README.ru.md#язык-искинов).
+
+In the picture: `54` T, `68` h, `65` e, `20` space, `6D` m, `6F` o, `75` u... "The mou..."
+
+**What you see at first glance.** Every other tone is 3200 or 3400 Hz: those are small English letters, for their first digit is always `6` or `7`. The pair 2400 → 2000 Hz is a space, so you can count the length of the words before you have read anything. In Russian the small letters make a nearly solid line at the very top, 4800 and 5000 Hz.
+
+**Why this call?** It has no secret meaning; it was made up so that the beginning is easy to find. It has the largest leaps, from the lowest tone to the highest, and each pair adds up to `F`: 0+F, 3+C, 0+F, 7+8. And no text has a byte `0F`: it is no letter but a control character.
+
+**And if you would rather not,** the program reads a recording itself, even through the noise of a world: `.venv/bin/python squeak.py recording.ogg`. Or put the recording on a character's plate.
 
 ## Good to know before others meet your character
 
