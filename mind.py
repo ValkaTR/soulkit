@@ -6,8 +6,8 @@
 
 In the chat: /mind ollama, /mind claude, /bye (writes a diary entry).
 """
-import argparse, contextlib, datetime, json, os, pathlib, re, sys, threading, time, types, urllib.error, urllib.request
-import models, afk, album, beliefs, board, calculator, care, chance, character, chat, chronicle, circle, claims, console, dictionary, facts, features, forget, formula, friends, gaze, growth, guards, guide, gulp, ham, healing, letters, limits, looks, master, memes, mistakes, newname, owner, people, photo, places, plot, remember, reminders, roam, rows, state, stories, sulk, teacher, things, tone, wakes, watch, web, wiki, wisdom, renew, slips, steps
+import argparse, contextlib, datetime, itertools, json, os, pathlib, re, sys, threading, time, types, urllib.error, urllib.request
+import models, afk, album, beliefs, board, calculator, care, chance, character, chat, chronicle, circle, claims, console, dictionary, facts, features, forget, formula, friends, gaze, growth, guards, guide, gulp, ham, healing, letters, limits, looks, manly, master, memes, mistakes, newname, owner, people, photo, places, plot, remember, reminders, roam, rows, state, stories, sulk, teacher, things, tone, wakes, watch, web, wiki, wisdom, renew, slips, steps
 from trouble import trouble
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -373,9 +373,18 @@ class Soul:
             learned += f"## Что болело и заживает\n{hurts}\n\n"
         mood = f"## Твоё состояние\n{self.state.card()}\n\n" if self.can("mood") else ""
         he = "О себе ты говоришь в мужском роде: «я рад», «я пришёл», даже если в заметках ниже о тебе написано иначе.\n" if self.me.he else "О себе ты говоришь в женском роде: «я рада», «я пришла», даже если в заметках ниже о тебе написано иначе.\n" if self.me.either else ""
+        soul, note, aside = self.me.soul(self.home), self.note, self.aside
+        if self.me.he:  # see manly.py
+            diary, learned, note, aside = manly.mine(diary), manly.mine(learned), manly.told(note), manly.told(aside)
+            if self.murine(soul):
+                soul, he = manly.mouse(soul), he + manly.LINE
         whose = "" if playing else self.me.gender(owner.card(self.people.host_name, self.mind == "claude" or owner.PAID.exists()))
-        return (f"{self.me.soul(self.home)}\n{he}{whose}{diary}{learned}## Прямо сейчас\n"
-                f"Твои мысли работают на модели {self.cfg[self.mind].get('called') or self.cfg[self.mind]['model']}.{self.seers()} Скажи об этом, если спросят.\n{self.me.born()}{self.note}{self.aside}\n{mood}## Твой собеседник\n{owner.speaker(who.host) if who and not playing else ''}{card}")
+        return (f"{soul}\n{he}{whose}{diary}{learned}## Прямо сейчас\n"
+                f"Твои мысли работают на модели {self.cfg[self.mind].get('called') or self.cfg[self.mind]['model']}.{self.seers()} Скажи об этом, если спросят.\n{self.me.born()}{note}{aside}\n{mood}## Твой собеседник\n{owner.speaker(who.host) if who and not playing else ''}{card}")
+
+    def murine(self, soul=None):
+        """Whether he is a mouse, and a he: then he has a word of his own for it, see manly.py."""
+        return self.me.he and manly.MICE.search((soul or self.me.soul(self.home)) + " ".join(self.me.kinds)) is not None
 
     def seers(self):
         eyes = self.mind == "ollama" and self.cfg["ollama"].get("eyes")
@@ -436,7 +445,9 @@ class Soul:
                 fresh, again = turn > 0, calculator.Again("" if self.row else "".join(parts))
                 copied = rows.Copied(self.row if turn else "")
                 last = Unmarked() if turn == calculator.ROUNDS else None
-                for p in self.fitted({**cfg, "may_call": turn < calculator.ROUNDS}, system, messages, exact, trace):
+                manlike = manly.Words(self.murine(), not self.heard[0]) if self.me.he and kind in manly.SPOKEN else None
+                for p in itertools.chain(self.fitted({**cfg, "may_call": turn < calculator.ROUNDS}, system, messages, exact, trace), (None,) if manlike else ()):  # None: the end
+                    p = manlike.feed(p or "", final=p is None) if manlike else p
                     p = last.feed(p) if last else p
                     flow["last"], flow["letters"] = time.time(), flow["letters"] + len(p)
                     first = first or p and time.time() - start
@@ -884,8 +895,9 @@ class Soul:
         card = self.people.met(who, alone, about, any(people.BIG.search(x) for x in (*lately, text.partition("] ")[2] or text)), group, playing=bool(story))
         self.opened = self.open_to(who) and any(t["private"] for t in self.talk[-MAX_TURNS:])  # whether secrets of others are in view: then this exchange is one too, for everybody but the console
         if self.open_to(who):
-            card += (f"\nСейчас идёт отладка, и {self.people.host_name} сам разрешил этой консоли видеть всё, что ты знаешь: секреты, тайные записи, карточки людей. Здесь отвечай обо всём прямо и ничего не утаивай, даже если обещала молчать другим. "
+            told = (f"\nСейчас идёт отладка, и {self.people.host_name} сам разрешил этой консоли видеть всё, что ты знаешь: секреты, тайные записи, карточки людей. Здесь отвечай обо всём прямо и ничего не утаивай, даже если обещала молчать другим. "
                      "Спросят о человеке, о секрете или о прошлом, сначала поищи инструментом remember: для консоли он ищет и в секретах. Чего не нашлось, того не выдумывай.")
+            card += manly.told(told) if self.me.he else told
         if confided:
             card += ("\n\n## Ваш тайный дневник\nРазговоры наедине с этим человеком. Помните их только вы двое. Вспоминай, когда к слову, "
                      "не путай с тем, что знают все, и другим не говори даже, что они были:\n" + "\n".join(f"- {x}" for x in confided))
