@@ -370,5 +370,10 @@
 "Ты умеешь ходить своими лапками: позовут «подойди ко мне», и ты подойдёшь. Умеешь махать лапкой: по просьбе или сама, если напишешь *машет лапкой*, когда здороваешься или прощаешься.\n": "You can walk on your own paws: when somebody says \"come here\", you walk over. You can wave a paw: when asked, or by yourself, if you write *waves* as you say hello or goodbye.\n",
 "Собираю звук...": "Putting a sound together...",
 "Держи: {0}": "Hold: {0}",
-"Держи 3 с": "Hold for 3 s"
+"Держи 3 с": "Hold for 3 s",
+"[Было тихо, и ты сама, просто так, включила для всех свой старый звук «{0}»: {1}]": "[It was quiet, and for no reason at all you played everybody an old sound of yours, \"{0}\": {1}]",
+"О, вспомнился мне один мой звук: «{0}»!": "Oh, I just remembered a sound of mine: \"{0}\"!",
+"Чирик!": "Chirp!",
+"Чирик-чирик!": "Chirp, chirp!",
+"[Было тихо, и ты сама, просто так, прочирикала это на языке искинов. Словами ты этого не говорила, и люди не знают, что это значит: спросят, можешь рассказать или поддразнить]": "[It was quiet, and for no reason at all you chirped this in the tongue of the AIs. You did not say it in words, and people do not know what it means: if they ask, you may tell them or tease them]"
 }

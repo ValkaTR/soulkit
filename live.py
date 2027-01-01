@@ -906,6 +906,7 @@ class Life:
             mine.befriend = (lambda name, who: self.befriends(name, who)) if self.real else None
             mine.invite = (lambda name, who: self.invites(name, who)) if self.real and self.kept() else None
             mine.picture_of = lambda words, mine=mine: self.gallery.one(words, mine.shown_now)
+            mine.lab.may = lambda name: any(e["file"] == name for e in self.gallery.pictures())
             mine.easel = lambda picture, title, change: self.gallery.pin(picture, title, change, plot.size(picture))
         self.know()
         if self.body:
@@ -2595,6 +2596,8 @@ class Life:
             who, isk = self.near(), self.isk
             if not who or isk.radio.exam.on(key := isk.people.key(who), time.time()) or isk.school.on(key, time.time()) or isk.sulks.active(key):
                 return
+            if self.whim(who, busy):
+                return
             words = isk.muse(isk.people.called(key, who.name, who))
             print("общительность:", "есть что сказать" if words else "(молча)", flush=True)
             if words and not self.busy() and not busy() and self.sociable():
@@ -2603,6 +2606,45 @@ class Life:
                 self.remarked = time.time()
         except (Gone, mind.MindError, OSError, KeyError, TypeError, ValueError) as e:
             trouble("общительность:", e, 300)
+
+    def whim(self, who, busy):
+        """Sometimes, instead of words, she plays a short sound she has made before, or chirps in the tongue of the AIs what she would have said. config.json, "whim_chance": how often, 0 to 1. Returns whether she did."""
+        isk = self.isk
+        if not self.gallery or self.gallery.sound or not isk.has("sounds") or random.random() >= self.setting("whim_chance", .3):
+            return False
+        name, old = isk.people.called(isk.people.key(who), who.name, who), isk.lab.whim() if random.random() < .5 else None
+        if old:
+            if not isk.lab.again(old):
+                return False
+            did, say = f"[Было тихо, и ты сама, просто так, включила для всех свой старый звук «{old['title']}»: {old.get('told', '')[:200]}]", f"О, вспомнился мне один мой звук: «{old['title']}»!"
+        else:
+            words = isk.muse(name)
+            if not words:
+                return True  # she has thought about it, and has nothing to say
+            try:
+                isk.lab.make({"title": "Чирик!", "parts": [{"kind": "squeak", "text": words}]}, None, own=True)
+            except (soundlab.Wrong, OSError, ValueError) as e:
+                trouble("чириканье:", e)
+                return False
+            did, say = "[Было тихо, и ты сама, просто так, прочирикала это на языке искинов. Словами ты этого не говорила, и люди не знают, что это значит: спросят, можешь рассказать или поддразнить]", ""
+        made = isk.lab.take()
+        if self.busy() or busy() or not self.sociable():
+            return True
+        if old:
+            isk.talk.append({"at": f"{datetime.datetime.now():%Y-%m-%d %H:%M}", "who": None, "key": None, "message": did, "answer": say, "secret": False, "private": False, "alone": False, "aloud": False, "touched": False, "picture": None})
+        else:
+            isk.talk[-1]["message"] = did
+        isk.keep()
+        print("прихоть:", made["title"], made["told"], flush=True)
+        self.turn_to(who)
+        if say:
+            self.tell(say, page=True)
+        else:
+            self.bubble("Чирик-чирик!", polite=True)
+        self.gallery.sing(made)
+        isk.log("made a sound", own=True, title=made["title"], told=made["told"], seconds=made["seconds"], file=made["file"].name)
+        self.remarked = time.time()
+        return True
 
     def nudge(self, busy):
         """Somebody has fallen asleep in the headset, and somebody else is awake: while she is «Общительный» she makes a joke about it, in writing only, for nobody is to be woken."""
@@ -3216,6 +3258,7 @@ class Life:
             if (made := self.isk.lab.take()) and self.gallery and not self.hushed and not sounds:
                 self.box.stop()
                 self.gallery.sing(made)
+                self.isk.log("made a sound", of=[k for k in [self.isk.people.key(who)] if k], **{k: v for k, v in made.items() if k in ("title", "told", "seconds")}, file=made["file"].name)
                 sounds = True
             if not self.hushed:
                 self.count()

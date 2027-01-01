@@ -48,7 +48,7 @@ class Isk:
     people = types.SimpleNamespace(key=lambda w: "host", called=lambda k, n, w: n)
     def muse(self, name): return f"Скучаешь, {name}?"
 L = object.__new__(live.Life); L.isk, L.flesh, L.last, L.asleep, L.lang, said = Isk(), types.SimpleNamespace(home=d), 0, False, "ru", []; L.chat = types.SimpleNamespace(on=lambda: False)
-L.near = lambda: live.Who("Host", "U-H", True); L.turn_to = lambda w: None; L.tell = lambda t, **k: said.append(t); L.busy = lambda: False; L.setting = lambda n, u: u; no = lambda: False
+L.gallery = None; L.near = lambda: live.Who("Host", "U-H", True); L.turn_to = lambda w: None; L.tell = lambda t, **k: said.append(t); L.busy = lambda: False; L.setting = lambda n, u: u; no = lambda: False
 with quiet():
     P.choose(d, P.ONLINE); L.chatter(no); assert not said; P.choose(d, P.SOCIABLE); L.chatter(no); assert said == ["Скучаешь, Host?"]; L.chatted = 0; L.chatter(no); assert len(said) == 1
     L.last = time.time(); L.chatter(no); assert len(said) == 1; L.mode(P.INVISIBLE); assert "Невидим" in said[-1] and P.mode(d) == P.INVISIBLE and "аккаунт твой" in said[-1]

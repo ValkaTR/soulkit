@@ -2,6 +2,7 @@
 
 ## Not yet a version: on the way to 1.1
 
+- `noises/noises.jsonl`: a journal of the sounds a character has made, with time, title, contents, the person and their words, and the form, from which a sound whose file is gone is made anew. `"whim_chance"` in `config.json` (0.3; 0: never): how often it chirps or plays an old sound instead of talking, when it is sociable and all is quiet.
 - «Стоп» on the panel and on the small button is held for three seconds; `/stop` in the console works at once.
 - Sound workshop (`soundlab.py`, `synth.py`, `soundpic.py`): the mind fills in a form of parts, NumPy makes the sound, and it plays after the answer. SSTV in Robot 36 and Martin M1; pictures for spectrograms with a logarithmic frequency axis. Switch: `"sounds"` in `"features"`. `squeak.py`: text as chirps, sixteen tones, with a checksum; whoever listens to a recording of it reads the words.
 - `power.py`: the rows about power at the end of the first page under F4: engine, Resonite, computer, and switches for the start with the computer and for automatic updates.

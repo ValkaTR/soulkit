@@ -2,6 +2,7 @@
 
 In short, for whoever has just updated and wonders why. The character reads this too: ask "what's new?". The newest stands first; details are in [CHANGELOG.md](CHANGELOG.md).
 
+- A character remembers the sounds it has made: "which sounds have you made?", "play the one with the bell". The journal with descriptions: F4 › Сделанные звуки (sounds made). And with the status «Sociable» it may chirp something in a quiet moment, or play an old sound, for no reason at all.
 - «Стоп» has to be held for 3 seconds now, on the panel and on the small button: nobody shuts a character up with a mere touch any more.
 - A sound workshop: "make a 440 Hz sine", "first noise, then a square wave", sirens, 8-bit tunes, Morse, a picture from the album by SSTV, a picture or words hidden in the spectrum. And a tongue of the AIs: one chirps, another reads the words with the button «Послушать мир» (listen to the world).
 - F4, at the bottom, next to [выключить искина] (switch the AI off): restart or update the engine, start with the computer, automatic updates. For a character with an account of its own also restart, update or close Resonite, and restart or shut down the computer.

@@ -595,7 +595,7 @@ class Soul:
                         self.owing = ""
                     return found
                 case soundlab.NAME:
-                    return self.lab.use(given, secret, self.picture_of)
+                    return self.lab.use(given, secret, self.picture_of, who, self.spoken)
                 case board.NAME:
                     return self.builder(given.get("task"), who, secret, given.get("keep"))
                 case wiki.NAME:
@@ -928,7 +928,7 @@ class Soul:
             for line in self.rule(story, who, plain):
                 yield line
         doubted = self.plots.doubted(plain) if self.drafting else ""
-        card += soundlab.ASKED if self.sounding and soundlab.wanted(plain) else ""
+        card += (soundlab.ASKED if soundlab.wanted(plain) else "") + ("\n" + self.lab.note(plain)).rstrip("\n") + "\n" if self.sounding and not secret else ""
         # in a game, an exam or a task the program judges, and her reasons would give the answer away
         judged = grave or story or self.school.solving(self.people.key(who)) or self.radio.exam.on(self.people.key(who), time.time())
         claim = 0 if judged or not self.can("claims") else claims.stage(plain, [t for t in self.talk if t["who"] is not None and self.same(t["who"], who)], sure=bool(doubted))

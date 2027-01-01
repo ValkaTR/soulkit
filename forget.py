@@ -102,6 +102,7 @@ class Forget:
         step("нажатия", clicks)
         step("записи голоса", lambda: recordings.Recordings(home).forget(who.uid, who.host))
         step("подаренные звуки", lambda: recordings.Recordings(home, "sounds").forget(who.uid, who.host))
+        step("сделанные звуки", lambda: isk.lab.forget(who.uid, who.host))
         step("где была", lambda: trail.Trail(home).forget(key))
         step("мудрость", lambda: self.unname(isk.wisdom, key))
         step("убеждения", lambda: self.unname(isk.beliefs, key))

@@ -1,6 +1,6 @@
 """Checks her sound workshop without a model and without Resonite: the sounds are what was asked for and never too loud, a picture comes back out of SSTV and the spectrum, the tongue of the AIs can be read, her form is understood, and the sound plays after her answer."""
 import standin
-import contextlib, io, json, pathlib, subprocess, sys, tempfile, threading, time
+import contextlib, io, json, pathlib, subprocess, sys, tempfile, threading, time, types
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 import numpy as np
 import live, mind, plate, showing, soundlab as L, squeak, synth as S, tongue, wakes
@@ -81,7 +81,37 @@ with contextlib.redirect_stdout(io.StringIO()):
     assert say("Сделай синус 440 Гц", [(L.NAME, {"title": "Ля", "parts": [{"kind": "sine", "seconds": .2}]})], "Слушай!") == "Слушай!" and L.NAME in seen[0] and read[-1].startswith("Готово")
     made = I.lab.take(); assert made["title"] == "Ля" and made["file"].suffix in (".flac", ".wav") and made["file"].stat().st_mode & 0o77 == 0 and abs(made["seconds"] - .2) < .01 and I.lab.take() is None
     say("Ещё раз", [(L.NAME, {"again": True})], "Вот."); assert I.lab.take() == made
-    assert "тайный" in I.lab.use({"parts": [{"kind": "sine"}]}, True, None) and I.lab.take() is None and L.Lab(home).use({"again": True}, False, None).startswith("Ошибка")
+    assert "тайный" in I.lab.use({"parts": [{"kind": "sine"}]}, True, None) and I.lab.take() is None and L.Lab(tempfile.mkdtemp()).use({"again": True}, False, None).startswith("Ошибка")
+
+# --- the journal: what, when, for whom, on which words; an old one comes back by number or by words, also when its file is gone
+e = I.lab.entries()[0]; assert e["title"] == "Ля" and e["who"] == "Kot" and e["id"] == "U-Kot" and "440" in e["asked"] and "синус 440 Гц" in e["told"] and e["form"]["parts"] and e["n"] == 1 and I.lab.index.stat().st_mode & 0o77 == 0
+J = L.Lab(tempfile.mkdtemp()); MILA = live.Who("Mila", "U-Mila")
+with contextlib.redirect_stdout(io.StringIO()):
+    J.make({"title": "Колокол на башне", "parts": [{"kind": "bell", "seconds": 1}]}, None, KOT, "сделай колокол"); J.make({"title": "Пират", "parts": [{"kind": "squeak", "text": "Йо-хо-хо"}]}, None, MILA, "прочирикай"); J.make({"title": "Долгий", "parts": [{"kind": "sine", "seconds": 20}]}, None, own=True)
+    J.take(); assert [x["title"] for x in J.find("тот звук с колоколом")] == ["Колокол на башне"] and J.find("№2")[0]["title"] == "Пират" and J.find("где пиратский")[0]["n"] == 2 and not J.find("дракон") and len(J.entries()) == 3
+    assert "Пират" in J.use({"old": "№2"}, False, None) and J.take()["title"] == "Пират" and J.use({"old": "дракон"}, False, None).startswith("Ошибка") and J.take() is None
+    f = J.folder / J.entries()[0]["file"]; f.unlink(); assert "Колокол" in J.use({"old": "колокол"}, False, None) and J.take()["file"].exists(), "made anew from its form"
+    n = J.note("повтори звук с колоколом"); assert "всего 3" in n and n.index("Колокол") < n.index("Долгий") and "Mila" in n and "прихоти" in n
+    assert {J.whim()["title"] for _ in range(40)} == {"Колокол на башне", "Пират"}, "only short ones"
+    J.write([{**x, **({"pictures": ["a.jpg"]} if x["title"] == "Пират" else {})} for x in J.read()]); J.may = lambda name: False; assert {J.whim()["title"] for _ in range(20)} == {"Колокол на башне"} and J.use({"old": "пират"}, False, None).startswith("Ошибка") and J.take() is None, "the picture in it has become a secret"
+    (J.folder / "2027-01-01_060000_000.json").write_text('{"title": "Первый", "parts": [{"kind": "sine"}]}'); S.save(S.tone("sine", 440, 1), J.folder / "t.wav"); subprocess.run(["ffmpeg", "-v", "error", "-i", str(J.folder / "t.wav"), str(J.folder / "2027-01-01_060000_000.flac")], check=True)
+    old = next(x for x in J.entries() if x["title"] == "Первый"); assert old["seconds"] == 1 and old["told"] == "sine" and not list(J.folder.glob("*.json")), "those from before the journal"
+    J.forget("U-Mila"); assert "Пират" not in [x["title"] for x in J.entries()] and len(J.entries()) == 3
+for t in ("вспомни какой-нибудь свой звук", "повтори тот звук", "прочирикай что-нибудь", "какие звуки ты делала?"): assert L.wanted(t), t
+assert E.wanted("play that sound again") and E.wanted("which sounds have you made, remember that sound?")
+
+# --- a whim in a quiet moment: an old sound, or a chirp of what she would have said
+class Gal: sound, played = None, []
+Gal.sing = lambda self, made: self.played.append(made["title"])
+X = object.__new__(live.Life); X.gallery, X.isk, out = Gal(), types.SimpleNamespace(lab=J, has=lambda k: True, people=types.SimpleNamespace(key=lambda w: "k", called=lambda *a: "Kot"), talk=[], keep=lambda: None, log=lambda *a, **k: None), []
+X.isk.muse = lambda name: X.isk.talk.append({"message": "", "answer": "Сыр вкусный"}) or "Сыр вкусный"
+X.setting = lambda n, u: u; X.busy = lambda: False; X.sociable = lambda: True; X.turn_to = lambda w: None; X.tell = lambda t, **k: out.append(t); X.bubble = lambda t, **k: out.append(t); dice, real = [], live.random.random
+live.random.random = lambda: dice.pop(0)
+with contextlib.redirect_stdout(io.StringIO()):
+    dice[:] = [.9]; assert not X.whim(KOT, lambda: False) and not Gal.played
+    dice[:] = [.1, .9]; assert X.whim(KOT, lambda: False) and Gal.played == ["Чирик!"] and out == ["Чирик-чирик!"] and "прочирикала" in X.isk.talk[-1]["message"] and J.entries()[-1]["own"] and "Сыр вкусный" in J.entries()[-1]["told"]
+    dice[:] = [.1, .1]; assert X.whim(KOT, lambda: False) and len(Gal.played) == 2 and "вспомнился" in out[-1] and "старый звук" in X.isk.talk[-1]["message"]
+live.random.random = real
 
 # --- in the world: it plays, and what may be shown decides about pictures
 class World:

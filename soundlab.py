@@ -2,8 +2,9 @@
 
 Her mind never writes a program. It fills in a form (tool()): a list of parts, one after another or on top of each other. synth.py makes the sound, squeak.py the tongue of the искины, and soundpic.py turns a picture from her album, or words, into pixels for them. After her answer it comes out of the small shell beside her, as the sounds she remembers do, see showing.py; «хватит» ends it.
 
-Everything she has made stays in noises/ of the character, the newest KEPT of them, each with its form."""
-import datetime, json, os, pathlib, re, subprocess, time
+Everything she has made stands in the journal noises/noises.jsonl of the character, so that she remembers it and can play it again; the newest KEPT sounds lie there, too.
+In a quiet moment she sometimes chirps, or plays an old one, for no reason at all: see Life.whim() in live.py."""
+import datetime, json, os, pathlib, random, re, subprocess, threading, time
 
 import numpy as np
 
@@ -11,13 +12,14 @@ import squeak, synth
 
 NAME, HERE = "make_sound", pathlib.Path(__file__).resolve().parent
 PARTS, LONGEST, KEPT = 24, 180, 200  # the last two: seconds of the whole, and how many stay in noises/
+SHORT = 12       # seconds: what she plays of her own accord is not longer
 FRESH = 10 * 60  # seconds a sound stays the one people talk about
 WORDS = 24       # letters that can be written into a spectrogram
 WAVES, NOISES = ("sine", "square", "triangle", "saw"), ("white", "pink", "brown")
 KINDS = *WAVES, *NOISES, "silence", "bell", "siren", "laser", "clicks", "melody", "morse", "dial", "sstv", "spectrum", "squeak"
 MODES = {"robot36": ("Robot 36", 240, 37), "martin1": ("Martin M1", 256, 116)}
 
-WANTED = re.compile(r"\bсинус(?!оид\w* на граф)|\bмеандр|\bпил(?:а|у|ы|ой|ообразн\w+)\b.{0,20}(?:гц|герц|сигнал|волн|звук)|\b(?:бел|розов|коричнев)\w+ шум|\bшум\w* (?:бел|розов|коричнев)|\d\s*к?(?:гц|герц)|\bк?hz\b|\bsstv\b|слоускан|сств|эс эс т[иэ] ?[вж]и|в спектр|спектрограмм|морзянк|азбук\w* морзе|\bсирен[ауы]\b|\bлазер\w* (?:звук|выстрел)|(?:звук|выстрел)\w* .{0,15}лазер|счётчик\w* гейгер|счетчик\w* гейгер|8.?бит|восьмибит|(?:сгенерируй|синтезируй|сделай|создай|сочини|придумай|изобрази|издай)\b.{0,40}(?:звук(?!\w*\s*(?:по)?(?:тише|громче))|сигнал|мелоди|шум|писк)|(?:включи|дай|пусти)\b.{0,20}\b(?:шум|писк|сирен\w*|тон)\b|генератор\w* (?:звук|сигнал)|(?:язык|речь|по|писк)\w*[- ]?искин|(?:пропищи|пискни|прочирикай|свистни|пищать)|модем|синтезатор|набери номер|колокол", re.I)
+WANTED = re.compile(r"\bсинус(?!оид\w* на граф)|\bмеандр|\bпил(?:а|у|ы|ой|ообразн\w+)\b.{0,20}(?:гц|герц|сигнал|волн|звук)|\b(?:бел|розов|коричнев)\w+ шум|\bшум\w* (?:бел|розов|коричнев)|\d\s*к?(?:гц|герц)|\bк?hz\b|\bsstv\b|слоускан|сств|эс эс т[иэ] ?[вж]и|в спектр|спектрограмм|морзянк|азбук\w* морзе|\bсирен[ауы]\b|\bлазер\w* (?:звук|выстрел)|(?:звук|выстрел)\w* .{0,15}лазер|счётчик\w* гейгер|счетчик\w* гейгер|8.?бит|восьмибит|(?:сгенерируй|синтезируй|сделай|создай|сочини|придумай|изобрази|издай)\b.{0,40}(?:звук(?!\w*\s*(?:по)?(?:тише|громче))|сигнал|мелоди|шум|писк)|(?:включи|дай|пусти)\b.{0,20}\b(?:шум|писк|сирен\w*|тон)\b|(?:вспомни|повтори|помнишь)\b.{0,40}звук|звук\w*\b.{0,30}(?:ты (?:с?делал|создал|придум)|(?:с?делал|создал|придумал)\w* ты)|чирик|генератор\w* (?:звук|сигнал)|(?:язык|речь|по|писк)\w*[- ]?искин|(?:пропищи|пискни|свистни|пищать)|модем|синтезатор|набери номер|колокол", re.I)
 
 
 def wanted(text):
@@ -39,7 +41,7 @@ def tool():
         "kind: sine (синус), square (меандр), triangle, saw (пила); hz от 20 до 20000, а с to_hz тон плавно едет от hz к to_hz. white, pink, brown: шум. silence: тишина. bell: колокол. siren: между hz и to_hz. laser: выстрелы. clicks: щелчки, как у счётчика Гейгера, hz это сколько их в секунду. "
         "melody: notes через пробел, нота и длина в долях: «E5 E5:0.5 G5:2 -:1», минус это пауза; wave выбирает волну, square звучит как 8-битная приставка; bpm темп. morse: text морзянкой. dial: text кнопками телефона.\n"
         "sstv: картинка звуком, как у радиолюбителей, 37 с; её примет программа SSTV на телефоне. spectrum: картинка или короткий text, которые видно в спектрограмме. Для обоих picture это «№5» или слова о снимке из альбома, пусто значит тот, о котором речь. squeak: text на языке искинов, чириканьем; его разберёт другой ИИ, если послушает мир, а людям скажи словами, о чём он, или оставь загадкой.\n"
-        "Всё вместе не длиннее трёх минут. Просят просто «сделай звук», придумай сама что-нибудь занятное из нескольких частей. again=true: включить последний ещё раз."), {
+        "Всё вместе не длиннее трёх минут. Просят просто «сделай звук», придумай сама что-нибудь занятное из нескольких частей. again=true: включить последний ещё раз. old: «№5» или слова о звуке, который ты делала раньше, включит его снова; тогда parts не нужны."), {
         "type": "object", "properties": {
             "title": {**text, "description": "Короткое название, его увидят"},
             "parts": {"type": "array", "items": {"type": "object", "properties": {
@@ -47,7 +49,7 @@ def tool():
                 "volume": {**num, "description": "от 0.1 до 1, обычно не нужно"}, "with_previous": {"type": "boolean"},
                 "notes": text, "wave": {"type": "string", "enum": list(WAVES)}, "bpm": num, "text": text, "picture": text,
                 "mode": {"type": "string", "enum": list(MODES), "description": "для sstv: martin1 красивее, но почти две минуты"}}, "required": ["kind"]}},
-            "echo": {"type": "boolean"}, "repeat": {**num, "description": "сколько раз подряд сыграть всё"}, "again": {"type": "boolean"}}}
+            "echo": {"type": "boolean"}, "repeat": {**num, "description": "сколько раз подряд сыграть всё"}, "again": {"type": "boolean"}, "old": text}}
 
 
 class Wrong(Exception):
@@ -191,11 +193,31 @@ def built(given, find, rng=None):
     return synth.finish(out), "; ".join(told)
 
 
+def lasts(file):
+    """Seconds of a FLAC, from its header; 0 if unknown."""
+    try:
+        with file.open("rb") as f:
+            h = f.read(26)
+        return ((h[21] & 15) << 32 | int.from_bytes(h[22:26], "big")) / (int.from_bytes(h[18:21], "big") >> 4) if h[:4] == b"fLaC" else 0
+    except (OSError, IndexError, ZeroDivisionError):
+        return 0
+
+
+def roots(text):
+    return {w[:5] for w in re.findall(r"[^\W_]{3,}", str(text).casefold().replace("ё", "е"))}
+
+
+COMMON = roots("звук звуки звуков звуком тот этот что который которая делала сделал сделала включи еще раз про для как мне нам твой свой старый the that this sound sounds one you made play again old your")
+KEEPING = threading.Lock()
+
+
 class Lab:
-    """The sounds one character has made."""
+    """The sounds one character has made. noises/noises.jsonl is the journal: when, for whom and on which words, the title, what is in it, and the form; a sound whose file is gone is made anew from that."""
 
     def __init__(self, home):
-        self.folder, self.at, self.last, self.ready = pathlib.Path(home) / "noises", 0, None, None  # ready: what waits for the end of her answer: {"file", "title", "seconds"}
+        self.folder, self.at, self.last, self.ready = pathlib.Path(home) / "noises", 0, None, None  # ready: what waits for the end of her answer: an entry with "file" as a path
+        self.index = self.folder / "noises.jsonl"
+        self.may = lambda picture: True  # whether everybody may still see this picture of her album, lent by live.py
 
     def fresh(self):
         return time.time() - self.at < FRESH
@@ -205,46 +227,154 @@ class Lab:
         out, self.ready = self.ready, None
         return out
 
-    def keep(self, x, given):
+    # --- the journal
+
+    def read(self):
+        out = []
+        try:
+            for l in self.index.read_text().splitlines():
+                try:
+                    if isinstance(d := json.loads(l), dict) and d.get("file"):
+                        out.append(d)
+                except ValueError:
+                    pass
+        except OSError:
+            pass
+        return out
+
+    def write(self, entries):
+        new = self.index.with_suffix(".tmp")
+        with os.fdopen(os.open(new, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w") as f:
+            f.writelines(json.dumps(e, ensure_ascii=False) + "\n" for e in entries)
+        os.replace(new, self.index)
+
+    def entries(self):
+        """The oldest first, each with its number "n"."""
+        with KEEPING:
+            out = self.read()
+            if old := sorted(self.folder.glob("*.json")):  # from the first days, when each had a file of its own for its form
+                for f in old:
+                    try:
+                        given = json.loads(f.read_text())
+                        sound = next(x for x in (f.with_suffix(".flac"), f.with_suffix(".wav")) if x.exists())
+                        parts = [p for p in given.get("parts") or () if isinstance(p, dict)]
+                        out.append({"time": datetime.datetime.strptime(f.stem[:17], "%Y-%m-%d_%H%M%S").astimezone().isoformat(timespec="seconds"), "title": str(given.get("title") or "звук")[:60], "told": ", ".join(str(p.get("kind")) for p in parts),
+                                    "seconds": round(lasts(sound), 1), "file": sound.name, "form": given, **({"pictures": ["?"]} if any(p.get("kind") == "sstv" or p.get("kind") == "spectrum" and not p.get("text") for p in parts) else {})})
+                    except (OSError, ValueError, StopIteration, AttributeError, TypeError) as e:
+                        print("звук без записи:", f.name, repr(e)[:120], flush=True)
+                        continue
+                    f.unlink()
+                out.sort(key=lambda e: e["file"])
+                self.write(out)
+        return [{**e, "n": n} for n, e in enumerate(out, 1)]
+
+    def forget(self, uid, host=False):
+        """What was made for this person goes, sounds and words."""
+        with KEEPING:
+            all_ = self.read()
+            gone = [e for e in all_ if uid and e.get("id") == uid or host and e.get("host")]
+            if gone:
+                self.write([e for e in all_ if e not in gone])
+        for e in gone:
+            (self.folder / pathlib.Path(e["file"]).name).unlink(missing_ok=True)
+        self.last = self.ready = None
+
+    def called(self, e):
+        """An entry in a few words, for her."""
+        return f"№{e['n']} «{e['title']}», {e.get('time', '')[:16].replace('T', ' ')}" + (f", просил(а) {e['who']}" if e.get("who") else ", по своей прихоти" if e.get("own") else "") + f": {e.get('told', '')[:160]}"
+
+    def find(self, words):
+        """The sounds these words speak of, the best first."""
+        all_ = self.entries()
+        if m := re.search(r"№\s*(\d+)|^\W*(\d+)\W*$", words):
+            return [e for e in all_ if e["n"] == int(m[1] or m[2])]
+        said = roots(words) - COMMON
+        points = [(3 * len(said & roots(e.get("title"))) + len(said & roots(f"{e.get('told')} {e.get('asked')}")), e["n"], e) for e in all_]
+        return [e for p, _, e in sorted(points, key=lambda x: x[:2], reverse=True) if p]
+
+    def allowed(self, e):
+        return all(self.may(p) for p in e.get("pictures") or ())
+
+    def note(self, text):
+        """For the prompt, while sounds are spoken of: what she has made before."""
+        those = self.entries()
+        near = self.find(text)[:4]
+        near += [e for e in those[::-1] if e not in near][:8 - len(near)]
+        return "Звуки, которые ты уже делала (всего " + str(len(those)) + "):\n" + "\n".join("- " + self.called(e) for e in near) + "\n" if near else ""
+
+    def again(self, e, find=None):
+        """Gets an old one ready. Returns whether it worked."""
+        if not self.allowed(e):
+            return False
+        file = self.folder / pathlib.Path(e["file"]).name
+        if not file.exists():
+            if not e.get("form"):
+                return False
+            x, _ = built(e["form"], find)
+            file = self.keep(x, pathlib.Path(e["file"]).stem)
+        self.last = self.ready = {**e, "file": file}
+        self.at = time.time()
+        return True
+
+    def keep(self, x, name):
         self.folder.mkdir(mode=0o700, parents=True, exist_ok=True)
-        name = f"{datetime.datetime.now():%Y-%m-%d_%H%M%S_%f}"[:-3]
         wav, flac = self.folder / f"{name}.wav", self.folder / f"{name}.flac"
         synth.save(x, wav)
         try:  # half as large, and nothing is lost
-            subprocess.run(["ffmpeg", "-v", "error", "-nostdin", "-i", str(wav), str(flac)], check=True, timeout=60, capture_output=True)
+            subprocess.run(["ffmpeg", "-v", "error", "-nostdin", "-y", "-i", str(wav), str(flac)], check=True, timeout=60, capture_output=True)
             wav.unlink()
             file = flac
         except (OSError, subprocess.SubprocessError):
             flac.unlink(missing_ok=True)
             file = wav
-        (self.folder / f"{name}.json").write_text(json.dumps(given, ensure_ascii=False, indent=1))
-        for f in self.folder.glob(name + ".*"):
-            os.chmod(f, 0o600)
-        for old in sorted(self.folder.glob("*.json"))[:-KEPT]:
-            for f in self.folder.glob(old.stem + ".*"):
-                f.unlink(missing_ok=True)
+        os.chmod(file, 0o600)
+        for old in sorted([*self.folder.glob("*.flac"), *self.folder.glob("*.wav")])[:-KEPT]:  # the journal keeps how they are made
+            if old != file:
+                old.unlink(missing_ok=True)
         return file
 
-    def use(self, given, secret, find):
-        """What her mind reads. find(words): a picture she may show, as (file, title), or None."""
+    def make(self, given, find, who=None, words="", own=False):
+        """A new sound, with its line in the journal; it is ready to be played. own: she felt like it, nobody has asked."""
+        seen = []
+        def look(name):
+            if got := find(name) if find else None:
+                seen.append(pathlib.Path(got[0]).name)
+            return got
+        x, told = built(given, look)
+        now = datetime.datetime.now().astimezone()
+        file = self.keep(x, f"{now:%Y-%m-%d_%H%M%S_%f}"[:-3])
+        e = {"time": now.isoformat(timespec="seconds"), "title": " ".join(str(given.get("title") or "").split())[:60] or "звук", "told": told, "seconds": round(len(x) / synth.RATE, 1),
+             **({"who": who.name, "id": who.uid, "host": who.host} if who else {}), **({"asked": words[:300]} if words else {}), **({"own": True} if own else {}), **({"pictures": seen} if seen else {}), "file": file.name, "form": given}
+        with KEEPING, os.fdopen(os.open(self.index, os.O_WRONLY | os.O_CREAT | os.O_APPEND, 0o600), "a") as f:
+            f.write(json.dumps(e, ensure_ascii=False) + "\n")
+        self.last = self.ready = {**e, "file": file}
+        self.at = time.time()
+        print(f"звук: {e['title']}, {e['seconds']} с: {told} → {file.name}", flush=True)
+        return self.ready
+
+    def whim(self, rng=random):
+        """An old short one she might play for fun, or None."""
+        those = [e for e in self.entries() if 0 < e.get("seconds", 0) <= SHORT and self.allowed(e) and (self.folder / pathlib.Path(e["file"]).name).exists()]
+        return rng.choice(those) if those else None
+
+    def use(self, given, secret, find, who=None, words=""):
+        """What her mind reads. find(words): a picture she may show, as (file, title), or None. who: whose wish it is, and in which words."""
         if secret:
             return "Ничего не сделано: это тайный разговор, а звук услышали бы все. Скажи об этом."
-        if given.get("again") in (True, "true", "True") and not given.get("parts"):
-            if not self.last or not self.last["file"].exists():
-                return "Ошибка: повторять нечего, звуков ещё не было. Сделай новый."
-            self.ready, self.at = self.last, time.time()
-            return f"Готово, сразу после твоего ответа ещё раз прозвучит «{self.last['title']}». Скажи одно короткое предложение."
+        yes = lambda v: v in (True, "true", "True")
         try:
-            x, told = built(given, find)
-            title = " ".join(str(given.get("title") or "").split())[:60] or "звук"
-            file = self.keep(x, given)
-        except Wrong as e:
-            return f"Ошибка, звука нет: {e}. Исправь и вызови инструмент ещё раз."
-        except (OSError, RuntimeError, subprocess.SubprocessError, TypeError, ValueError, KeyError, AttributeError, IndexError) as e:
-            print("звук не вышел:", repr(e)[:300], flush=True)
+            if (old := str(given.get("old") or "").strip()) and not given.get("parts") or yes(given.get("again")) and not given.get("parts"):
+                those = self.find(old) if old else [{**self.last, "file": self.last["file"].name}] if self.last else self.entries()[-1:]
+                if not those:
+                    return "Ошибка: такого звука ты не делала. Сделай новый или скажи об этом."
+                if not self.again(those[0], find):
+                    return "Ошибка: этот звук сделан из снимка, который теперь нельзя показывать, или он пропал. Скажи об этом."
+                e = self.ready
+                return f"Готово, сразу после твоего ответа ещё раз прозвучит «{e['title']}»: {e.get('told', '')}. Скажи одно короткое предложение."
+            e = self.make(given, find, who, words)
+        except Wrong as x:
+            return f"Ошибка, звука нет: {x}. Исправь и вызови инструмент ещё раз."
+        except (OSError, RuntimeError, subprocess.SubprocessError, TypeError, ValueError, KeyError, AttributeError, IndexError) as x:
+            print("звук не вышел:", repr(x)[:300], flush=True)
             return "Ошибка: звук не получился. Скажи об этом честно."
-        seconds = len(x) / synth.RATE
-        self.last = self.ready = {"file": file, "title": title, "seconds": seconds}
-        self.at = time.time()
-        print(f"звук: {title}, {seconds:.1f} с →", file.name, flush=True)
-        return f"Готово, сразу после твоего ответа прозвучит «{title}», {length(seconds)}: {told}.\nСкажи об этом одно-два коротких предложения, будто звук ещё впереди. Сам звук словами не изображай и больше инструмент не вызывай."
+        return f"Готово, сразу после твоего ответа прозвучит «{e['title']}», {length(e['seconds'])}: {e['told']}.\nСкажи об этом одно-два коротких предложения, будто звук ещё впереди. Сам звук словами не изображай и больше инструмент не вызывай."
