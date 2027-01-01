@@ -99,7 +99,7 @@ def until(what, n=5):
     while not what() and time.time() - t < n: time.sleep(.02)
     assert what()
 w.levels = {"U-Kot": .5, "U-Other": .9}; A.begin(); A.begin(); until(A.heard); assert [x[1:] for x in A.heard()] == [("Kot", "какая красивая ёлка")] and not told_ and seen_ == [("Kot", "какая красивая ёлка")]
-assert all(not pathlib.Path(a["path"]).exists() for t, a in w.calls if t == "voice_stop" and "path" in a)  # the sound is gone
+until(lambda: all(not pathlib.Path(a["path"]).exists() for t, a in list(w.calls) if t == "voice_stop" and "path" in a))  # the sound is gone
 assert A.fresh() == [("Kot", "какая красивая ёлка")] and A.fresh() == [] and A.heard()  # once for a remark, but still there for an answer
 said["local"] = "Душа, который час?"; w.levels = {"U-V": .5}; until(lambda: told_); assert told_ == [("U-V", "ValkaTR", True, "Душа, который час?")] and len(A.heard()) == 1
 # only her name: what the same person says next belongs to it; and if nothing comes, the call alone

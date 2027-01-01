@@ -7,7 +7,7 @@ Every message counts once, also after a restart: «перезапусти Resoni
 A message from Resonite's own account usually announces a new version: then keeper.py looks at once. What it says is not read."""
 import datetime, re, types
 
-import caretaker, circle, errand, friends, limits, messenger, orders, presence, renew, rights, settings, teleport
+import caretaker, circle, dials, errand, friends, limits, messenger, orders, presence, renew, rights, settings, teleport
 
 NEWS = "U-Resonite"
 LATER, HOURLY = 1800, 40  # so long he remembers an invitation he could not follow; so many letters of one friend in an hour are answered: two characters would never stop
@@ -55,7 +55,7 @@ SAYS = {
 def is_order(text, names=()):
     """Whether these words of the host are something this chat does by itself: for a voice message."""
     import keeper
-    return bool(presence.asked(text, names) or settings.asked(text, names) or circle.asked(text, names) or messenger.asked(text, names) or errand.plan(text, names) or errand.tour(text, names) or rights.asked(text, names) or orders.friends(text) or teleport.asked(text) is not None or keeper.wanted(text, names) or len(text) <= 60 and any(x.search(text) for x in (INVITE, COME, HOME, WHERE)))
+    return bool(presence.asked(text, names) or settings.asked(text, names) or dials.asked(text, names) or circle.asked(text, names) or messenger.asked(text, names) or errand.plan(text, names) or errand.tour(text, names) or rights.asked(text, names) or orders.friends(text) or teleport.asked(text) is not None or keeper.wanted(text, names) or len(text) <= 60 and any(x.search(text) for x in (INVITE, COME, HOME, WHERE)))
 
 
 def stamp(t):
@@ -330,6 +330,11 @@ class Chat:
         if kind == "Text" and (one := settings.asked(text, self.names)):
             self.sure = None, 0
             said = settings.SAYS[self.lang]["awake"] if one[0] == "gender" else settings.do(self.keeper.home, one, self.lang)
+            self.keeper.say(f"настройка: {said}")
+            return self.tell(said)
+        if kind == "Text" and (one := dials.asked(text, self.names)):
+            self.sure = None, 0
+            said = dials.listed(self.keeper.home, self.lang) if one[0] == "list" else dials.do(self.keeper.home, one, self.lang) if one[0] == "dial" else dials.phrases(self.keeper.home, *one, self.lang)
             self.keeper.say(f"настройка: {said}")
             return self.tell(said)
         if kind == "Text" and (one := circle.asked(text, self.names)) and (said := circle.do(self.keeper.home, one, rights.known(self.keeper.home), self.lang, self.sends)):

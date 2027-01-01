@@ -397,5 +397,8 @@
 "Готово, всё стоит! Играйте!": "There, it's all set up! Play!",
 "Физический движок не собрался. Прости!": "The physics engine could not be built. Sorry!",
 "Мне пора телепортироваться, меня позвали в гости. Увидимся!": "I gotta teleport, somebody has invited me over. See ya!",
-"И обратно!": "And back again!"
+"И обратно!": "And back again!",
+"/настройка {0} {1}": "/setting {0} {1}",
+" да": " yes",
+"настройка ": "setting "
 }

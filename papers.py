@@ -4,7 +4,7 @@ Papers finds, reads and changes; Desk is where one stands and what the keys do. 
 Every change is made by her own main thread between two answers (see live.py), and only if she has not changed the same thing meanwhile. Ctrl+Z takes back what was done since F4 was first pressed; no copies are kept on the disk, because they would survive "forget me"."""
 import datetime, json, os, pathlib, re, shutil, subprocess, tempfile
 
-import character, circle, console, dnd, features, ham, models, red, rights, steps, typed, wakes
+import character, circle, console, dials, dnd, features, ham, models, red, rights, steps, typed, wakes
 
 HERE = pathlib.Path(__file__).resolve().parent
 SHELF = {  # what stands under which heading. {}: ru or en, whichever she speaks
@@ -388,7 +388,8 @@ class Row:
 class Desk:
     """send(what, then): lets her main thread do something, then(words) tells how it went. show(file): opens a picture. edit(file, line): opens the editor, returns the new text or None."""
 
-    def __init__(self, homes, send, show, edit, choose=None, off=None, powers=list):
+    def __init__(self, homes, send, show, edit, choose=None, off=None, powers=list, command=None):
+        self.command, self.told = command, []  # command(line, over): what the console does with it, see commands.py; told: what it answered at length
         self.off, self.powers, self.wish = off, powers, off  # off: switches this being off and says so, or None; powers(): the other rows about power, see power.py; wish: what a yes would do
         self.all, self.which = [Papers(h) for h in homes], 0
         self.send, self.show, self.edit, self.choose = send, show, edit, choose  # choose(kind, id): another model, see models.py; kind "gender": "he" or "she"
@@ -405,7 +406,7 @@ class Desk:
         """Reads anew what is shown."""
         try:
             self.rows = self.find()
-            if not self.trail or self.asks() or self.skills() or self.models() or self.rights() and len(self.trail[-1][2]) > 1:  # our own words, and not those of a file
+            if not self.trail or self.asks() or self.skills() or self.models() or self.dials() or self.commands() or self.rights() and len(self.trail[-1][2]) > 1:  # our own words, and not those of a file
                 for r in self.rows:
                     r.text, r.label, r.note, r.group = map(console.his, (r.text, r.label, r.note, r.group))
         except (OSError, ValueError, KeyError, TypeError) as e:
@@ -419,6 +420,8 @@ class Desk:
                     *([Row("Он или она", character.me.get("gender"), "Enter меняет сразу: голос, слова и характер; память остаётся", path=("character_is",), value="she" if character.me.he else "he", group="Настройки")] if character.me.either and character.me.home == self.papers.home else []),
                     Row("Какая лапа", steps.TITLES[steps.handed(self.body)], "Enter меняет: левша, правша или обе; какой машет", path=("hand",), value=steps.handed(self.body), group="Настройки"),
                     Row("Права", note="кому, кроме хоста, можно обновлять, перезапускать и выключать; действуют сразу", go=("Права", rights.home_of(self.body), ("rights",)), group="Настройки"),
+                    Row("Числа и режимы", note="болтовня, шёпот, сон, статус, шрифт и другие; действуют сразу", go=("Числа и режимы", self.papers.home / "config.json", ("dials",)), group="Настройки"),
+                    *([Row("Команды", note="всё, что понимает консоль; то же в чате и голосом", go=("Команды", self.papers.home / "config.json", ("commands",)), group="Настройки")] if self.command else []),
                     Row("Модели", note="text to text, image to text, голос и слух; меняются сразу, новые появляются сами", go=("Модели", self.papers.home / "config.json", ("models",)), group="Настройки"),
                     *(Row(x.text, x.label, x.note, go=(x.asks, self.papers.home / "config.json", OFF) if x.asks else None, path=("power",), value=x, group=x.group) for x in self.powers()),
                     *([Row("[выключить искина]", note="сначала дневник, потом сон; разбудить: ./start.sh", go=("Выключить?", self.papers.home / "config.json", OFF), group="Искин")] if self.off else [])]
@@ -434,6 +437,13 @@ class Desk:
                 return [Row("можно" if r in has.get(path[1], {}).get("may", ()) else "нельзя", title, path=(path[1], r), value=r in has.get(path[1], {}).get("may", ())) for r, (_, _, title, computer) in rights.ALL.items() if own or not computer] + ([Row("решает сам" if circle.welcome(self.body, path[1]) else "нельзя", "Приглашать к себе домой", path=(path[1], "home"), value=circle.welcome(self.body, path[1]))] if own else [])
             those = sorted(rights.known(self.body).items(), key=lambda x: x[0] not in has)  # those who have any first, then the last one met
             return [Row(name, note=", ".join(rights.ALL[r][2].lower() for r in has[k]["may"]) if k in has else "", go=(name, file, ("rights", k)), group="Уже можно" if k in has else "Остальные знакомые") for k, (name, _) in those]
+        if self.dials():
+            return [Row(dials.shown(k, dials.get(self.body, k)), d.title, d.hint, path=(k,), value=dials.get(self.body, k)) for k, d in dials.ALL.items()]
+        if self.commands():
+            import commands  # it asks many modules for their words, and some of them ask this one
+            return [Row(c.names[0] + (f" {c.more}" if c.more else ""), note=c.hint, value=c) for c in commands.ALL if not c.real or character.settings(self.body).get("body") == "user"]
+        if path == ("told",):
+            return [Row(x) for x in self.told]
         if self.models():
             cfg = character.settings(self.papers.home)
             return [Row(x["name"], "● выбрана" if x["now"] else "·", x["note"], path=(kind,), value=x["id"], group=title) for kind, title in models.TITLES.items() for x in models.choices(cfg, kind)]
@@ -500,6 +510,41 @@ class Desk:
         """Whether one stands before the list of models."""
         return bool(self.trail) and self.trail[-1][1:3] == (self.papers.home / "config.json", ("models",))
 
+    def dials(self):
+        """Whether one stands before her numbers and modes, see dials.py."""
+        return bool(self.trail) and self.trail[-1][2] == ("dials",)
+
+    def commands(self):
+        """Whether one stands before the commands of the console."""
+        return bool(self.trail) and self.trail[-1][2] == ("commands",)
+
+    def dial(self, key, value):
+        """One of her dials; Ctrl+Z turns it back. value(): what it shall be, asked when her main thread has time."""
+        def job():
+            files = dials.files(self.body, key)
+            before = {f: f.read_text(encoding="utf-8") if f.exists() else None for f in files}
+            new = value()
+            self.choose("dial", (key, new)) if self.choose else dials.put(self.body, key, new)
+            after = {f: f.read_text(encoding="utf-8") for f in files if f.exists()}
+            first, *more = [(f, before[f], x) for f, x in after.items() if x != before[f]] or [None]
+            if first:
+                others = [Papers(f.parent) for f, _, _ in more]  # of the other self, changed by the same press
+                for one, what in zip(others, more):
+                    one.done.append(what)
+                self.papers.done.append((*first, *others))
+            return f"{dials.ALL[key].title}: {dials.shown(key, new)}"
+        self.do(job)
+
+    def run(self, line):
+        """A line for the console, from the page of commands."""
+        said = self.command(line, lambda words: (setattr(self, "said", words.splitlines()[0][:200] if words else ""), console.refresh()))
+        if "\n" in said:
+            self.told = said.splitlines()
+            self.trail.append((line.split()[0], self.papers.home / "config.json", ("told",), self.at))
+            self.at = 0
+            self.look()
+        self.said = said.splitlines()[0][:200] if said else "принято"
+
     def table(self):
         """Who sits at the gaming table: straight from the first page to everybody's health."""
         if not (last := self.papers.game()):
@@ -559,7 +604,7 @@ class Desk:
 
     def list_(self):
         """The list one stands in, or None."""
-        if not self.trail or self.asks() or self.skills() or self.models() or self.rights() or self.trail[-1][1].is_dir() or self.trail[-1][1].suffix in TEXTS:
+        if not self.trail or self.asks() or self.skills() or self.models() or self.dials() or self.commands() or self.trail[-1][2] == ("told",) or self.rights() or self.trail[-1][1].is_dir() or self.trail[-1][1].suffix in TEXTS:
             return None
         _, file, path, _ = self.trail[-1]
         try:
@@ -621,6 +666,8 @@ class Desk:
         return (self.trail[-1][1], r.path) if r and self.trail and r.path and isinstance(r.value, (int, float)) and not isinstance(r.value, bool) else None
 
     def step(self, r, way):
+        if r and self.dials():
+            return self.dial(r.path[0], lambda: dials.step(self.body, r.path[0], way))
         if not (at := self.number(r)):
             self.said = "+ и − меняют только числа"
             return
@@ -676,6 +723,13 @@ class Desk:
             return self.answer(r.value)
         if self.models():
             return self.do(lambda: self.choose(r.path[0], r.value) if self.choose else "менять модели можно, только когда она не спит")
+        if self.trail[-1][2] == ("told",):
+            return
+        if self.dials() and dials.ALL[r.path[0]].unit == dials.CHOICE:
+            return self.step(r, 1)
+        if self.dials() or self.commands():
+            self.line, self.adding = typed.Line(), False
+            return self.line.put(r.value.names[0] + (" " if r.value.more else "") if self.commands() else r.text)
         file = self.trail[-1][1]
         if file.suffix in TEXTS:
             return self.text(file, r.line)
@@ -721,6 +775,17 @@ class Desk:
             self.line = None
             return self.do(lambda f=self.trail[-1][1], p=self.trail[-1][2], n=self.note(text): self.papers.put(f, p, MISSING, n) or "добавлено") if text else None
         r, new = self.here(), text
+        if self.commands():
+            self.line = None
+            return self.run(text.strip()) if text.strip().startswith("/") else setattr(self, "said", "ничего не сделано")
+        if self.dials():
+            try:
+                new = dials.parse(r.path[0], text)
+            except ValueError:
+                self.said = f"здесь нужно {dials.need(r.path[0])}"
+                return self.line.put(text)
+            self.line = None
+            return self.dial(r.path[0], lambda: new)
         if isinstance(r.value, (int, float)):
             try:
                 new = float(text.replace(",", "."))
@@ -816,7 +881,7 @@ class Desk:
             return "Enter сохранить · Esc не менять · Alt+Enter новая строка"
         r, md = self.here(), bool(self.trail) and self.trail[-1][1].suffix in TEXTS
         those = self.erased()
-        return " · ".join(filter(None, ("↑↓ выбрать", "Enter " + ("открыть" if r.go else "открыть в редакторе" if md else "выбрать" if self.models() else "переключить" if isinstance(r.value, bool) or self.skills() else "исправить") if r else "", "+ − здоровье" if (n := self.number(r)) and not self.trail else "+ − изменить" if n else "", "Esc назад" if self.trail else "Esc закрыть",
+        return " · ".join(filter(None, ("↑↓ выбрать", "Enter " + ("открыть" if r.go else "открыть в редакторе" if md else "выбрать" if self.models() else "набрать" if self.commands() else "переключить" if isinstance(r.value, bool) or self.skills() else "исправить") if r else "", "+ − здоровье" if (n := self.number(r)) and not self.trail else "+ − изменить" if n or r and self.dials() else "", "Esc назад" if self.trail else "Esc закрыть",
                                        "Space картинка" if self.trail and self.trail[-1][1].suffix == ".jsonl" else "Insert добавить" if self.may_add() else "", "Delete удалить" if those and (not self.trail or self.trail[-1][1].suffix != ".jsonl") else "", "Tab другая половинка" if len(self.all) > 1 else "", "Ctrl+Z вернуть" if self.papers.done else "")))
 
 

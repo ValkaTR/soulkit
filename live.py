@@ -7,7 +7,7 @@ Without Resonite (with the McpLink mod), or with --console, she lives in the ter
 She can only chat: nothing said to her is ever run as a command.
 """
 import argparse, contextlib, datetime, json, math, os, pathlib, queue, random, re, signal, subprocess, sys, threading, time, traceback, types, urllib.error, urllib.request
-import catchwords, duet, herald, smiley, beatmaker, afk, hues, notebook, paint, typeface, album, around, avatar, bedside, blank, board, body, calculator, care, caretaker, character, chat, circle, compass, console, contact, crowd, epic, errand, eyes, facts, flash, font, forget, formula, friends, gaze, gear, grim, gravity, growth, hands, hologram, homeworld, keeper, letters, level, lids, listen, master, messenger, metrics, mind, mini, models, mouth, musicbox, names, orders, outfit, pages, panels, places, rights, roam, curious, service, papers, people, physics, pistol, pitch, plate, player, plot, power, relief, reminders, renew, settings, showing, smoke, slips, solitude, soundlab, steps, spinner, squeak, sulk, teacher, telepathy, teleport, things, together, tongue, trail, translator, turntable, wakes, wiki, junk, presence
+import catchwords, commands, dials, duet, herald, smiley, beatmaker, afk, hues, notebook, paint, typeface, album, around, avatar, bedside, blank, board, body, calculator, care, caretaker, character, chat, circle, compass, console, contact, crowd, epic, errand, eyes, facts, flash, font, forget, formula, friends, gaze, gear, grim, gravity, growth, hands, hologram, homeworld, keeper, letters, level, lids, listen, master, messenger, metrics, mind, mini, models, mouth, musicbox, names, orders, outfit, pages, panels, places, rights, roam, curious, service, papers, people, physics, pistol, pitch, plate, player, plot, power, relief, reminders, renew, settings, showing, smoke, slips, solitude, soundlab, steps, spinner, squeak, sulk, teacher, telepathy, teleport, things, together, tongue, trail, translator, turntable, wakes, wiki, junk, presence
 from trouble import trouble
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -1928,6 +1928,9 @@ class Life:
         if (one := settings.asked(text, (*me.cases, me.latin))) and (may or one[0] != "list") and not self.isk.stories.inside(self.isk.people.key(who), text):
             self.sets(one) if may else self.tell(settings.SAYS[self.lang]["host"].format(host=character.HOST), polite=True)
             return True
+        if not self.isk.stories.inside(self.isk.people.key(who), text) and (one := dials.asked(text, (*me.cases, me.latin))) and (may or one[0] == "dial" and one[1] and one[2]):
+            self.turned(one) if may else self.tell(settings.SAYS[self.lang]["host"].format(host=character.HOST), polite=True)
+            return True
         if who.host and own and not self.isk.stories.inside(self.isk.people.key(who), text):
             if one := orders.friends(text):
                 if one == "friends status":
@@ -1968,6 +1971,10 @@ class Life:
                 self.tell("Приступаю! Список записан, перезагрузку он переживёт.", polite=True)
                 keeper.write(pathlib.Path(self.flesh.home) / keeper.PLAN, json.dumps(self.steps, ensure_ascii=False))
                 return True
+            elif sure[0].startswith("/"):  # a command of the console
+                if keeper.YES.search(text) and may:
+                    self.commanded(commands.find(sure[0].split()[0]), sure[0], True)
+                    return True
             elif keeper.YES.search(text) and let(sure[0]):
                 self.renew(sure[0], who)
                 return True
@@ -3072,7 +3079,7 @@ class Life:
         finally:
             self.answering, self.answered = False, datetime.datetime.now().astimezone()
 
-    def sets(self, one, loud=True):
+    def sets(self, one, loud=True, print=print):
         """The host sets her up in words, see settings.py. one: as settings.asked() gives it; loud: she says how it went, else only the console."""
         if one[0] == "gender":
             if self.flesh.either:
@@ -3092,6 +3099,58 @@ class Life:
             self.bubble(said, keep=True, polite=True)
         elif loud:
             self.tell(said, polite=True)
+
+    def dial(self, key, value):
+        """Another value of one of the dials, see dials.py, with all that belongs to it in the world."""
+        home = self.flesh.home
+        dials.put(home, key, value)
+        if key == "status":
+            self.remarked = 0
+        elif key == "news" and self.duet:
+            self.duet.wear(herald=herald.load(self.hearth()))
+        elif key in ("font", "letters") and self.w.name:
+            try:
+                self.font.wear(self.w, self.ids)
+            except (Gone, AttributeError, KeyError) as e:
+                trouble("шрифт:", e)
+
+    def turned(self, one):
+        """The host asks about her dials in words, or turns one."""
+        home, s = self.flesh.home, dials.SAYS[self.lang]
+        try:
+            if one[0] == "list":
+                said = dials.listed(home, self.lang)
+            elif one[0] == "dial":
+                if one[1] and one[2] and dials.ALL[one[1]].typed:
+                    return self.commanded(commands.find("shutdown"), f"/настройка {dials.ALL[one[1]].name(self.lang)} {one[2]}")  # money: she asks first
+                said = dials.do(home, one, self.lang, put=lambda _, k, v: self.dial(k, v))
+            else:
+                said = dials.phrases(home, *one, self.lang)
+        except (OSError, ValueError, KeyError, TypeError) as e:
+            return trouble("настройка:", e)
+        print("настройка:", said, flush=True)
+        console.refresh()
+        self.shows_or_says(said)
+
+    def shows_or_says(self, said):
+        """Short words aloud, long ones only on her board."""
+        if said.count("\n") > 1 or len(said) > 300:
+            self.bubble(said, keep=True, polite=True)
+        elif said:
+            self.tell(said, polite=True)
+
+    def commanded(self, c, line, sure=False):
+        """A command of the console, given in the world, see commands.py."""
+        s = commands.SAYS[self.lang]
+        if not c:
+            return self.tell(s["which"].format(line), polite=True)
+        if not sure and commands.waits(c, line):
+            self.asked_for, self.asker = (line, time.time()), self.whose(Who(character.HOST, None, True))
+            return self.tell(s["sure"].format(line.lstrip("/")), polite=True)
+        if sure and c.names is avatar.AGAIN:
+            line = c.names[0] + " да"
+        print("команда из мира:", line, flush=True)
+        self.shows_or_says(self.isk.command(line, lambda words: self.shows_or_says(words)))
 
     def mode(self, one):
         """Another status, see presence.py."""
@@ -3380,7 +3439,7 @@ class Life:
             trouble("контакты, подойти:", e, 300)
             return False, ""
 
-    def crowds(self):
+    def crowds(self, print=print):
         """/группы in the console: who stands with whom."""
         try:
             folk = self.folk()
@@ -4951,6 +5010,11 @@ class Life:
             self.chat_look()
         if action == "claude button":
             return self.tell(f"Решать про работу Клода может только {character.HOST}.", polite=True)
+        if action == "send" and data and who.host and not console_ and (one := commands.asked(data, (*character.me.cases, character.me.latin))) and (data.lstrip().startswith("/") or not self.isk.stories.inside(self.isk.people.key(who), data)):
+            self.bidden = {"who": who, "text": data, "voice": voice, "now": now, "at": time.time(), "seen": False}
+            self.commanded(*one)
+            self.obeyed()
+            return
         if action == "send" and data and not console_ and self.translates(now, who, data, voice):
             return
         if action == "send" and data:
@@ -5329,7 +5393,7 @@ class House:
         self.keys = console.able_to_type()
         self.grim = grim.Grim(pathlib.Path(isk.home) / "grim.json", lambda: getattr(self.life, "w", None))  # one switch for both of her selves
         for tongue_, x in self.selves.items():
-            x.stories.grim = self.grim
+            x.stories.grim, x.command = self.grim, self.command
             with contextlib.suppress(OSError):
                 catchwords.begin(x.home, tongue_)
             if x.has("smileys"):
@@ -5347,6 +5411,20 @@ class House:
     # what the console calls, from its own thread
 
     def typed(self, words):
+        return self.ordered(words, print)
+
+    def command(self, words, over=None):
+        """A command from the world or from F4, see commands.py. Returns what the console would show; what comes only later goes to over(words)."""
+        out, now = [], [True]
+        def note(*a, **_):
+            print(*a, flush=True)
+            out.append(" ".join(map(str, a))) if now[0] else over and over(commands.words([" ".join(map(str, a))]))
+        self.ordered(words, note)
+        now[0] = False
+        return commands.words(out)
+
+    def ordered(self, words, print):
+        """print: who hears how it went, the console or also somebody else."""
         if words.casefold() in console.STOP:  # at once, and never a message to her
             if not (self.life and self.life.halt(Who(console.WHO, people.CONSOLE))):
                 print("стоп: сейчас прерывать нечего, я не отвечаю", flush=True)
@@ -5356,6 +5434,16 @@ class House:
             self.abed = True
             return os.kill(os.getpid(), signal.SIGTERM)
         first, _, rest = words.strip().partition(" ")
+        if first.casefold() in commands.ALL[0].names:
+            return print("команды:\n" + commands.listed(self.real), flush=True)
+        if first.casefold() in dials.SWITCH:
+            home = self.selves["ru"].home
+            if not rest.strip():
+                return print("настройки:\n" + dials.listed(home) + "\n" + dials.SAYS["ru"]["how"], flush=True)
+            one = dials.asked("настройка " + rest)
+            if not one or one[0] != "dial":
+                return print("настройка: " + dials.SAYS["ru"]["which"].format(rest.strip()[:40]), flush=True)
+            return self.give((datetime.datetime.now().astimezone(), Who(console.WHO, people.CONSOLE), "paper", lambda: (print("настройка:", dials.do(home, one, "ru", True, lambda _, k, v: self.life.dial(k, v)), flush=True), console.refresh())))
         if first.casefold() in presence.COMMAND:
             home = self.selves["ru"].home
             if not (one := presence.typed(rest)):
@@ -5374,7 +5462,7 @@ class House:
                 if key and to is None:
                     return print(f"умение: «{settings.skills()[key]}» {papers.STANDS[settings.stands(home)[key]]}. Сменить: /умение {words} вкл, выкл или авто", flush=True)
                 one = "skill", key, to, words
-            return self.give((datetime.datetime.now().astimezone(), Who(console.WHO, people.CONSOLE), "paper", lambda: self.life.sets(one, False)))
+            return self.give((datetime.datetime.now().astimezone(), Who(console.WHO, people.CONSOLE), "paper", lambda: self.life.sets(one, False, print)))
         if first.casefold() in translator.COMMAND:
             off = translator.OFF.fullmatch(rest)
             named = [x for w in translator.words(rest) if (x := translator.language(w))]
@@ -5383,7 +5471,7 @@ class House:
                 return print("переводчик: переводить можно только в мире, здесь нет никого, кроме тебя", flush=True)
             return self.give((datetime.datetime.now().astimezone(), Who(console.WHO, people.CONSOLE), "paper", lambda: self.life.interprets(langs)))
         if first.casefold() in steps.COMMAND:
-            return self.give((datetime.datetime.now().astimezone(), Who(console.WHO, people.CONSOLE), "paper", lambda: self.life.crowds()))
+            return self.give((datetime.datetime.now().astimezone(), Who(console.WHO, people.CONSOLE), "paper", lambda: self.life.crowds(print)))
         if first.casefold() in console.ENEMY:
             def send():  # between two answers, for a turn of the game may be going on just now
                 mine = sorted(self.selves.values(), key=lambda x: x is not self.life.isk)
@@ -5500,9 +5588,10 @@ class House:
         def send(job):
             self.give((datetime.datetime.now().astimezone(), Who(console.WHO, people.CONSOLE), "paper", lambda: (job(), console.refresh())))
         first = self.life.lang if self.life else self.lang
-        return papers.Desk([self.selves[k].home for k in sorted(self.selves, key=lambda k: k != first)], send, papers.show, lambda file, line: papers.edit(file, line, console.lend), lambda kind, id: self.life.turn(id) if kind == "gender" else self.life.choose_model(kind, id),
+        return papers.Desk([self.selves[k].home for k in sorted(self.selves, key=lambda k: k != first)], send, papers.show, lambda file, line: papers.edit(file, line, console.lend), lambda kind, id: self.life.turn(id) if kind == "gender" else self.life.dial(*id) if kind == "dial" else self.life.choose_model(kind, id),
                            lambda: service.off(self.selves["ru"].cfg, pathlib.Path(self.selves["ru"].home).name),
-                           lambda: power.rows(self.selves["ru"].cfg, pathlib.Path(self.selves["ru"].home).name, self.selves["ru"].home, lambda what: send(lambda: self.life.renew(what, Who(console.WHO, people.CONSOLE)))))
+                           lambda: power.rows(self.selves["ru"].cfg, pathlib.Path(self.selves["ru"].home).name, self.selves["ru"].home, lambda what: send(lambda: self.life.renew(what, Who(console.WHO, people.CONSOLE)))),
+                           self.command)
 
     def give(self, event):
         with self.lock:
