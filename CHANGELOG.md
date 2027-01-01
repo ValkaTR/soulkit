@@ -2,6 +2,7 @@
 
 ## Not yet a version: on the way to 1.1
 
+- `test.sh`: all tests in a copy of the program, several at once; what fails is tried again alone.
 - `player.py`, `showing.py`: an analyser of the room, `AudioListener` into the same bars and wave as in the player. Play and pause turn grey by `IsPlaying`.
 - `relief.py`: one flat cut at corners and edges instead of two facets.
 - `around.py`: «Стоп» works as soon as the recording is over, not only once the mind answers.

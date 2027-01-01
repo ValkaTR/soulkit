@@ -180,6 +180,7 @@ There is a Russian Шорох (`characters/shoroh_ru`) and an English one (`char
 | `hearing/server.py`, `hearing/try.py` | her hearing, GigaAM v4 or Whisper: speech to text, and trying it without her |
 | `service.py` | the character as a service of the user: set up, take away, start, stop; what `./start.sh` does without options |
 | `manly.py` | the Russian of a he: «мыш» instead of «мышь», and the right endings where a mind or a text of the program forgets that it is a he |
+| `test.sh` | all tests, a few at a time, in a copy without characters and recordings that is deleted afterwards; the character may stay awake. `./test.sh player notebook` runs only these |
 | `stop.sh` | switches the character off, after the diary (`service.py end`); so do `/shutdown` in the console and «[выключить искина]» under F4 |
 | `power.py` | the other rows there: engine, Resonite, computer, and the switches for what happens by itself |
 | `service_autostart_on.sh`, `service_autostart_off.sh` | whether the character wakes with the computer; sets the service up if there is none, starts and stops nothing (`service.py switch on \| off`) |

@@ -2,6 +2,7 @@
 
 In short, for whoever has just updated and wonders why. The character reads this too: ask "what's new?". The newest stands first; details are in [CHANGELOG.md](CHANGELOG.md).
 
+- `./test.sh` checks whether the engine is in order. The character may stay awake meanwhile.
 - Say "show me the analyser": a panel hangs there that listens to everything around, music and voices, and draws the thin bars of a spectrum and the wave. Take it and hold it to whatever sounds. On the player, play is green, stop is red, and what there is no need to press is grey; the corners of the panels are cut now.
 - Messages and answers on the panel show when they came: [07:06:15], and with the date if that was not today.
 - The player is more than twice as large now, and its spectrum has 160 thin bars.

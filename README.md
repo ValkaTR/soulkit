@@ -286,6 +286,7 @@ The character lives as a service, in the background, and the console is only a w
     ./stop.sh           switches it off: first the diary, then sleep
     ./service_autostart_on.sh     it wakes by itself, with the computer
     ./service_autostart_off.sh    it does not, only by ./start.sh
+    ./test.sh           checks whether the engine is in order; nobody is disturbed, two minutes
 
 **Ctrl+C closes only the window**, the character lives on. From the console it is switched off with `/shutdown`, or F4 › **[выключить искина]** (switch the AI off) › да (yes). In the same place, at the end of the first page: restart and update the engine, start with the computer, automatic updates, and for a character with an account of its own also Resonite and the whole computer. `service_autostart_on.sh` and `service_autostart_off.sh` wake nobody and put nobody to sleep, they only change what happens with the computer; if there is no service yet, they set it up.
 

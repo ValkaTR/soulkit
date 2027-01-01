@@ -1,4 +1,5 @@
 """Good night without an account of their own: the program stays, and Enter or a press on the body wakes them. No mind, no Resonite."""
+import standin
 import contextlib, io, json, os, pathlib, pty, subprocess, sys, tempfile, threading, time, types, unittest.mock
 ROOT = pathlib.Path(__file__).resolve().parents[1]; sys.path.insert(0, str(ROOT))
 import bedside, caretaker, live

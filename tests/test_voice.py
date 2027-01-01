@@ -57,7 +57,7 @@ class World:
     def set(self, clip, **k): assert clip[-1] not in self.runs, "a player that was not stopped starts by itself with a longer clip"; self.set_ = getattr(self, "set_", 0) + 1
 mouth.HERE, mouth.PAUSES, w, room = home, (.3, .3), World(), [True]
 ask = mouth.Mouth.ask; mouth.Mouth.ask = lambda self, limit=120: ask(self, 5 if limit == 300 else 1)
-m = mouth.Mouth(w, {f"{k}{n}": f"{k}{n}" for k in ("clip", "player") for n in range(mouth.PLAYERS)}, who=types.SimpleNamespace(home=home, voice_text="x"), room=lambda: room[0])
+m = mouth.Mouth(w, {f"{k}{n}": f"{k}{n}" for k in ("clip", "player") for n in range(mouth.PLAYERS)}, who=types.SimpleNamespace(home=home, voice_text="x", voice=""), room=lambda: room[0])
 def until(f, limit=8):
     end = time.time() + limit
     while not f():

@@ -58,7 +58,7 @@ assert service.awake() == p.pid; service.busy = lambda: p.poll() is None; assert
 old = S.file.with_name("oldmouse.service"); S.file.rename(old); on.clear(); on.add("oldmouse"); up.add("oldmouse"); O = service.Service({}, "_template"); assert O.name == "oldmouse" and O.there()
 O.move(); assert O.name == "oldmouse" and old.exists(), "not while it runs"; up.clear(); O.do("start"); assert O.name == "soulkitx_100" and not old.exists() and on == {"soulkitx_100"} == up; O.do("stop")
 foreign = S.file.with_name("other.service"); foreign.write_text("[Service]\nWorkingDirectory=/elsewhere\nExecStart=python stay.py serve /x\n"); assert service.Service({}, "_template").name == "soulkitx_100"; foreign.unlink(); service.mine = real_mine
-for f in ("service_autostart_on.sh", "service_autostart_off.sh", "stop.sh"): assert subprocess.run(["bash", "-n", str(ROOT / f)]).returncode == 0 and os.access(ROOT / f, os.X_OK)
+for f in ("service_autostart_on.sh", "service_autostart_off.sh", "stop.sh", "test.sh"): assert subprocess.run(["bash", "-n", str(ROOT / f)]).returncode == 0 and os.access(ROOT / f, os.X_OK)
 def stuck(): raise renew.Stuck("свой код")
 renew.look = stuck; assert service.update() == 1
 assert subprocess.run(["bash", "-n", str(ROOT / "update.sh")]).returncode == 0 and os.access(ROOT / "update.sh", os.X_OK)
