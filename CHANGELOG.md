@@ -2,6 +2,7 @@
 
 ## Not yet a version: on the way to 1.1
 
+- `curious.py`, button «Автослух» (off, world, all): 15 s of listening when a look around would be due; with voices it follows `voice_levels` and records whoever speaks, one after the other. Recordings are deleted once understood; the words of others are neither remembered nor logged. «Автоглаза» and «Автослух» are kept in `curious.json` of the character; voices have to be switched on by hand every time. If a guest switches them off, that holds for six hours.
 - `hues.py`, `paint.py`, tool `change_look`: looks for all panels and buttons, `night` (usual), `steel`, `ember`, `moss`, `violet`, `ocean`, `honey`, `rose`, with textures in `signs/`. Everything is repainted in place. The choice is kept in `paint.json` of the character; a default can stand in `"colours"` of `character.json` or in `paint.json` in the folder of the program.
 - `player.py`: HIGH / MEDIUM / LOW on the analyser, chosen by everybody for their own computer: bars in every frame, 20 or 8 times a second, 1920, 960 or 480 points of the wave. Fixed: the numbers at the axis of the oscilloscope kept the zoom of the first moment (`StoredValue` announces no changes, hence `ContinuouslyChangingValueRelay`).
 - `panels.py`: both panels have a grip of their own, stay in the world where they are let go, and glide home 90 s after they were last held, written to, scrolled or given new words; reckoned with ProtoFlux by the host. Counter of letters, and the end of a long message stays in sight while it is typed. A panel is no longer a grip of the character.

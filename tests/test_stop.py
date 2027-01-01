@@ -81,7 +81,7 @@ L.restarted, L.counting = 0, True; line.clear(); L.anew(); assert not line; L.co
 # a button never takes an answer out of the bubble while she says it or somebody reads it
 import pages
 drawn = types.SimpleNamespace(call=lambda *a, **k: {}); L = life(); L.pages = pages.Pages(drawn, *"abcdef"); L.quiet_at, L.mouth.held, L.plate, L.gazing, L.asleep = 0, 0, types.SimpleNamespace(switch=lambda: True), False, False; L.w.call = lambda *a, **k: {}
-L.eyes = types.SimpleNamespace(on=True, noted=""); L.isk = types.SimpleNamespace(state=None, people=types.SimpleNamespace(key=lambda w: w.uid), limits=types.SimpleNamespace(hears=lambda *a: True, left=lambda w: 0)); L.minds = lambda: []; L.hears = lambda: False; L.gesture = L.carry = lambda t: None
+L.eyes = types.SimpleNamespace(on=True, noted=""); L.isk = types.SimpleNamespace(home=pathlib.Path(tempfile.mkdtemp()), state=None, people=types.SimpleNamespace(key=lambda w: w.uid), limits=types.SimpleNamespace(hears=lambda *a: True, left=lambda w: 0)); L.minds = lambda: []; L.hears = lambda: False; L.gesture = L.carry = lambda t: None
 HOST = live.Who("ValkaTR", "U-V", True); now_ = lambda: L.pages.current()["text"]; at_ = datetime.datetime.now().astimezone()
 def press_all(who):
     out = []

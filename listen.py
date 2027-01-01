@@ -232,9 +232,13 @@ class Listener:
         """Whether this press only comes a little late: the recording has just ended."""
         return not self.closed and time.time() - self.over < PAUSE
 
+    first = None  # curious.py: what has to end before the microphone of anybody can open
+
     def listen(self, who):
         said = self.missed = None
         try:
+            if self.first:
+                self.first()
             with tempfile.TemporaryDirectory(prefix="soulkit_ears_") as d:
                 said = self.record(who, pathlib.Path(d) / "voice.wav")
         except Exception as e:

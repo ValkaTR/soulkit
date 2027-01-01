@@ -2,6 +2,8 @@
 
 # SoulKITx
 
+*The cuteness factory!*
+
 [По-русски](README.ru.md)
 
 **SoulKITx** gives an AI character a life in the virtual world [Resonite](https://resonite.com): a body, a voice, ears and eyes, a memory, moods, wishes and views of its own, and the right to say no. The mind, the voice and the ears run on your own computer. No cloud is needed.
@@ -79,6 +81,7 @@ There are no commands to learn. Talk as you would to somebody, in your own words
 | *Wipe the hidden data from this photo* | Hangs up a clean copy without any of that |
 | *Show me the photo with the cat* | Remembers the picture, takes it out of the album and hangs it in the world in a frame, for everybody to see. *Take them down* clears it away |
 | Press **Hear the world** | Hears the things around for 15 seconds, never the people |
+| Switch on **Auto eyes** and **Auto ears** | When nobody talks to the character, it looks around and listens by itself now and then, and may say a few words about what it sees and hears together. «Auto ears» has three positions: *off*, *world* (things and music) and *all* (voices nearby too; the button is red while a voice is being recorded). Only the host switches them on, anybody can switch them off. No recordings are kept |
 
 ### In the world
 

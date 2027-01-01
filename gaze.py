@@ -1,6 +1,6 @@
-"""Looking around by herself. The button «Сама смотрю» on her panel lets her; it is off whenever she wakes, only the host switches it on, and anybody may switch it off. Meanwhile her eyes are red, as with her camera.
+"""Looking around by herself. The button «Автоглаза» on her panel lets her: only the host switches it on, and anybody may switch it off. What the host chose is remembered for the next time, see curious.py. Meanwhile her eyes are red, as with her camera.
 
-Then she can take a look in the middle of an answer (a tool of her mind), and now and then, when somebody is near and nothing goes on, she looks for no reason and says something if it is worth it.
+Then she can take a look in the middle of an answer (a tool of her mind), and now and then, when somebody is near and nothing goes on, she looks for no reason and says something if it is worth it; with her ears open as well, about both together.
 These pictures are kept nowhere: people did not hand them to her. What stays is what she said about them."""
 import base64, math, pathlib, tempfile
 

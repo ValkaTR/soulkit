@@ -3,7 +3,7 @@
 The mod puts a virtual ear at her nose (world_sound_start and so on, McpLink). It hears clips and media players as loud as they are there, and leaves out every voice, every stream,
 everything on somebody's avatar, and Soul herself. What somebody holds in a hand counts as a thing.
 Then it goes the same way as a sound from the plate: sounds/analyse.py says what it may be and how it sounds, and her mind reads that. Where the sounds come from she is not told, only what her ears make of them.
-Nothing is heard before the button is pressed. The recordings stay in sounds/ of her folder while "keep_recordings" in config.json is true; «Забудь меня» deletes those of the person who pressed."""
+Nothing is heard before the button is pressed; listening by herself is another button, see curious.py. The recordings stay in sounds/ of her folder while "keep_recordings" in config.json is true; «Забудь меня» deletes those of the person who pressed."""
 import pathlib, tempfile, threading, time
 import character, plate, recordings
 from trouble import trouble
@@ -16,6 +16,7 @@ READY, OPEN, BUSY, DEAF = "2f7f86", "2e6fd6", "3a4690", "3b3f55"  # colours; nev
 
 class Around:
     swap = plate.Plate.swap
+    first = None  # curious.py: what has to end before this ear can open
     thinks = dropped = False  # she works out what she has heard; somebody has held «Стоп» meanwhile
 
     def __init__(self, w, ids, at, leave, home, given, say, hear=lambda wav: ""):
@@ -72,6 +73,8 @@ class Around:
         try:
             with tempfile.TemporaryDirectory(prefix="soulkit_world_") as d:
                 wav = pathlib.Path(d) / "world.wav"
+                if self.first:
+                    self.first()
                 self.w.call("world_sound_start", slot=self.at, exclude=self.leave(), maxSeconds=SECONDS)
                 if taken := text:  # at once, so that nobody sends it a second time
                     self.swap(text, "")

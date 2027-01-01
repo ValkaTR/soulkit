@@ -7,23 +7,23 @@ Without Resonite (with the McpLink mod), or with --console, she lives in the ter
 She can only chat: nothing said to her is ever run as a command.
 """
 import argparse, contextlib, datetime, json, math, os, pathlib, queue, random, re, signal, subprocess, sys, threading, time, traceback, types, urllib.error, urllib.request
-import afk, hues, notebook, paint, typeface, album, around, avatar, bedside, blank, board, body, calculator, care, caretaker, character, chat, circle, compass, console, contact, crowd, epic, errand, eyes, facts, flash, font, forget, formula, friends, gaze, gear, grim, growth, hands, hologram, homeworld, keeper, letters, level, lids, listen, master, messenger, metrics, mind, mini, models, mouth, musicbox, names, orders, outfit, pages, panels, places, rights, roam, service, papers, people, plate, plot, power, relief, reminders, renew, settings, showing, slips, soundlab, steps, sulk, teacher, teleport, things, together, tongue, trail, translator, turntable, wakes, wiki, junk, presence
+import afk, hues, notebook, paint, typeface, album, around, avatar, bedside, blank, board, body, calculator, care, caretaker, character, chat, circle, compass, console, contact, crowd, epic, errand, eyes, facts, flash, font, forget, formula, friends, gaze, gear, grim, growth, hands, hologram, homeworld, keeper, letters, level, lids, listen, master, messenger, metrics, mind, mini, models, mouth, musicbox, names, orders, outfit, pages, panels, places, rights, roam, curious, service, papers, people, plate, plot, power, relief, reminders, renew, settings, showing, slips, soundlab, steps, sulk, teacher, teleport, things, together, tongue, trail, translator, turntable, wakes, wiki, junk, presence
 from trouble import trouble
 
 HERE = pathlib.Path(__file__).resolve().parent
 URL = "http://localhost:7357/mcp"
 NAME = "Soul Spirit"  # see dress()
 WORKS = {"calculate": "Считаю на калькуляторе...", "roll": "Бросаю кости...", "row": "Составляю ряд...", "remember": "Вспоминаю...", "picture_info": "Изучаю картинку...", "formula": "Пишу формулы на доске...", "plot": "Рисую график...", "ask_claude": "Зову Claude на помощь...", "wikipedia": "Ищу в Википедии...", "web_search": "Гуглю...", "watch": "Завожу секундомер...", "story": "Открываю книгу историй...", "change_size": "Меняю размер...", "pass_on": "Записываю, что передать...", "look_around": "Оглядываюсь...", "wake_skill": "Вспоминаю, что я умею...", "look_at_plate": "Смотрю на тарелку...", "inventory": "Роюсь в инвентаре...", "make_sound": "Собираю звук...", "read_manual": "Листаю инструкцию..."}  # what the bubble says while she uses a tool: see waits()
-SEND, SHOW, CAMERA, SWITCH, SLEEP, FORGET, BACK, FORTH, CLOSE, TALK, TOUCH, PLATE, CHAT, ADD, REPLY, AROUND, LANG, TELL, GAZE, SNAP_VOICE, HOLD, TIMER, FLASH, MIRROR, MINI, METRICS, FIRST, RESTART, REBOOT, UPDATE, ENGINE, ENGINE_OFF, RESTART_OFF, REBOOT_OFF, ENGINE_NEW, ENGINE_BRANCH, ENGINE_AUTO = 100, 101, 4, 1, 2, 3, 5, 6, 7, 8, 9, 10, 12, 103, 104, 13, 14, 15, 16, 105, 17, 106, 107, 108, 109, 18, 19, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39  # 20 to 26 belong to board.py
+SEND, SHOW, CAMERA, SWITCH, SLEEP, FORGET, BACK, FORTH, CLOSE, TALK, TOUCH, PLATE, CHAT, ADD, REPLY, AROUND, LANG, TELL, GAZE, SNAP_VOICE, HOLD, TIMER, FLASH, MIRROR, MINI, METRICS, FIRST, RESTART, REBOOT, UPDATE, ENGINE, ENGINE_OFF, RESTART_OFF, REBOOT_OFF, ENGINE_NEW, ENGINE_BRANCH, ENGINE_AUTO, HEARS = 100, 101, 4, 1, 2, 3, 5, 6, 7, 8, 9, 10, 12, 103, 104, 13, 14, 15, 16, 105, 17, 106, 107, 108, 109, 18, 19, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40  # 20 to 26 belong to board.py
 POWER = {SLEEP: "sleep", ENGINE: "engine", ENGINE_NEW: "engine new", ENGINE_BRANCH: "engine branch", ENGINE_AUTO: "engine auto", ENGINE_OFF: "engine off", RESTART: "restart", RESTART_OFF: "off", UPDATE: "update", REBOOT: "reboot", REBOOT_OFF: "poweroff"}  # the buttons on the board of metrics.py that one has to hold, and what each asks for
 LOOKS, QUIET = 6 * 3600, 1800  # seconds between two looks for a new version of SoulKITx; so long nobody has spoken to her: a good moment to take it
 LABELS = {SEND: "Отправить", TALK: "Говорить", TELL: "Говорить\nбез ответа", ADD: "Отправить без ответа", REPLY: "Ответь сейчас", CHAT: "Беседа\nавто", CAMERA: "Камера", PLATE: "Тарелка",
-          AROUND: around.LISTEN, GAZE: "Сама смотрю\nвыкл", METRICS: metrics.BUTTON, ENGINE: "Перезапустить", ENGINE_OFF: "Выключить", ENGINE_NEW: "Обновить", ENGINE_BRANCH: "Ветка", ENGINE_AUTO: "Автообновление", RESTART: "Перезапустить", RESTART_OFF: "Выключить", UPDATE: "Обновить", REBOOT: "Перезагрузить", REBOOT_OFF: "Выключить", SLEEP: "Спокойной ночи", SWITCH: "Сменить ум", FORGET: "Забудь это"}  # as they stand on the panel at first
+          AROUND: around.LISTEN, GAZE: "Автоглаза\nвыкл", HEARS: "Автослух\nвыкл", METRICS: metrics.BUTTON, ENGINE: "Перезапустить", ENGINE_OFF: "Выключить", ENGINE_NEW: "Обновить", ENGINE_BRANCH: "Ветка", ENGINE_AUTO: "Автообновление", RESTART: "Перезапустить", RESTART_OFF: "Выключить", UPDATE: "Обновить", REBOOT: "Перезагрузить", REBOOT_OFF: "Выключить", SLEEP: "Спокойной ночи", SWITCH: "Сменить ум", FORGET: "Забудь это"}  # as they stand on the panel at first
 WAKE = "Разбудить"  # what the button SLEEP says on the board of a sleeper
 REPLY_ON = "a4582c"
 AHEAD = 1.7  # metres in front of the host: there she appears
 SENDS = SEND, ADD, REPLY, TALK, TELL, SHOW, AROUND  # (SHOW is only on the camera) all that gives her something to answer: shut while she answers, and SEND is «Стоп» then
-PANEL = *SENDS, CHAT, CAMERA, PLATE, LANG, GAZE, SWITCH, FORGET  # all buttons of the panel: while she records, only the one that ends the recording is open
+PANEL = *SENDS, CHAT, CAMERA, PLATE, LANG, GAZE, HEARS, SWITCH, FORGET  # all buttons of the panel: while she records, only the one that ends the recording is open
 HOLDS, GOES_ON, AGAIN = "Пауза", "Продолжить", "Повторить"  # the button HOLD in her bubble: the first two while she speaks, the third when she is silent
 STARTS = "Сначала"  # the button FIRST beside it, while she speaks
 HALT, HALTS, SENDING = "Стоп", "e0142c", "d2481c"
@@ -381,7 +381,7 @@ class Ears(threading.Thread):
                     if k in (SEND, ADD, REPLY) and text:
                         self.w.set(self.ids["msg"], Content=None)
                     talks = "talk, done" if ends is not None and k in ends else "talk, not now" if self.records() is None else "talk" if k == TALK else "talk, no reply"  # the same button begins and ends it
-                    self.put(now, who, {SEND: "send", SHOW: "show without camera", SWITCH: "switch mind", SLEEP: "good night", FORGET: "forget", TALK: talks, TELL: talks, PLATE: "plate", CHAT: "chat switch", ADD: "add", REPLY: "reply", AROUND: "listen around", LANG: "language", GAZE: "look switch"}.get(k, "?"), text)
+                    self.put(now, who, {SEND: "send", SHOW: "show without camera", SWITCH: "switch mind", SLEEP: "good night", FORGET: "forget", TALK: talks, TELL: talks, PLATE: "plate", CHAT: "chat switch", ADD: "add", REPLY: "reply", AROUND: "listen around", LANG: "language", GAZE: "look switch", HEARS: "hear switch"}.get(k, "?"), text)
                 time.sleep(.15)
         except Exception as e:  # tell the main thread, which decides what to do
             self.events.put(e)
@@ -664,7 +664,9 @@ def build(w, real=True, ears=False, dish=False, lang=None, chatty=True, sees=Tru
         if not gauges:
             buttons.append((LABELS[SLEEP], SLEEP, left, z0, .97, z1, "6a4fa0"))
         if ears and dish:  # both of her ways to listen are needed for it
-            buttons += [(LABELS[AROUND], AROUND, .03, z0, .335, z1, around.DEAF), (LABELS[GAZE], GAZE, .3475, z0, .615 if not gauges else .6525 if lang else .97, z1, VOICE_OFF)]
+            end = .615 if not gauges else .6525 if lang else .97
+            third = (end - .03 + .0125) / 3
+            buttons += [(t, v, .03 + k * third, z0, .03 + (k + 1) * third - .0125, z1, c) for k, (t, v, c) in enumerate(((LABELS[AROUND], AROUND, around.DEAF), (LABELS[GAZE], GAZE, VOICE_OFF), (LABELS[HEARS], HEARS, VOICE_OFF)))]
     for t, v, x0, y0, x1, y1, c in buttons:
         rect(f"k{v}", "Language" if v == LANG else t, panel, x0, y0, x1, y1)
         add(f"k{v}", f"k{v}_i", "FrooxEngine.UIX.Image", Tint=col(c))
@@ -796,7 +798,7 @@ def wire(w, ids, field, shutter=None):
     if lasting:
         nodes.append({"id": "power", "type": core + "ValueSource<int>"})
         links.append(("power", "Source", "IValue<int>", field("power", "Value")))
-    pressed = [(v, f"k{v}_b") for v in (SEND, CAMERA, SWITCH, FORGET, TALK, TELL, PLATE, CHAT, ADD, REPLY, AROUND, LANG, GAZE, HOLD, FIRST, METRICS, *POWER) if f"k{v}_b" in ids] + [(BACK, "back_b"), (FORTH, "forth_b"), (CLOSE, "close_b")] + ([(TOUCH, "skin_b")] if "skin_b" in ids else []) + ([(MINI, "mini_b")] if "mini_b" in ids else [])
+    pressed = [(v, f"k{v}_b") for v in (SEND, CAMERA, SWITCH, FORGET, TALK, TELL, PLATE, CHAT, ADD, REPLY, AROUND, LANG, GAZE, HEARS, HOLD, FIRST, METRICS, *POWER) if f"k{v}_b" in ids] + [(BACK, "back_b"), (FORTH, "forth_b"), (CLOSE, "close_b")] + ([(TOUCH, "skin_b")] if "skin_b" in ids else []) + ([(MINI, "mini_b")] if "mini_b" in ids else [])
     buttons = [*([("boop", ids["touch"], "booper")] if "touch" in ids else []), *((f"k{v}", ids[part], "chooser") for v, part in pressed)] if not shutter else [(v, b, "booper") if v == "boop" else (f"k{v}_{n}", b, "chooser") for n, (v, b) in enumerate(shutter)]  # two buttons may mean the same
     for b, comp, person in buttons:
         nodes += [{"id": b + "_ev", "type": node + "FrooxEngine.Interaction.ButtonEvents"}, {"id": b + "_who", "type": node + "ObjectWrite<FrooxEngineContext,User>"}]
@@ -860,6 +862,7 @@ class Life:
     gallery = None  # the pictures and sounds she shows, see showing.py
     selves, lang, boxes, panel = {}, "ru", {}, None  # her two selves {"ru": a mind, "en": a mind}, and which one is there now: see become(); boxes: the music box of each; panel: the Ears
     looked_up, calls = 0, None  # when she last looked whether it is time to remind somebody, and whom: see ripe()
+    hearing, spy = curious.OFF, None  # what she may hear by herself, and how, see curious.py
     gazing, glanced, remarked, chatted = False, 0, 0, 0  # whether she may look around by herself, see gaze.py; when she last did so for no reason, and when she last said something about it
     counting = False  # a countdown is running
     growth = None  # see growth.py
@@ -1165,7 +1168,7 @@ class Life:
     def redraw(self):
         """Everything written on the panel and the camera, in her present language."""
         try:
-            words = {**LABELS, **{k: self.label(k) for k in POWER}, LANG: tongues(self.lang), **({GAZE: "Сама смотрю\nвкл"} if self.gazing else {})}
+            words = {**LABELS, **{k: self.label(k) for k in POWER}, LANG: tongues(self.lang), **({GAZE: "Автоглаза\nвкл"} if self.gazing else {}), HEARS: self.hear_words()}
             self.w.call("run_batch", ops=[{"tool": "update_component", "args": {"id": self.ids[f"k{k}_t"], "members": {"Content": t}}} for k, t in words.items() if f"k{k}_t" in self.ids]
                         + [{"tool": "update_component", "args": {"id": self.ids["msg"], "members": {"NullContent": plate.HINT}}}, *([{"tool": "update_component", "args": {"id": self.ids["count_w"], "members": {"Value": panels.count(panels.COUNT)}}}] if "count_w" in self.ids else [])])
             self.followed, self.chat_shown, self.barred, self.held, self.able = {}, None, None, 0, None  # these change by themselves, so they are drawn anew
@@ -1290,7 +1293,9 @@ class Life:
             out += ("У тебя есть медная тарелка: кнопка «Тарелка» на панели достаёт и убирает её. Когда ты посмотрела картинку, на табличке перед тарелкой видно, что записано в её файле: имя, размер, дата, камера. Человек кладёт на неё картинку, звук или музыку из Resonite и пишет или говорит тебе что угодно: с каждым сообщением ты сама смотришь на тарелку, и всё новое, что на ней лежит, приходит вместе со словами. " + ("Картинку ты видишь сама, целиком, и она остаётся в твоём альбоме. " if self.eyes else "") + "Звук слушает программа: она разбирает файл и пишет тебе, на что он похож и каков он: это твои уши для звуков. "
                           "Она может ошибаться, а настроение музыки ты угадываешь. "
                           + (f"Есть и кнопка «Послушать мир»: когда человек её нажмёт, твои уши на {around.SECONDS} секунд открываются для всего, что звучит вокруг: вещи, музыка, природа. Людей ты при этом не слышишь. " if self.around and self.around.can else "")
-                          + "В остальное время ты звуков мира не слышишь, так и говори. "
+                          + {curious.OFF: "В остальное время ты звуков мира не слышишь, так и говори. ",
+                             curious.WORLD: "Сейчас включена и кнопка «Автослух»: изредка, когда с тобой не говорят, ты сама прислушиваешься к вещам и музыке вокруг, но не к людям. Между этими минутами ты звуков мира не слышишь, так и говори. ",
+                             curious.ALL: f"Сейчас включена и кнопка «Автослух», с голосами: изредка, когда с тобой не говорят, ты несколько секунд прислушиваешься к вещам, музыке и голосам рядом. Записи сразу стираются, включает это только {character.HOST}, а выключить может каждый. Скажи об этом, если спросят, слышишь ли ты людей. Между этими минутами ты ничего не слышишь. "}[self.hearing]
                           + (f"Подаренные звуки остаются на компьютере {character.HOST}. Скажи об этом, если спросят.\n" if self.isk.cfg.get("keep_recordings", True) else "\n"))
         if self.things and self.isk.can("inventory"):
             out += things.note()
@@ -2132,6 +2137,7 @@ class Life:
             self.met_box = True
         self.start_ears()
         self.start_plate()
+        self.open_senses()
         self.know()
 
     def can_hear(self):
@@ -2597,20 +2603,82 @@ class Life:
     # --- looking around by herself, see gaze.py
 
     def look_switch(self, who):
-        """The button «Сама смотрю»: on only by the host, off by anybody."""
+        """The button «Автоглаза»: on only by the host, off by anybody."""
         if not self.eyes or self.real:  # nobody could see on this avatar that its eyes are open
             return self.explain("Глаз у меня пока нет.", "no eyes", who)
         if not self.gazing and not who.host:
             return None if self.busy() else self.tell(character.me.gender(f"Включить мои глаза может только {character.HOST}. А выключить может каждый."), polite=True)
-        self.gazing, self.glanced = not self.gazing, time.time()
-        for isk in self.minds():
-            isk.gaze = self.gaze if self.gazing else None
-        try:
-            self.w.call("run_batch", ops=[{"tool": "update_component", "args": {"id": self.ids[f"k{GAZE}_t"], "members": {"Content": "Сама смотрю\nвкл" if self.gazing else LABELS[GAZE]}}},
-                                          {"tool": "update_component", "args": {"id": self.ids[f"k{GAZE}_i"], "members": {"Tint": plate.tint(VOICE_IS_ON if self.gazing else VOICE_OFF)}}}])
-        except (Gone, KeyError) as e:
-            trouble("кнопка «Сама смотрю»:", e)
+        self.look_self(not self.gazing)
+        self.keep_wish(who, eyes=self.gazing)
         self.explain("Теперь я могу сама смотреть вокруг, и глаза у меня красные. Снимков я не храню. Выключить может каждый этой же кнопкой." if self.gazing else "Больше сама не смотрю. Вижу только то, что мне показывают.", "gaze" if self.gazing else "", who)
+
+    def look_self(self, on):
+        self.gazing, self.glanced = on, time.time()
+        for isk in self.minds():
+            isk.gaze = self.gaze if on else None
+        self.switched(GAZE, "Автоглаза\nвкл" if on else LABELS[GAZE], VOICE_IS_ON if on else VOICE_OFF)
+
+    def switched(self, k, words, colour):
+        """How a switch on her panel looks now."""
+        if f"k{k}_t" not in self.ids:
+            return
+        try:
+            self.w.call("run_batch", ops=[{"tool": "update_component", "args": {"id": self.ids[f"k{k}_t"], "members": {"Content": words}}}, {"tool": "update_component", "args": {"id": self.ids[f"k{k}_i"], "members": {"Tint": plate.tint(colour)}}}])
+        except (Gone, KeyError) as e:
+            trouble("кнопка:", e)
+
+    def keep_wish(self, who, **what):
+        """Remembers for the next time what was switched on or off."""
+        try:
+            curious.save(self.hearth(), who.host, **what)
+        except OSError as e:
+            trouble("глаза и уши не запомнились:", e)
+
+    def open_senses(self):
+        """She has woken, or has come into another world: her eyes and ears are as the host left them."""
+        if self.around:
+            self.spy = curious.Overhear(self.w, self.around.at, self.around.leave, self.around.hear, self.voices, self.occupied, lambda on: self.hear_shown(on))
+            self.around.first = self.spy.stop
+        if self.ears:
+            self.ears.first = self.spy.stop if self.spy else None
+        was = curious.load(self.hearth())
+        if was["eyes"] and self.eyes and not self.real:
+            self.look_self(True)
+        if was["ears"] != curious.OFF and self.spy and self.around.can:
+            self.hearing, self.glanced = was["ears"], time.time()
+            self.hear_shown()
+        if self.gazing or self.hearing != curious.OFF:
+            print("глаза и уши, как в прошлый раз:", "сама смотрит" if self.gazing else "сама не смотрит", "/", "сама слушает мир" if self.hearing != curious.OFF else "сама не слушает", flush=True)
+
+    def hear_words(self):
+        return {curious.OFF: LABELS[HEARS], curious.WORLD: "Автослух\nмир", curious.ALL: "Автослух\nвсё"}[self.hearing]
+
+    def hear_shown(self, voice=False):
+        """voice: somebody's voice is being recorded just now. Only then the button is red."""
+        self.switched(HEARS, self.hear_words(), listen.LISTENS if voice else VOICE_OFF if self.hearing == curious.OFF else VOICE_IS_ON)
+
+    def voices(self):
+        """Whose voices she may hear by herself: everybody's who is here and whom she serves."""
+        return {u["id"]: (Who(u["name"]).name, u["isLocal"]) for u in self.w.call("users")["users"] if u.get("id") and self.person(u) and u.get("present", True) and not self.isk.limits.left(Who(u["name"], u["id"], u["isLocal"]))}
+
+    def occupied(self):
+        return self.asleep or self.hearing == curious.OFF or self.busy() or not self.events.empty() or bool(self.around and self.around.who)
+
+    def hear_switch(self, who):
+        """The button «Автослух»: off, the world, the world and voices. On only by the host, off by anybody."""
+        if not self.spy or not self.around.can:
+            return self.explain("Сама слушать мир я пока не умею.", "no ears", who)
+        if self.hearing == curious.OFF and not who.host:
+            return None if self.busy() else self.tell(character.me.gender(f"Включить мои уши может только {character.HOST}. А выключить может каждый."), polite=True)
+        voices = self.ears and not self.ears.closed and not self.real  # with an account of their own they are a guest in the worlds of others
+        self.hearing = curious.OFF if not who.host else {curious.OFF: curious.WORLD, curious.WORLD: curious.ALL if voices else curious.OFF}.get(self.hearing, curious.OFF)
+        self.glanced = time.time()
+        if self.hearing == curious.OFF:
+            self.spy.stop()
+        self.hear_shown()
+        self.keep_wish(who, ears=self.hearing)
+        self.explain({curious.OFF: "Больше сама не прислушиваюсь.", curious.WORLD: "Теперь я иногда сама прислушиваюсь к миру: к вещам и музыке, но не к людям. Выключить может каждый этой же кнопкой.",
+                      curious.ALL: "Теперь я иногда прислушиваюсь ко всему: и к миру, и к голосам рядом. Пока я слышу чей-то голос, кнопка красная. Записей я не храню. Выключить может каждый этой же кнопкой."}[self.hearing], f"ears {self.hearing}", who)
 
     def snap(self, where, who):
         """One look with her own eyes, as base64."""
@@ -2620,7 +2688,7 @@ class Life:
     def gaze(self, where, who):
         """The tool of her mind. Returns (what she reads, the picture)."""
         if not self.gazing:
-            return "Сейчас тебе нельзя смотреть самой: кнопка «Сама смотрю» выключена."
+            return "Сейчас тебе нельзя смотреть самой: кнопка «Автоглаза» выключена."
         picture = self.snap(where, who)
         return "Вот что ты видишь сейчас своими глазами. Тебя самой на снимке нет. Скажи о нём коротко, своими словами; чего не разглядела, того не выдумывай. " + album.LASER + " " + self.company(None), picture
 
@@ -2650,20 +2718,35 @@ class Life:
         return Who((u := min(them, key=lambda t: t[:2])[2])["name"], u["id"], u["isLocal"]) if them else None
 
     def peek(self):
-        """Nothing goes on, and somebody is near: she looks around for no reason, and says something if it is worth it."""
-        if not self.gazing or self.isk.mind != "ollama" or time.time() - max(self.last, self.glanced) < max(1, self.setting("glance_minutes", 10)) * 60:
+        """Nothing goes on, and somebody is near: she looks around or listens for no reason, or both, and says something if it is worth it."""
+        ears = self.hearing != curious.OFF and bool(self.spy)
+        if not (self.gazing or ears) or self.isk.mind != "ollama":
             return
+        caught = self.spy.take() if ears else None
+        if caught is None:
+            minutes = self.setting("glance_minutes", 10)
+            if self.glanced <= self.last and self.sociable() and (chat_ := self.setting("chatter_minutes", 8)):
+                minutes = min(minutes, max(2, chat_))  # the first time she looks and listens, and only after that she chats about nothing
+            if time.time() - max(self.last, self.glanced) < max(1, minutes) * 60:
+                return
         if self.remarked > self.last or not self.sociable():
             return  # nobody has answered her last remark: no more of them
         if self.isk.stories.now():
             return  # not in the middle of a story
-        self.glanced = time.time()
         try:
-            if not (who := self.near()):
+            if caught is None:
+                self.glanced = time.time()
+                if not self.near() or ears and not self.busy() and self.spy.go(self.hearing == curious.ALL):
+                    return  # she looks when she has listened, so that both are of the same moment
+            if self.busy() or not (who := self.near()):
                 return
-            words = self.isk.glance(self.snap(random.choice([w for w in gaze.WAYS]), who), self.company(None))
-            print("огляделась:", words and "есть что сказать" or "(молча)", flush=True)
-            if words and self.gazing and not self.busy() and self.events.empty():
+            picture = self.snap(random.choice([w for w in gaze.WAYS]), who) if self.gazing else None
+            caught = caught if caught and (caught["report"] or caught["said"]) else None
+            if not picture and not caught:
+                return
+            words = self.isk.glance(picture, self.company(None), caught)
+            print("огляделась:" if picture else "прислушалась:", words and "есть что сказать" or "(молча)", flush=True)
+            if words and (self.gazing or self.hearing != curious.OFF) and not self.busy() and self.events.empty():
                 self.turn_to(who)
                 self.tell(words, page=True)
                 self.remarked = time.time()
@@ -4388,6 +4471,8 @@ class Life:
             self.introduce()
         elif action == "look switch":
             self.look_switch(who)
+        elif action == "hear switch":
+            self.hear_switch(who)
         elif action == "good night":
             return True
 
@@ -4494,6 +4579,9 @@ class Life:
                 self.bubble(words)
         except Gone:
             pass
+        self.hearing = curious.OFF
+        if self.spy:
+            self.spy.stop()
         for thing in (self.ears, self.plate, self.around):
             try:
                 if thing:
