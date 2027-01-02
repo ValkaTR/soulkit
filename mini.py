@@ -1,6 +1,6 @@
 """The small interface: one round button beside her instead of the panel and the bubble. You press it, speak, and hear the answer; nothing is written.
 
-A double click on her body goes from everything to this button and back. Her name above her head stays, and so does the plate, if it is out.
+A double click on her body goes from everything to this button and back: the panels fly into it and out of it, see panels.folding(). They also do so by themselves when nobody has used them for a while (config.json: "fold_minutes", 3; 0: never). Her name above her head stays, and so does the plate, if it is out.
 Its colour and its icon say what she does. Green: press and speak. Red: she listens, and it swells with the voice; press when you are done. Amber: she thinks or speaks; hold it for three seconds for «Стоп», it turns red and grows meanwhile. Grey with a crossed microphone: she cannot hear now. Grey with dots, for a moment: she has got it, and a press does nothing yet.
 A blue dot: there is something she has only written and not said, so open the panel. Plots, pictures and Claude's questions still appear beside her."""
 import pathlib
@@ -47,7 +47,7 @@ class Mini:
     held = 0  # how far «Стоп» is held down, 0 to 1
 
     def __init__(self, w, ids):
-        self.w, self.ids, self.shown, self.read = w, ids, {}, None  # read: the last page of hers that was there to be read
+        self.w, self.ids, self.shown, self.read = w, ids, {"size": 1}, None  # read: the last page of hers that was there to be read
         try:
             for k in {icon for _, icon in LOOKS.values()}:
                 w.set(ids[f"mini_{k}"], URL=w.call("import_file", world=None, path=str(SIGNS / f"{k}.png"))["url"])

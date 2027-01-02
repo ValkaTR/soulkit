@@ -33,4 +33,26 @@ assert look("listens", level=.5)["mini"]["scale"]["x"] > 1.2 * mini.LARGE and lo
 said, hint, dice, stopped = {"text": "Ответ", "said": [("Ответ", False)]}, {"text": "Не расслышала"}, {"text": "🎲 12. Ответ", "said": [("Ответ", False)], "part": True}, {"text": mini.QUIET, "said": []}
 assert [M.unread(p, True) for p in (None, old, said, hint, dice, stopped)] == [False, False, False, True, True, False] and M.unread(said, False)  # without a voice everything is only written
 assert "mini_dot" not in look("busy", hint) and look("idle", hint)["mini_dot"] == {"active": True} and look("busy", hint)["mini_dot"] == {"active": False}; look("idle", hint); look(page=hint, mode=mini.ALL); assert look("idle", hint)["mini_dot"] == {"active": False}  # read on the panel
+
+# the panels fly into the button and out of it, one way after the other, and by themselves when nobody uses them
+import threading, panels
+wrote, now_ = [], [1000.]; panels.FOLDS, sleep = 0, time.sleep
+L = live.Life.__new__(live.Life); L.ids = dict.fromkeys(("fold", "mini", "pan", "bub", "msg")); L.ids = {k: k for k in L.ids}; L.mini, L.unfolding, L.gallery, L.body, L.metrics, L.hands = M, threading.Lock(), None, True, None, None
+class W2:
+    def call(self, tool, **a): wrote.extend((o["args"]["id"], o["args"].get("active")) for o in a.get("ops", ())); return {}
+    def set(self, i, **m): wrote.append((i, m.get("Value")))
+    def members(self, i): return {"Content": {"value": text[0]}}
+L.w, text = W2(), [""]; panels.settle = lambda w, ids: wrote.append("settled")
+def until(f):
+    t = time.time()
+    while not f(): assert time.time() - t < 5, wrote; sleep(.01)
+assert L.veil(None) == mini.SMALL; until(lambda: ("pan", False) in wrote); assert wrote.index(("mini", True)) < wrote.index(("fold", True)) < wrote.index(("pan", False)) and L.folded
+wrote.clear(); assert L.veil(None) == mini.ALL; until(lambda: ("mini", False) in wrote); assert wrote.index(("pan", True)) < wrote.index(("fold", False)) < wrote.index("settled") < wrote.index(("mini", False)) and not L.folded
+wrote.clear(); L.veil(None); L.veil(None); until(lambda: not L.unfolding.locked()); sleep(.6); assert not L.folded and L.veiled == mini.ALL and wrote[-1] != ("pan", False)
+asks, seen, folds = [0.], [((), False)], []; L.setting = lambda k, usual: minutes[0]; minutes = [3]; L.veil = folds.append; L.busy = lambda: busy[0]; busy = [False]; L.records = lambda: None; L.answering = False; L.near = lambda: None; panels.clocks = lambda w, ids: seen[0]
+def idle(ago=999): L.used = L.last = L.heard_at = time.time() - ago; L.peeped = 0; L.clocks = ((), ); L.clocks = seen[0][0]; folds.clear(); L.tidies(); return bool(folds)
+assert idle() and not idle(60); minutes[0] = 0; assert not idle(); minutes[0] = 3; busy[0] = True; assert not idle() and time.time() - L.used < 5; busy[0] = False
+text[0] = "пол сообщ"; assert not idle() and time.time() - L.used < 5; text[0] = ""; seen[0] = ((), True); assert not idle(); seen[0] = ((), False); L.veiled = mini.SMALL; assert not idle(); L.veiled = mini.ALL
+L.used = L.last = L.heard_at = 0; L.peeped = 0; L.clocks = "before"; L.tidies(); assert not folds  # somebody has written, scrolled or taken one
+L.near = lambda: live.Who("Kot", "U-Kot"); L.isk = types.SimpleNamespace(people=types.SimpleNamespace(key=lambda w: w.uid), radio=types.SimpleNamespace(exam=types.SimpleNamespace(on=lambda k, t: exam[0])), school=types.SimpleNamespace(on=lambda k, t: False)); exam = [True]; assert not idle(); exam[0] = False; assert idle()
 print("MINI OK")

@@ -43,6 +43,10 @@ w.up["bub"] = "side"; ids |= {"metrics": "metrics", "metrics_grab": "metrics_gra
 assert len(have) == len(set(have)) and all(j["node"] in have and j["to"] in have for j in p.joins) and ("metrics_grip", "Source", "FrooxEngine.IGrabbable", "metrics_grab") in p.links and "metrics_at" not in have
 w.up["metrics"] = "Root"; w.calls.clear(); P.home(w, ids, ("metrics",)); assert [a["id"] for t, a in w.calls if t == "update_slot"] == ["metrics"]
 
+# and both fly into the small button, if there is one
+ids["mini"] = "mini"; ids.pop("fold", None); p = P.plan(w, ids, lambda c, m: f"{c}.{m}"); have = [n["id"] for n in p.nodes]; value = {n["id"]: n.get("value") for n in p.nodes}
+assert ids["fold"] and len(have) == len(set(have)) and all(j["node"] in have and j["to"] in have for j in p.joins) and all(l[0] in have for l in p.links) and value["pan_tiny"] == {"x": .5 * P.TINY}
+assert {("pan_shut_Scale_f", "Source", "IField<float3>", "pan.Scale_Field"), ("mini_open_Scale_f", "Source", "IField<float3>", "mini.Scale_Field")} <= set(p.links) and sum(j["port"] == "TaskStart" and "_shut_" in j["node"] for j in p.joins) == 5
 # the zoom of the analyser: each number at its axis fits its step, and the bars touch each other
 plan, wires = player.parts("x", 0, None, None, {}, "x", "room", (0, 0, 0), (0, 0, 0, 1), (1, 1, 1), room=True)
 c = {x["id"]: x for s in plan["slots"] for x in s["components"]}

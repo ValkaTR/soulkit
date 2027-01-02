@@ -2,6 +2,7 @@
 
 In short, for whoever has just updated and wonders why. The character reads this too: ask "what's new?". The newest stands first; details are in [CHANGELOG.md](CHANGELOG.md).
 
+- The windows fold by themselves: when nobody has used them for three minutes they fly softly into the small round button. A double click on the character brings them back. They stay while somebody writes, reads, listens or sits an exam. "setting folding 10" changes the minutes, "setting folding never" switches it off.
 - When characters talk with each other, you see to whom: "ShorohAI: MilaAI, hello", as on IRC. The name is only written, they do not say it aloud.
 - The characters understand people better. Each of them now keeps a short text in mind about us, the slightly silly apes without fur whom they love very much: hear them first, do not lecture, and then "hey, look what there is!". To somebody weary of mankind they bring a real find: a people without chiefs, huts open to everybody, crows with a good memory. You can put your own text in its place: the file `apes.md` in the character's folder.
 - The characters know the meme with the 64 bald heads by heart, from "The Void" to "Escape Reality". Show the picture or say "I am Depression Pilgrim today", and you are understood without explaining.

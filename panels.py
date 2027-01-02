@@ -8,6 +8,8 @@ import fluxkit
 
 STAYS = 90  # seconds that a panel waits where somebody has put it
 GLIDES = 1.6  # seconds that it takes home
+UNUSED = 3  # minutes after which panels that nobody uses fold by themselves
+FOLDS, TINY = .7, .02  # seconds in which the panels fly into the small button, or out of it; how small they are then
 LONGEST = 2000  # letters of a message that she reads; what is more is cut off
 COUNT = f"Букв: 0 из {LONGEST}"  # below the message; the first 0 becomes the number
 CORE, NODE = "FrooxEngine.FrooxEngine.ProtoFlux.CoreNodes.", "FrooxEngine.ProtoFlux.Runtimes.Execution.Nodes."
@@ -82,7 +84,7 @@ def plan(w, ids, field):
         home, last, out = fresh(k, "float3"), fresh(k, "float"), fresh(k, "bool")
         w.set(home, Value=t["position"])
         ids["home_" + k] = home
-        KEPT[ids[k]] = {"parent": w.call("get_slot", id=ids[k], depth=0)["parent"], "rotation": t["rotation"], "scale": t["scale"], "out": out}
+        KEPT[ids[k]] = {"parent": w.call("get_slot", id=ids[k], depth=0)["parent"], "rotation": t["rotation"], "scale": t["scale"], "out": out, "last": last}
         p.field(k + "_last", "float", value(last)), p.field(k + "_out", "bool", value(out)), p.field(k + "_home", "float3", value(home))
         p.nodes.append({"id": k + "_grip", "type": CORE + "ElementSource<FrooxEngine.IGrabbable>"})
         p.links.append((k + "_grip", "Source", "FrooxEngine.IGrabbable", ids[k + "_grab"]))
@@ -125,6 +127,8 @@ def plan(w, ids, field):
             p.add(i, NODE + f"FrooxEngine.Animation.TweenValue<{kind}>", To=to, Duration="glides", Target=i + "_f")
             p.joins += [{"node": before[0], "port": before[1], "to": i + "_go"}, {"node": i + "_go", "port": "TaskStart", "to": i}]
             before = (i + "_go", "OnStarted")
+    if "mini" in ids:
+        folding(w, p, ids, spot, value(ids.setdefault("fold", fresh("mini", "bool"))))
     # the message: how long it is, and its end in sight
     p.add("length", NODE + "Strings.StringLength", A="pan_w0")
     p.field("caret", "int", field("msg", "CaretPosition"))
@@ -148,6 +152,54 @@ def plan(w, ids, field):
     p.nodes.append({"id": "dye", "type": CORE + "ValueFieldDrive<colorX>"})
     p.joins.append({"node": "dye", "port": "Value", "to": "ink"})
     return p
+
+
+def folding(w, p, ids, spot, fold):
+    """Panel and bubble shrink into the small button, which grows meanwhile, and the other way round. fold: the field that says which; the program sets it, see Life.folds(). A panel that somebody has put into the world stays out of it."""
+    import mini  # it knows plate.py, which knows this one
+    button = {**w.call("get_slot_transform", id=ids["mini"])["local"], "scale": dict.fromkeys("xyz", mini.LARGE)}
+    p.field("fold", "bool", fold)
+    p.add("folds", "ValueInput<float>", FOLDS)
+    p.add("fold_at", "ValueInput<float3>", button["position"])  # its parent lies where theirs lies
+    small = lambda i, scale: p.add(i, "ValueInput<float3>", {k: v * TINY for k, v in scale.items()})
+
+    def tween(i, before, slot, moves):
+        for what, to in moves:
+            n = f"{i}_{what}"
+            p.nodes.append({"id": n + "_f", "type": f"{CORE}ElementSource<IField<float3>>"})
+            p.links.append((n + "_f", "Source", "IField<float3>", spot(slot, what)))
+            p.add(n + "_go", NODE + "FrooxEngine.Async.StartAsyncTask")
+            p.add(n, NODE + "FrooxEngine.Animation.TweenValue<float3>", To=to, Duration="folds", Target=n + "_f")
+            p.joins += [{"node": before[0], "port": before[1], "to": n + "_go"}, {"node": n + "_go", "port": "TaskStart", "to": n}]
+            before = (n + "_go", "OnStarted")
+
+    def both(k, on, there, here):
+        for i, kind, moves in ((k + "_shut", "FireOnTrue", there), (k + "_open", "FireOnFalse", here)):
+            p.add(i, NODE + "Actions." + kind, Condition=on, OnlyForUser="host")
+            tween(i, (i, "OnChanged"), k, moves)
+    for k in ("pan", "bub"):
+        if k in ids:
+            small(k + "_tiny", KEPT[ids[k]]["scale"])
+            p.add(k + "_folded", NODE + "Operators.AND_Bool", A="fold", B=p.add(k + "_in_place", NODE + "Operators.NOT_Bool", A=k + "_out"))
+            both(k, k + "_folded", (("Position", "fold_at"), ("Scale", k + "_tiny")), (("Position", k + "_home"), ("Scale", k + "_sized")))
+    p.add("mini_sized", "ValueInput<float3>", button["scale"]), small("mini_tiny", button["scale"])
+    both("mini", "fold", (("Scale", "mini_sized"),), (("Scale", "mini_tiny"),))
+
+
+def clocks(w, ids):
+    """When each panel was last needed, and whether somebody has it: as long as this changes, people use them."""
+    out = [(k, *(w.members(KEPT[ids[k]][x])["Value"]["value"] for x in ("last", "out"))) for k in ("pan", "bub") if ids.get(k) in KEPT]
+    return tuple(out), any(o for _, _, o in out)
+
+
+def settle(w, ids):
+    """After they have unfolded: what was interrupted on its way gets its size and its place."""
+    for k in ("pan", "bub"):
+        kept = KEPT.get(ids.get(k))
+        if kept and not w.members(kept["out"])["Value"]["value"]:
+            now, place = w.call("get_slot_transform", id=ids[k])["local"], w.members(ids["home_" + k])["Value"]["value"]
+            if max(abs(now[a][x] - b[x]) / (abs(b[x]) if a == "scale" else 1) for a, b in (("scale", kept["scale"]), ("position", place)) for x in "xyz") > .02:
+                w.call("update_slot", id=ids[k], position=place, scale=kept["scale"])
 
 
 def build(w, ids, field):

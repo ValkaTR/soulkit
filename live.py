@@ -748,6 +748,7 @@ def build(w, real=True, ears=False, dish=False, lang=None, chatty=True, sees=Tru
     except Gone:
         raise
     except Exception as e:  # then they stay where people put them
+        ids.pop("fold", None)
         trouble("панели сами домой не вернутся:", e, 300)
     return ids, own
 
@@ -850,6 +851,7 @@ class Life:
     secret_for = None  # for whom she repeats something others must not hear
     body = mouth = eyes = None
     ids = {}
+    folded, used, clocks, peeped = False, 0, None, 0  # whether the panels have flown into the small button; when somebody last used them, what their clocks said, and when that was looked up
     veiled, staged, mini = mini.ALL, True, None  # how much people want to see of what is written around her; whether the timer of the camera lets it be seen; the one small button
     leaving = False  # she goes back to the console, and not to sleep
     vitals = None  # how her computer feels, see metrics.Vitals; lent by the House
@@ -946,6 +948,7 @@ class Life:
         if self.body:
             outfit.Outfit(w, self.body, self.flesh, real, lambda: not self.asleep).start()
         self.mini = mini.Mini(w, self.ids) if "mini" in self.ids else None
+        self.unfolding, self.used = threading.Lock(), time.time()
         self.metrics = metrics.View(w, self.ids, isk.cfg) if "metrics" in self.ids else None
         self.reach, self.whispering, self.hushed = VOICE, None, False
         self.halted, self.aloud, self.barred, self.held = False, False, None, 0  # halted: somebody pressed «Стоп»; aloud: what she says now belongs to an answer; barred: how the buttons look
@@ -1024,11 +1027,66 @@ class Life:
 
     def veil(self, who):
         """A double click on her body: from everything to one small button, or back. Returns what is seen now."""
-        self.veiled = mini.NEXT[self.veiled]
-        self.stage(self.staged)
+        self.veiled, self.used = mini.NEXT[self.veiled], time.time()
+        if "fold" in self.ids:
+            threading.Thread(target=self.folds, daemon=True).start()
+        else:  # without the nodes for it: at once
+            self.stage(self.staged)
         if self.gallery:
             threading.Thread(target=self.gallery.aside, daemon=True).start()
         return self.veiled
+
+    def folds(self):
+        """The panels fly into the small button or out of it, see panels.folding(); one way after the other, however often people click."""
+        with self.unfolding:
+            small = self.veiled == mini.SMALL
+            try:
+                if small != self.folded and self.staged:
+                    if small:
+                        self.mini.shown["size"] = 1
+                        ready = [("mini", {"active": True, "scale": dict.fromkeys("xyz", mini.LARGE * panels.TINY)})]
+                    else:
+                        ready = [(k, {"active": True}) for k in ("pan", "bub")]
+                    self.w.call("run_batch", ops=[{"tool": "update_slot", "args": {"id": self.ids[k], **a}} for k, a in ready])
+                    self.w.set(self.ids["fold"], Value=small)
+                    self.folded = small
+                    time.sleep(panels.FOLDS + .2)
+                    if not small:
+                        panels.settle(self.w, self.ids)
+                elif small != self.folded:  # while a photo is taken nobody sees it
+                    self.w.set(self.ids["fold"], Value=small)
+                    self.folded = small
+            except (Gone, KeyError, TypeError, RuntimeError) as e:
+                trouble("панели не сложились:", e, 300)
+            try:
+                self.stage(self.staged)
+            except Gone:  # her world has closed meanwhile
+                pass
+
+    def tidies(self):
+        """Nobody has used the panels for a while: they fold by themselves. Asked once a second."""
+        now, minutes = time.time(), self.setting("fold_minutes", panels.UNUSED)
+        if not minutes or "fold" not in self.ids or self.veiled != mini.ALL or not self.staged:
+            return
+        if self.answering or self.busy() or self.records() is not None or self.hands and self.hands.job:
+            self.used = now
+            return
+        if now - self.peeped < 10:
+            return
+        self.peeped = now
+        seen, out = panels.clocks(self.w, self.ids)
+        if seen != self.clocks or out:  # somebody writes, scrolls or has one in the hand
+            self.clocks, self.used = seen, now
+        if now - max(self.used, self.last, self.heard_at) < minutes * 60:
+            return
+        text = self.w.members(self.ids["msg"])["Content"]
+        who = self.near()
+        key = who and self.isk.people.key(who)
+        if str((text.get("value") if isinstance(text, dict) else text) or "").strip() or key and (self.isk.radio.exam.on(key, now) or self.isk.school.on(key, now)):  # half a message, or somebody thinks about an answer
+            self.used = now
+            return
+        print("панели сложились: ими никто не пользуется", flush=True)
+        self.veil(None)
 
     def stage(self, on):
         """Hides all that is written around her, for a photo, or shows it again, as far as people want to see it: panel, bubble, plate, pictures. The name above her head always stays, as with everybody in Resonite. What makes the buttons work lies elsewhere and goes on."""
@@ -1357,6 +1415,7 @@ class Life:
                         self.secret_for = None
                 self.pages.guard(self.alone)
                 self.census()
+                self.tidies()
             except Exception as e:
                 if self.w.lost:  # nothing is left to guard
                     return

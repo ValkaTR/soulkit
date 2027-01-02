@@ -2,6 +2,7 @@
 
 ## Not yet a version: on the way to 1.1
 
+- `panels.py`: panel and bubble fly into the small button and out of it (`folding()`, a few ProtoFlux nodes, .7 s), on a double click and after `fold_minutes` (3; 0: never) without use.
 - `duet.py`: a line to another character is written with the name of the other before it, in the bubble and on the console; the voice and the chirps leave out a name at the beginning.
 - `apes.py`: what people are like, always in the prompt (shorter for a small mind), replaced by `apes.md` in the folder of the character. Words decide whether somebody is weary of people or of life; then the mind first gets the hint to hear them, and after that a true find from a list. `tender.py` takes this weariness for sadness.
 - `moodmap.py`: the 64 squares of one well-known meme, in both languages, known by the print of the picture, by names and by lines. The picture itself is not included.
