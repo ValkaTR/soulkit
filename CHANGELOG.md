@@ -2,6 +2,7 @@
 
 ## Not yet a version: on the way to 1.1
 
+- `duet.py`: a line to another character is written with the name of the other before it, in the bubble and on the console; the voice and the chirps leave out a name at the beginning.
 - `apes.py`: what people are like, always in the prompt (shorter for a small mind), replaced by `apes.md` in the folder of the character. Words decide whether somebody is weary of people or of life; then the mind first gets the hint to hear them, and after that a true find from a list. `tender.py` takes this weariness for sadness.
 - `moodmap.py`: the 64 squares of one well-known meme, in both languages, known by the print of the picture, by names and by lines. The picture itself is not included.
 - `steady.py`: corrects what `care.py` finds when somebody bets, jokes, says that it is no joke, asks for silence or leaves, and takes promises of silence and indifference out of the answer. After such words a laugh no longer brings the meow back.

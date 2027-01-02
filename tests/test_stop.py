@@ -119,6 +119,14 @@ assert "волк" in said and "далее" not in said and closed and hushed == 
 said, _ = answer("ну?", "Да. "); assert "остановили командой" in asked[-1] and not L.halted and "cut" not in I.talk[-1]; answer("и?", "Нет. "); assert "остановили командой" not in asked[-1]
 said, _ = answer("подумай", "", "", "", "Ответ. ", stop=1); assert said == "" and shown[-1] == "Молчу." and I.talk[-1]["message"].endswith("подумай") and I.talk[-1]["answer"] == "…" and not spoken  # still thinking: no word was said
 L.halted = I.halt = False; L.halt(KOT); assert not L.halted and not I.halt  # nothing to stop
+# --- to another character: to whom she speaks stands in the bubble and on the console, and no voice says it
+import duet
+L.partner = duet.Peer("c", {"name": "Камень", "full": "KamenAI", "names": ["Камень", "Камня", "Kamen"]}); wrote, was = [], live.console.spoke; live.console.spoke = lambda name, t, **k: wrote.append(t)
+said, _ = answer("поговори с Камнем", "Камень", ", привет! ", "Как сыр? "); assert said == "Камень, привет! Как сыр?" and shown[-1].strip() == "КаменьИИ, привет! Как сыр?" == wrote[-1] and spoken == ["привет!", "Как сыр?"] and not any("Камень" in x for x in shown if "КаменьИИ" not in x) and L.pages.newest.pop("bare").strip() == "привет! Как сыр?", (said, shown, spoken)
+L.isk.duet, asked_ = True, []; L.bubble = lambda t, **k: (shown.append(t), asked_.append(k.get("asked"))); L.may_show = lambda *a: True
+answer("Привет, мышь!", "Сыр отличный. "); assert shown[-1].strip() == "КаменьИИ, Сыр отличный." and spoken == ["Сыр отличный."] and asked_[-1].startswith("КаменьИИ: ") and asked_[-1].endswith(", Привет, мышь!"), (shown, asked_)
+said, _ = answer("ну?", "Раз. ", "Два. ", "Три. ", stop=1); assert shown[-1].startswith("КаменьИИ, Раз.") and shown[-1].endswith("…") and not said.startswith("Камень")
+L.partner, L.isk.duet = None, False; answer("привет", "Камень, привет! "); assert shown[-1].strip() == "Камень, привет!" and spoken == ["Камень, привет!"]; live.console.spoke = was
 # where she appears: straight ahead, unless a wall or a mirror is there; the host's own body is no wall
 way = lambda *hits: live.before(types.SimpleNamespace(call=lambda *a, **k: {"hits": [{"path": h} for h in hits]}), {"x": 0, "y": 1, "z": 0}, 0, 1, 2)
 assert way() and way("Root/Users/User Kot (ID1)/Head") and not way("Root/Mirror") and not way("Root/User Kot (ID1)/Hand", "Root/Wall")

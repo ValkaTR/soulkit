@@ -21,6 +21,11 @@ for lang in ("ru", "en"):
         for left in (0, 3): c = duet.card(lang, {"kind": k, "left": left, "topic": "о {сыре} [x]"}, "Камень", not left); assert "{" not in c and "Камень" in c
 assert "{" not in duet.plain("[среда, хост] <b>да</b> {x}") and "[" not in duet.plain("[x]")
 
+# to whom: written, not said
+for t, ru, said in (("Камень, привет", "КаменьИИ, привет", "привет"), ("привет, Камень", "КаменьИИ, привет, Камень", "привет, Камень"), ("KamenAI: ну!", "КаменьИИ, ну!", "ну!"), ("Камень!", "КаменьИИ,", ""), ("Каменьщик, ты где", "КаменьИИ, Каменьщик, ты где", "Каменьщик, ты где"), ("Камень крепкий", "КаменьИИ, Камень крепкий", "Камень крепкий")):
+    assert duet.addressed(KAM, t, "ru") == ru and duet.bare(KAM, t) == said, (t, duet.addressed(KAM, t, "ru"), duet.bare(KAM, t))
+assert duet.addressed(KAM, "Kamen, hi", "en") == "KamenAI, hi" and duet.addressed(None, "привет", "ru") == "привет" and duet.addressed(KAM, "", "ru") == "" and duet.nick("Мила", "Mila", "ru") == "Mila"
+
 # --- one world, two programs
 class World:
     lost = False

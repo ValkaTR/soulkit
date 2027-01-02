@@ -1623,7 +1623,7 @@ class Life:
                 return
             self.carry(min(VOICE, self.private()) if secret and self.others(secret) else VOICE)
             self.secret_for, self.aloud = secret, True  # like an answer: «Стоп» ends it
-            self.uttered = page.get("said") or [(s, False) for s in mouth.sentences(page["text"], final=True)[0]]
+            self.uttered = page.get("said") or [(s, False) for s in mouth.sentences(page.get("bare") or page["text"], final=True)[0]]
             for words, grand in self.uttered:
                 self.mouth.say(words, epic=grand, again=True)
         print("голос: ещё раз", flush=True)
@@ -2124,6 +2124,8 @@ class Life:
         """Say a sentence of her answer, epic where she wants it. parts: remembers from one sentence to the next whether the echo is on."""
         if self.chirping:
             return
+        if self.partner and not self.saying:
+            sentence = duet.bare(self.partner, sentence)
         for words, grand in parts.of(smiley.plain(smiley.drop(steps.ACT.sub("", sentence))).strip()):  # that is done and not said
             if not re.search(r"\w", words):
                 continue
@@ -3539,7 +3541,8 @@ class Life:
         """must: she may not keep silent in a «Беседа». voice: see mind.say(). aside: what she should know for this answer alone; shown: what the bubble says instead of the message. Returns what she said, and whether this person speaks of a secret."""
         text = self.meant(who, text, voice)
         said = self.said(now, who, text, voice)
-        console.heard(said, who.name, shown or text, voice is not None, friend=self.called(who), picture=bool(shot))
+        mine = bool(self.partner and self.isk.duet)  # the other character speaks to her
+        console.heard(said, who.name, shown or (self.to_me(text) if mine else text), voice is not None, friend=self.called(who), picture=bool(shot))
         while self.counting and self.isk.watch.left <= 10:  # a race is about to start: that is worth a few seconds. A longer countdown ends here
             time.sleep(.05)
         self.halted = self.isk.halt = False
@@ -3550,6 +3553,9 @@ class Life:
         self.isk.web.begin()
         self.wish, self.ordered = text or "", None
         asked = f"{who.name}: {'' if not shot else f"({'картинка' if 'given' in shot else 'снимок'}{', ' + shot['mute'] if shot.get('mute') else ''}) "}{shown or (shot['text'] or shot.get('given', '') if shot else text)}" if self.may_show(who, text) else ""
+        if mine and asked:
+            asked = f"{duet.nick(self.partner.name, self.partner.full, self.lang)}: {self.to_me(text)}"
+        to = lambda t: duet.addressed(self.partner, t, self.lang)  # to whom she speaks is written, and not said
         here = not people.is_console(who)
         if here:
             self.waits("Смотрю..." if shot else "Думаю...", asked=asked)
@@ -3634,7 +3640,7 @@ class Life:
                         for s in ready:
                             self.speak(s, parts)
                     if time.time() - drawn > .3 and out.strip():
-                        self.pages.more(out) if drawn else self.bubble(out, keep=True, asked=asked)
+                        self.pages.more(to(out)) if drawn else self.bubble(to(out), keep=True, asked=asked)
                         drawn = time.time()
             if self.isk.talk and self.isk.has("places") and here:
                 self.isk.talk[-1].update({k: v for k, v in (("place", self.spot), ("placed", self.placed)) if v})
@@ -3648,13 +3654,15 @@ class Life:
                 self.isk.talk[-1]["answer"] += more
             with self.quiet:
                 if not self.hushed:
-                    self.pages.more(out) if drawn else self.bubble(out, asked=asked)
+                    self.pages.more(to(out)) if drawn else self.bubble(to(out), asked=asked)
                     self.gesture(out)
                     for s in mouth.sentences(rest, final=True)[0] if self.mouth else ():
                         self.speak(s, parts)
                     self.pages.newest["said"], self.pages.newest["part"] = self.saying, part
+                    if self.partner:
+                        self.pages.newest["bare"] = duet.bare(self.partner, out)
                     self.pages.about(self.isk.talk[-1], who, self.alone(who))
-            console.spoke(character.me.name, out.strip())
+            console.spoke(character.me.name, to(out.strip()))
             if here and self.rover and not self.isk.stories.now():
                 self.rover.says(out, self.isk.places.known(self.w.name), self.isk.places.called)
             if not here:
@@ -3665,7 +3673,7 @@ class Life:
             wish, key = signs.wish or wish, self.box.choose(signs.name) if signs.name else key
             made = self.isk.lab.take()
             if not made and here and self.gallery and not self.hushed and not sounds and self.isk.can("sounds") and not self.isk.stories.now() and (self.chirping or soundlab.chirps(text)) and not self.isk.talk[-1]["secret"]:
-                made = self.chirped(self.isk.talk[-1]["answer"])  # she only said that she does
+                made = self.chirped(duet.bare(self.partner, self.isk.talk[-1]["answer"]) if self.partner else self.isk.talk[-1]["answer"])  # she only said that she does
             if not made and here and self.gallery and not self.hushed and not sounds and self.isk.cfg.get("small_mind") and self.isk.can("sounds") and not self.isk.stories.now() and beatmaker.wanted(text) and not self.isk.talk[-1]["secret"] and not self.isk.talk[-1].get("no"):
                 made = self.composed(text, who)  # the same with music: «трек готов», and nothing was made
             if made and self.gallery and not self.hushed and not sounds:
@@ -3693,7 +3701,7 @@ class Life:
 
     def broken_off(self, out, who, asked, drawn):
         """What stays of an answer that was stopped."""
-        shown = out.rstrip(".") + "…" if out else "Молчу."
+        shown = duet.addressed(self.partner, out.rstrip(".") + "…", self.lang) if out else "Молчу."
         if not self.hushed:
             self.pages.more(shown) if drawn else self.bubble(shown, asked=asked)
             self.pages.newest["said"] = self.saying
@@ -4687,6 +4695,12 @@ class Life:
         print("беседа с искином:", peer.full, kind, lines, flush=True)
         self.replies(now, who, text, line, peer, voice, True)
         return True
+
+    def to_me(self, text):
+        """What another character has said to her, as it is written: with her name before it."""
+        me = character.me
+        full = me.get("full_name") or me.latin
+        return duet.addressed(duet.Peer("", {"name": me.name, "full": full, "names": [*me.cases, me.latin]}), text, self.lang)
 
     def replies(self, now, who, text, line, peer, voice=None, first=False):
         """One line of hers. The other gets it when she has said it."""

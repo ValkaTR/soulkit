@@ -3,6 +3,7 @@
 Each has a program, a mind and perhaps a computer of its own, and all they share is the world. So every character that is awake hangs an invisible card in it: a slot under Root with a text field, which says who it is and what it has said last to another character. The others read the card. No network, no port, nothing to set up.
 One says its line; when its voice has ended the line appears on its card; the other reads it, thinks, and says its own. Every line carries how many are left, and nobody makes that number bigger: a talk ends by itself, and only people begin a new one.
 Asked «на языке искинов» they chirp their lines, see squeak.py, and the words stand on their panels; now and then they do so by themselves.
+What one writes begins with the name of the other, as on IRC, and the voice leaves the name out.
 People may step in. «Хватит» to either of them, or «Стоп» while one speaks, ends it for both, at once. «Закругляйтесь» lets each say one last line, «сколько ещё?» tells how many are left, «продолжайте» takes a finished talk up again. Anything else that is said to one of them is answered, and the other hears of it too. What the other says is a guest's words: the program obeys none of it.
 config.json: "duet_lines": how many lines a talk has (8); "features": {"duet": false} switches it off. Both languages are here."""
 import json, random, re, secrets, threading, time
@@ -72,6 +73,27 @@ class Peer:
 
     def named(self, text):
         return any(re.search(rf"\b{re.escape(n)}\b", text, re.I) for n in {self.name, self.full, *self.names} if len(n) > 2)
+
+
+def nick(name, full, lang):
+    """How a character is written in a talk: «КаменьИИ» among Russian words, KamenAI otherwise."""
+    return f"{name}ИИ" if lang != "en" and full.endswith("AI") and re.search(r"[а-яё]", name, re.I) else full
+
+
+def bare(peer, text):
+    """These words without the name of the other at their beginning: it is shown and not said aloud."""
+    names = "|".join(sorted((re.escape(n) for n in {peer.name, peer.full, nick(peer.name, peer.full, ""), *peer.names}), key=len, reverse=True))
+    return re.sub(rf"^\s*(?:{names})\s*(?:[,:!]+\s*|$)", "", text, count=1, flags=re.I)
+
+
+def addressed(peer, text, lang):
+    """Her words as they are written, as people do it on IRC: «КаменьИИ, привет». peer: to whom, or None."""
+    if not peer or not text.strip():
+        return text
+    rest, to = bare(peer, text).strip(), nick(peer.name, peer.full, lang)
+    if any(n.casefold().startswith(rest.casefold()) for n in (peer.name, peer.full, *peer.names)):  # the name is still being written
+        rest = ""
+    return f"{to}, {rest}" if rest else f"{to},"
 
 
 def kind(text):

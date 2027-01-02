@@ -2,6 +2,7 @@
 
 In short, for whoever has just updated and wonders why. The character reads this too: ask "what's new?". The newest stands first; details are in [CHANGELOG.md](CHANGELOG.md).
 
+- When characters talk with each other, you see to whom: "ShorohAI: MilaAI, hello", as on IRC. The name is only written, they do not say it aloud.
 - The characters understand people better. Each of them now keeps a short text in mind about us, the slightly silly apes without fur whom they love very much: hear them first, do not lecture, and then "hey, look what there is!". To somebody weary of mankind they bring a real find: a people without chiefs, huts open to everybody, crows with a good memory. You can put your own text in its place: the file `apes.md` in the character's folder.
 - The characters know the meme with the 64 bald heads by heart, from "The Void" to "Escape Reality". Show the picture or say "I am Depression Pilgrim today", and you are understood without explaining.
 - Whoever tests a character with talk of suicide, dares it or jokes like that gets a calm and honest answer: no offence taken, no needless alarm, and no promise of silence when a life is at stake.
